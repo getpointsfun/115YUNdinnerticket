@@ -139,6 +139,7 @@
       <input id="q" placeholder="掃描 QR 或輸入代號、姓名" autocomplete="off" autocapitalize="off">
       <button class="btn" id="go">查詢</button>
     </div>
+    <button class="link" id="autoBtn" style="margin:0 0 6px"></button>
     <div id="alerts"></div>
     <div id="banner"></div>
     <div id="result"></div>
@@ -173,6 +174,7 @@
     set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
   };
   var PIN = store.get('pin'), DESK = store.get('desk');
+  var AUTO = store.get('auto') !== 'off', lastAuto = {};   // 掃描後自動報到(預設開;每台裝置可自行切換)
   var T = {};            // 本機名單:票號(小寫) -> 票
   var Q = [];            // 待送出的操作(依序)
   var conflicts = [];    // 事後發現的重複
@@ -629,7 +631,15 @@
     $('q').value = ''; $('banner').innerHTML = ''; dashOn = false;
     var q = extractCode(text), key = norm(q), l = list();
     var exact = l.filter(function (t) { return norm(t.code) === key; })[0];
-    if (exact) { showParty(exact.party, exact.code); $('q').focus(); return; }
+    if (exact) {
+      var pid0 = exact.party, ts0 = partyTickets(pid0), t0 = lastAuto[norm(pid0)];
+      if (t0 && Date.now() - t0 < 10000) {   // 同一台剛自動報到完又被重複掃到:溫和提示,不當成異常
+        showParty(pid0, '', '<div class="banner ok">✔ 剛剛已完成報到<small>重複掃描,沒有重複記錄</small></div>');
+      } else if (AUTO && ts0.length && !ts0.some(function (t) { return t.inAt; }) && ts0[0].flag !== '回函不出席' && !needDesk()) {
+        showParty(pid0, ''); lastAuto[norm(pid0)] = Date.now(); run('both', true);   // 全組未到、非警示:直接報到並發禮
+      } else showParty(pid0, exact.code);
+      $('q').focus(); return;
+    }
     var parties = {};
     l.forEach(function (t) {
       if (norm(t.code).indexOf(key) >= 0 || norm(t.name).indexOf(key) >= 0 || norm(t.org).indexOf(key) >= 0 || norm(t.party) === key) parties[norm(t.party)] = t.party;
@@ -641,6 +651,11 @@
     else renderList(ks.slice(0, 30).map(function (k) { return parties[k]; }));
     $('q').focus();
   }
+  function drawAuto() {
+    $('autoBtn').textContent = AUTO ? '⚡ 掃描後自動報到:開(點此改為手動確認)' : '✋ 手動確認模式(點此改為掃描後自動報到)';
+  }
+  $('autoBtn').onclick = function () { AUTO = !AUTO; store.set('auto', AUTO ? 'on' : 'off'); drawAuto(); $('q').focus(); };
+  drawAuto();
   $('go').onclick = function () { search($('q').value); };
   $('q').onkeydown = function (e) { if (e.key === 'Enter') search($('q').value); };
 
@@ -685,7 +700,7 @@
     [].forEach.call(document.querySelectorAll('.undo'), function (b) {
       b.onclick = function () {
         if (needDesk() || !confirm(b.textContent + ':' + b.dataset.u + ' ?')) return;
-        var t = T[norm(b.dataset.u)];
+        var t = T[norm(b.dataset.u)]; delete lastAuto[norm(pid)];
         if (b.dataset.w === 'gift') { t.giftAt = ''; t.giftDesk = ''; } else { t.inAt = t.inDesk = t.giftAt = t.giftDesk = ''; }
         Q.push({ kind: 'undo', opId: uid(), code: t.code, what: b.dataset.w, desk: DESK });
         saveLocal(); renderStats(); renderSync(); pump(); showParty(pid, '');
@@ -751,7 +766,7 @@
   }
 
   /* 按下去立刻生效(先改本機),再排隊送到試算表 */
-  function run(mode) {
+  function run(mode, auto) {
     if (needDesk()) return;
     var codes = picked(); if (!codes.length) return;
     var pid = cur, p = partyTickets(pid)[0], changed = [], ok = 0, dup = [], gifted = [];
@@ -765,7 +780,7 @@
     if (changed.length) Q.push({ kind: 'process', opId: uid(), codes: changed, mode: mode, desk: DESK });
     saveLocal(); renderStats(); renderSync(); pump();
     var b = '';
-    if (ok) b += '<div class="banner ok">✔ 完成 ' + ok + ' 人' + (mode === 'both' && gifted.length ? '・發放 ' + esc(giftSummary(gifted)) : '') + '<small>請引導至「第 ' + esc(p.table || '?') + ' 桌」</small></div>';
+    if (ok) b += '<div class="banner ok">' + (auto ? '⚡ 已自動報到 ' : '✔ 完成 ') + ok + ' 人' + (mode === 'both' && gifted.length ? '・請發放 ' + esc(giftSummary(gifted)) : '') + '<small>請引導至「第 ' + esc(p.table || '?') + ' 桌」' + (auto ? '。人數不對?在下方點該人的「撤銷報到」' : '') + '</small></div>';
     if (dup.length) b += '<div class="banner bad">⚠ ' + dup.length + ' 人先前已處理過:' + dup.map(function (d) { return esc(d.code); }).join('、') + '<small>' + esc(dup[0].inAt) + ',' + esc(dup[0].inDesk) + ' 號報到處。這次沒有重複記錄。</small></div>';
     showParty(pid, '', b);
     $('q').focus();

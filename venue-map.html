@@ -127,7 +127,7 @@ const pts=a=>a.map(p=>p.join(",")).join(" ");
 const R=(x,y,u,v,th)=>{const r=th*Math.PI/180,c=Math.cos(r),s=Math.sin(r);return[x+u*c-v*s,y+u*s+v*c]};
 
 // ═════════════ 預設配置(依主辦場配圖與提供的名單)═════════════
-const TENT_COUNTS=[8,10,6,6,6,6,6];   // 星芒帳 1–7 的桌數(依主辦給的桌號範圍:B01–B08、B09–B18、B19–B24、B25–B30…共 48 桌)
+const TENT_COUNTS=[8,8,8,6,6,6,6];   // 星芒帳 1–7 的桌數(星芒1 B01–B08、星芒2 B09–B16、星芒3 B17–B24、星芒4 B25–B30…共 48 桌)
 function defaultNos(){const o={};for(let r=1;r<=4;r++)for(let c=1;c<=12;c++)o[`B${r}-${c}`]="A"+((r-1)*12+c);   // 沙灘桌 A1–A48(第 1 排 A1–A12…由前到後、左到右)
  let n=1;TENT_COUNTS.forEach((cnt,i)=>{for(let k=1;k<=cnt;k++)o[`T${i+1}-${k}`]="B"+String(n++).padStart(2,"0")});return o}   // 星芒帳 B01–B48
 function defaults(){
@@ -223,7 +223,7 @@ function icon(x,y,kind,r=16){
  else if(kind==="P"){el("rect",{x:x-r,y:y-r,width:2*r,height:2*r,rx:6,fill:"#1f3b5c",stroke:"#fff","stroke-width":1.5,filter:"url(#sh)",class:"hl"});T(x,y,"P",18,"",{fill:"#fff",style:"font-weight:700"})}
 }
 const TS=7.4;
-const D_TPL=[["h",-4.7,0],["h",-1.2,0],["h",.95,0],["h",4.3,0],["v",-3.05,-1.75],["v",-2.9,1.5],["v",2.6,-1.45],["v",2.65,1.35],["v",-.1,-2],["v",-.1,2]];   // 雙峰:8 桌(依主辦提供的配置圖)
+const D_TPL=[["h",-4.7,0],["h",-1.2,0],["h",.95,0],["h",4.3,0],["v",-3.05,-1.75],["v",-2.9,1.5],["v",2.6,-1.45],["v",2.65,1.35]];   // 雙峰:8 桌(依主辦提供的配置圖)
 const S_TPL=[["v",0,-2.3],["v",0,2.3],["h",-2.1,-1.1],["h",-2.1,1.1],["h",2.1,-1.1],["h",2.1,1.1]];                                   // 單峰:6 桌
 const tplOf=t=>t.type==="D"?D_TPL:S_TPL;
 function tentTables(t,i){const tpl=tplOf(t),n=Math.min(t.tables,tpl.length),out=[];
@@ -498,7 +498,7 @@ function renderCards(){
  <tr><td>星芒帳編號與型式</td><td>名單只有「星芒帳 1–7」。本圖依你之前「前面 3 頂雙峰、後面單峰」,把 1–3 設為雙峰、4–7 設為單峰;位置依主辦圖,編號對應哪一頂請確認(可在右側改)</td></tr>
  <tr><td>行政區攤位對應</td><td>3 個 C 攤位(機車定檢與補助、植感生活・綠意配對趣、GTA6暨居家檢測)的左右位置是依名單順序排的,請確認</td></tr>
  <tr><td>天幕座位數</td><td>各頂星芒帳席位高於廠商規格(雙峰 30–40、單峰 12–20),請與廠商確認</td></tr>
- <tr><td>星芒帳桌數與桌號</td><td>桌數依你給的桌號範圍:星芒1 = B01–B08(8 桌)、星芒2 = B09–B18(10 桌)、星芒3 = B19–B24(6 桌)、星芒4 = B25–B30(6 桌);「以此類推」我假設星芒5–7 各 6 桌(B31–B48),請確認。星芒2 的 10 桌中,2 桌的位置是我放在中軸上下方,待確認;星芒3 只放 6 桌。</td></tr>
+ <tr><td>星芒帳桌數與桌號</td><td>星芒1 = B01–B08、星芒2 = B09–B16(8 桌)、星芒3 = B17–B24(8 桌)、星芒4 = B25–B30(6 桌);「以此類推」我假設星芒5–7 各 6 桌(B31–B48),請確認。</td></tr>
  <tr><td>沒有雨備</td><td>舞台前沙灘桌 ${beachSeats} 席露天;天候不佳需決定縮減、移入天幕或改期</td></tr>
  <tr><td>雲24 鄉道封閉</td><td>主辦圖把市集 20 攤與廁所畫在雲24 鄉道上,需確認封路及警政、公路單位核准</td></tr>
  <tr><td>成果展示區 A/B、打卡區</td><td>位置依主辦圖;A、B 需燈光</td></tr>`;

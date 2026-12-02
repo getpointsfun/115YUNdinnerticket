@@ -143,7 +143,7 @@ function defaults(){
   admin:[{name:"醫護站",k:"med",x:595,y:1410,ok:false},{name:"音控區",k:"G",x:1000,y:875,ok:false},{name:"表演團體休息區",k:"H",x:1030,y:875,ok:false},
          {name:"機車定檢與補助",k:"C",x:660,y:1292,ok:false},{name:"植感生活・綠意配對趣",k:"C",x:660,y:1320,ok:false},{name:"GTA6暨居家檢測",k:"C",x:830,y:1292,ok:false},
          {name:"貴賓報到處",k:"D",x:830,y:1321,ok:false},{name:"民眾報到處",k:"E",x:862,y:1358,ok:false},{name:"集點樂 - 抽獎區",k:"F",x:875,y:1412,ok:false}],
-  market:{gap:0,ok:false,names:["互動式體驗活動","小熊麻麻手作雞蛋糕","晴-水果糖葫蘆","Li家燒烤","美食小吃","撫子甜甜圈","興達丸家","安記美食","承鴻食品","一順手工香腸","黑妞黑糖糕","正義車輪餅","干嘛喝茶","愛思咖啡","芳如油飯","阿國師雲蒸薑母鴨","饅享受","第一鰻波","海男子紀家水產","金燕子奶茶西螺店"],oks:Array(20).fill(false)},
+  market:{gap:0,ok:false,names:["互動式體驗活動","小熊麻麻手作雞蛋糕","晴-水果糖葫蘆","Li家燒烤","麻糬小吃","撫子甜甜圈","興達丸家","安記美食","承鴻食品","一順手工香腸","黑妞黑糖糕","正義車輪餅","干嘛喝茶","愛思咖啡","芳如油飯","阿國師雲蒸薑母鴨","饅享受","第一鰻波","海男子紀家水產","金燕子奶茶西螺店"],oks:Array(20).fill(false)},
   tableNo:defaultNos()
  };
 }
@@ -279,7 +279,7 @@ function renderMap(skip){
   g.addEventListener("click",()=>pick({type:"food",ref:f}));cur=gDyn;ITEMS.push({kind:"food",i,x:f.x,y:f.y})});
  {const g=grp({class:"it"});cur=g;const s=C.spare;badge(s.x,s.y,76,40,"#bf6fb7","");el("rect",{x:s.x-38,y:s.y-20,width:76,height:40,rx:5,fill:"none",stroke:"#fff","stroke-width":2,"stroke-dasharray":"5 3"});T(s.x,s.y,"取餐點\n(待確認)",11.5,"",{fill:"#fff",style:"font-weight:700"});cur=gDyn;g.addEventListener("click",()=>pick({type:"spare",ref:s}))}
  // 舞台
- {const g=grp({class:"it",transform:"rotate(-4 945 878)"});cur=g;el("rect",{x:902,y:856,width:86,height:44,rx:6,fill:"url(#gStage)",stroke:"#4a0b3b","stroke-width":1.6,filter:"url(#sh2)",class:"hl"});T(945,878,"舞台",20,"",{fill:"#fff",style:"font-weight:700"});cur=gDyn;g.addEventListener("click",()=>pick({type:"stage"}));ITEMS.push({kind:"stage",x:945,y:878})}
+ {const g=grp({class:"it",transform:"rotate(-4 945 878)"});cur=g;el("rect",{x:912,y:858,width:67,height:40,rx:5,fill:"url(#gStage)",stroke:"#4a0b3b","stroke-width":1.6,filter:"url(#sh2)",class:"hl"});T(945,878,"舞台",20,"",{fill:"#fff",style:"font-weight:700"});cur=gDyn;g.addEventListener("click",()=>pick({type:"stage"}));ITEMS.push({kind:"stage",x:945,y:878})}
  // 入口拱門
  el("path",{d:"M676 1342 A70 70 0 0 1 814 1342",fill:"none",stroke:"#e0731e","stroke-width":24,"stroke-linecap":"butt",filter:"url(#sh)"});T(745,1334,"入口",18,"halow");
  // 行政區
@@ -328,8 +328,8 @@ function pick(o){const I=$("info");let h="";
  else if(o.type==="food")h=`<b>${o.ref.name}</b><br>${o.ref.kind==="素"?"素食":"葷食"}取餐點`;
  else if(o.type==="admin")h=`<b>${o.ref.name}</b><br>行政區(主辦圖標示 ${o.ref.k==="med"?"醫護站":o.ref.k})`;
  else if(o.type==="spare")h="<b>取餐點(待確認)</b><br>主辦圖有 8 個取餐點,你提供的名單只有 7 個;這一個尚未命名";
- else if(o.type==="stage")h="<b>舞台</b><br>8.1×7.2 m,位於既有橢圓形廣場";
- else if(o.type==="exh")h=`<b>成果展示區 ${o.k}</b><br>${o.k==="A"?"truss,W10×H2.5 m":"直徑約 6 m × H2.5 m"};需燈光`;
+ else if(o.type==="stage")h="<b>舞台</b><br>寬 9 × 深 5.4 × 高 0.6 m(行前會議簡報),200 吋 LED 電視牆;位於既有橢圓形廣場";
+ else if(o.type==="exh")h=`<b>成果展示區 ${o.k}</b><br>${o.k==="A"?"W1.8×H1.8 m,帆布+木作,含設計輸出與施工":"直徑約 2.3 m × H2.5 m 圓形展區,TRUSS+彩輸"};需燈光`;
  else if(o.type==="cam")h="<b>打卡區</b><br>truss + 彩輸,W4×H2.5 m";
  else if(o.type==="wc")h="<b>廁所</b><br>主辦圖 3 處";
  else if(o.type==="P")h="<b>貴賓停車場</b><br>園區西側既有小停車場";
@@ -408,7 +408,7 @@ function seatmapJSON(){const A=allTables();
   stalls:CFG.market.names.map((nm,i)=>({no:String(i+1).padStart(2,"0"),name:nm,x:+(890+i*27.9+(i>=8?(CFG.market.gap|0)*27.9:0)+13.95).toFixed(1),y:1511})),
   food:CFG.food.map(f=>({name:f.name,kind:f.kind,x:f.x,y:f.y})),
   admin:CFG.admin.map(a=>({name:a.name,key:a.k,x:a.x,y:a.y})),
-  landmarks:[{key:"stage",name:"舞台",x:945,y:878,w:86,h:44,rot:-4},{key:"exhA",name:"成果展示區 A",x:702,y:1068},{key:"exhB",name:"成果展示區 B",x:720,y:1235},{key:"cam",name:"打卡區",x:688,y:995},{key:"wc",name:"廁所",x:460,y:1010},{key:"wc",name:"廁所",x:385,y:1370},{key:"wc",name:"廁所",x:1568,y:1495},{key:"P",name:"貴賓停車場",x:125,y:1272},{key:"gate",name:"入口",x:745,y:1342}]}}
+  landmarks:[{key:"stage",name:"舞台",x:945,y:878,w:67,h:40,rot:-4},{key:"exhA",name:"成果展示區 A",x:702,y:1068},{key:"exhB",name:"成果展示區 B",x:720,y:1235},{key:"cam",name:"打卡區",x:688,y:995},{key:"wc",name:"廁所",x:460,y:1010},{key:"wc",name:"廁所",x:385,y:1370},{key:"wc",name:"廁所",x:1568,y:1495},{key:"P",name:"貴賓停車場",x:125,y:1272},{key:"gate",name:"入口",x:745,y:1342}]}}
 window.seatmapJSON=seatmapJSON;
 
 // ═════════════ 配置確認面板 ═════════════
@@ -482,13 +482,13 @@ function renderCards(){
  $("capNote").innerHTML=`各頂星芒帳席位:`+C.tents.map(t=>`${t.name} ${t.tables*t.per}`).join("、")+`。<b>天幕廠商規格</b>寫可容納雙峰 30–40 人、單峰 12–20 人;你指定的席位明顯更高,請向廠商確認是否可行。沒有雨備:舞台前沙灘桌 ${beachSeats} 席露天,遇雨需另行安排。`;
  const INV=270,CEN=50,rows=[["無人攜伴",INV],["一半攜伴",Math.round(INV*1.5)],["全部攜伴",INV*2]];
  $("demTbl").innerHTML=`<tr><th>情境</th><th>邀請來賓</th><th>+中央長官</th><th>貴賓合計</th><th>剩給民眾(以 ${TOTAL} 席)</th></tr>`+rows.map(([n,v])=>{const t=v+CEN,l=TOTAL-t;return `<tr><td>${n}</td><td>${v}</td><td>${CEN}</td><td><b>${t}</b></td><td>${l>0?l+" 席":`<b style="color:var(--warn)">0(超出 ${-l})</b>`}</td></tr>`}).join("");
- $("demNote").innerHTML=`企劃書把 ${PLAN} 席全開放給集點民眾;現在全區 ${TOTAL} 席,貴賓(邀請卡 ${INV} 張可攜伴 + 中央長官 ${CEN} 席,${CEN} 席是否另計待確認)坐滿後民眾名額剩 ${Math.max(0,TOTAL-INV-CEN)} 到 0 席。沒有雨備時,可避雨的只有星芒帳內 ${tentSeats} 席。`;
+ $("demNote").innerHTML=`<b>依 v8 簡報:</b>Buffet 總席次 ${PLAN};一般民眾名額 250(已寄送門票 120、預留現場名額 130),所以貴賓與長官等其餘席次是 ${PLAN-250}。邀請卡 ${INV} 張可攜伴 + 中央長官 ${CEN} 席(${CEN} 席是否另計待確認),人數遠超過 ${PLAN-250} 席。現在全區座位 ${TOTAL} 席,比 ${PLAN} 席少 ${PLAN-TOTAL}。`;
  const LIST=[["中央部會",30],["區域立委",2],["不分區立委",3],["議長",1],["濁水溪沿岸議員代表",23],["濁水溪六鄉鎮鎮長",6],["民意代表(鄉鎮市)",66],["里長",27],["村長",69]],tot=LIST.reduce((a,x)=>a+x[1],0);
  $("listTbl").innerHTML=`<tr><th>類別</th><th>人數</th><th>含攜伴上限</th></tr>`+LIST.map(([n,v])=>`<tr><td>${n}</td><td>${v}</td><td>${v*2}</td></tr>`).join("")+`<tr><td><b>名單合計</b></td><td><b>${tot}</b></td><td><b>${tot*2}</b></td></tr><tr><td>邀請卡 ${INV} 張 − 名單</td><td colspan="2">${INV-tot} 張不在名單內(用途待確認)</td></tr>`;
  $("listNote").innerHTML=`高層級(中央部會、立委、議長、議員、鎮長)65 人,含攜伴最多 130 人,加中央長官 50 席共 115–180 人;建議留給靠近舞台的雙峰星芒帳(共 ${C.tents.filter(t=>t.type==="D").reduce((a,t)=>a+t.tables*t.per,0)} 席)。`;
- $("agenda").innerHTML=`<tr><th>時間</th><th>項目</th><th>企劃書原定</th></tr><tr><td>16:00–17:30</td><td>賓客報到、帶位入席(輕音樂)</td><td>同左</td></tr><tr><td>17:30–17:35</td><td><b>主持人開場</b></td><td>17:30–17:40</td></tr><tr><td>17:35–17:45</td><td><b>致詞</b></td><td>(新增)</td></tr><tr><td>17:45–17:55</td><td><b>頒獎</b></td><td>(新增)</td></tr><tr><td>17:55–18:00</td><td>宣布開席,取餐區開放</td><td>同左</td></tr><tr><td>18:00–18:15</td><td><b>媒體聯訪</b>(地點待定)</td><td>(新增)</td></tr><tr><td>18:00–20:00</td><td>音樂饗宴;舞台劇改到此段開頭</td><td>舞台劇原在 17:40–17:55</td></tr><tr><td>20:00–21:00</td><td>逛市集、看成果、玩體驗</td><td>同左</td></tr>`;
- $("agendaNote").innerHTML="企劃書「開幕活動」只有 17:40–17:55 共 15 分鐘且已排舞台劇,放不下致詞與頒獎,所以草案把舞台劇移到開席後。致詞人數、每人時間、得獎者人數待確認。12/5 日落約 17:00 前後,開席時已入夜。";
- $("lighting").innerHTML=`<tr><th>位置</th><th>等級</th><th>說明</th></tr><tr><td>成果展示區 A(truss W10 m)</td><td><b>必設</b></td><td>圖上黃色亮點</td></tr><tr><td>成果展示區 B(Ø6 m)</td><td><b>必設</b></td><td>圖上黃色亮點</td></tr><tr><td>星芒帳、取餐區、廁所</td><td>企劃書已含</td><td>含各帳篷區照明;廁所含內部照明</td></tr><tr><td>舞台前沙灘桌</td><td>建議</td><td>露天,需另設桌區照明</td></tr>`;
+ $("agenda").innerHTML=`<tr><th>時間</th><th>項目</th></tr><tr><td>17:00–17:30</td><td>賓客報到、帶位入席</td></tr><tr><td>17:30–17:35</td><td>主持人開場</td></tr><tr><td>17:35–17:45</td><td>開場致詞</td></tr><tr><td>17:45–17:50</td><td>頒獎</td></tr><tr><td>17:50–18:00</td><td>媒體聯訪</td></tr><tr><td>18:00–18:10</td><td>開幕活動:鼓陣・竣越藝術劇團</td></tr><tr><td>18:10–18:15</td><td><b>開席</b>(進入 Buffet 用餐與舞台表演)</td></tr><tr><td>18:15–18:45</td><td>電薩克斯風・李憶慈</td></tr><tr><td>18:45–19:15</td><td>歌唱表演・鄭如鈞</td></tr><tr><td>19:15–19:45</td><td>布袋戲・昇平五洲園</td></tr><tr><td>19:45–19:55</td><td>扯鈴藝術・姜佳宏</td></tr><tr><td>19:55–20:15</td><td>魔術・猴子老師</td></tr><tr><td>20:15–21:00</td><td>特色市集</td></tr>`;
+ $("agendaNote").innerHTML="依《2026 風沙退場系列活動—雲林好食宴 活動行前會議》v8 流程。媒體聯訪排在 17:50–18:00,聯訪區位置主辦圖未標示。12/5 日落約 17:00 前後,開席時已入夜。";
+ $("lighting").innerHTML=`<tr><th>位置</th><th>等級</th><th>說明</th></tr><tr><td>成果展示區 A(W1.8×H1.8 m)</td><td><b>必設</b></td><td>圖上黃色亮點</td></tr><tr><td>成果展示區 B(Ø2.3 m)</td><td><b>必設</b></td><td>圖上黃色亮點</td></tr><tr><td>星芒帳、取餐區、廁所</td><td>企劃書已含</td><td>含各帳篷區照明;廁所含內部照明</td></tr><tr><td>舞台前沙灘桌</td><td>建議</td><td>露天,需另設桌區照明</td></tr>`;
  $("lightNote").textContent="企劃書發電機 2 台(60 kW)含燈光音響與各帳篷區照明;請確認成果展示區 A / B 的燈光是否已含在內,並預留專用迴路。";
  $("vipText").innerHTML=VIP_FORM_URL?"貴賓請先填寫回函。":"貴賓回函 Google 表單尚未建立;建立後把網址填入程式碼最上方的 VIP_FORM_URL。建議欄位:姓名/單位、是否出席、攜伴人數(0 或 1)、飲食禁忌(葷/素)、聯絡電話。";
  const lk=$("vipLink");if(VIP_FORM_URL){lk.href=VIP_FORM_URL;lk.textContent="填寫貴賓回函";lk.className="btn"}else{lk.className="btn off";lk.textContent="回函連結尚未設定"}
@@ -502,7 +502,7 @@ function renderCards(){
  <tr><td>沒有雨備</td><td>舞台前沙灘桌 ${beachSeats} 席露天;天候不佳需決定縮減、移入天幕或改期</td></tr>
  <tr><td>雲24 鄉道封閉</td><td>主辦圖把市集 20 攤與廁所畫在雲24 鄉道上,需確認封路及警政、公路單位核准</td></tr>
  <tr><td>成果展示區 A/B、打卡區</td><td>位置依主辦圖;A、B 需燈光</td></tr>`;
- $("specs").innerHTML=`<tr><th>項目</th><th>規格</th></tr><tr><td>星芒帳</td><td>雙峰 15×8.3×4 m、單峰大號 10×10×4 m(900D 牛津布)</td></tr><tr><td>桌椅</td><td>星芒帳內長桌 180×60 cm(每桌 6 人);舞台前沙灘桌(每桌 4 人)</td></tr><tr><td>舞台</td><td>8.1×7.2 m</td></tr><tr><td>成果展示區</td><td>A:truss W10×H2.5 m;B:直徑約 6 m × H2.5 m</td></tr><tr><td>打卡區</td><td>truss + 彩輸 W4×H2.5 m</td></tr><tr><td>入口意象</td><td>W8×H3.5×D1 m</td></tr><tr><td>市集攤位</td><td>3×3 m 帳篷(會議桌 2 張、塑膠椅 4 張)</td></tr>`;
+ $("specs").innerHTML=`<tr><th>項目</th><th>規格</th></tr><tr><td>星芒帳</td><td>雙峰 15×8.3×4 m、單峰大號 10×10×4 m(900D 牛津布)</td></tr><tr><td>桌椅</td><td>星芒帳內長桌 180×60 cm(每桌 6 人);舞台前沙灘桌(每桌 4 人)</td></tr><tr><td>舞台</td><td>寬 9 × 深 5.4 × 高 0.6 m,200 吋 LED 電視牆</td></tr><tr><td>成果展示區</td><td>A:W1.8×H1.8 m(帆布+木作);B:直徑約 2.3 m × H2.5 m(TRUSS+彩輸)</td></tr><tr><td>打卡區</td><td>truss + 彩輸 W4×H2.5 m</td></tr><tr><td>入口意象</td><td>W8×H3.5×D1 m</td></tr><tr><td>市集攤位</td><td>3×3 m 帳篷(會議桌 2 張、塑膠椅 4 張)</td></tr>`;
  $("legend").innerHTML=[["#fff","沙灘桌(4 人)"],["#f6ecd0","星芒帳"],["#bf6fb7","葷食取餐區"],["#1f6b3d","素食取餐區"],["#721259","舞台"],["#2a8a4d","市集攤位"],["#5c6168","廁所"],["#6a2fa3","成果展示區 A / B"],["#e0731e","入口"],["#ffe14d","燈光(A/B 必設)"]].map(([c,n])=>`<span><i class="sw" style="background:${c}"></i>${n}</span>`).join("");
 }
 

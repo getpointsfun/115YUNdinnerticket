@@ -975,7 +975,44 @@ function mailQrBlob_(code) {
   return null;
 }
 
-function mailContent_(name, code, n, base, contact, hasCard, pub) {
+/** 民眾信的種類:看「民眾」分頁的「備註」(含關鍵字即可),其次看「單位」是否有填(商家)。沒有關鍵字 = 原本的通用民眾信 */
+function pubKind_(note) {
+  var s = String(note || '');
+  if (/後援會/.test(s)) return 'fan';
+  if (/商家|合作/.test(s)) return 'biz';
+  if (/六點|6點|6 點|集滿/.test(s)) return 'six';
+  if (/兩點|2點|2 點|二點/.test(s)) return 'two';
+  return '';
+}
+var PUB_KINDS = {
+  six: { tag: '集滿六點', subject: '入席憑證(集滿六點)',
+    intro: '恭喜您完成六點集點,榮獲「' + MAIL_EVENT.title + '」的入席資格。',
+    people: '持證人 1 位,可攜 1 位同行者',
+    scan: '活動當天請於報到處出示此 QR Code(手機畫面或列印皆可),掃描後即可入席並領取報到禮。',
+    rule: '本憑證限持證人使用,同行者須與持證人一同報到,請勿轉傳。',
+    tail: '如有問題,請回覆本信。' },
+  two: { tag: '集兩點以上', subject: '入席憑證(集點活動)',
+    intro: '感謝您參與雲林好食宴集點活動,已累積 2 點或以上。您取得「' + MAIL_EVENT.title + '」的入席資格。',
+    people: '持證人 1 位,不可攜伴',
+    scan: '活動當天請出示此 QR Code,掃描後即可入席。',
+    rule: '本憑證限持證人使用,請勿轉傳。',
+    tail: '如有問題,請回覆本信。' },
+  biz: { tag: '合作商家', subject: '合作夥伴入席憑證',
+    intro: '感謝您對「' + MAIL_EVENT.title + '」的支持與合作。誠摯邀請您蒞臨活動。',
+    intro2: function (org) { return '感謝 ' + org + ' 對「' + MAIL_EVENT.title + '」的支持與合作。誠摯邀請您蒞臨活動。'; },
+    people: '2 位(含您本人)',
+    scan: '活動當天請於報到處出示此 QR Code,掃描後即可入席並領取報到禮。',
+    rule: '同行人員共用同一張憑證,請勿轉傳。',
+    tail: '如需更改出席人數,請於 12 月 4 日(五)前回覆本信或來電聯絡。' },
+  fan: { tag: '阿鈞後援會', subject: '入席憑證(阿鈞後援會)',
+    intro: '感謝您支持阿鈞,誠摯邀請您蒞臨「' + MAIL_EVENT.title + '」。',
+    people: '持證人 1 位,不可攜伴',
+    scan: '活動當天請出示此 QR Code,掃描後即可入席。',
+    rule: '本憑證限持證人使用,請勿轉傳。',
+    tail: '如有問題,請回覆本信。' }
+};
+
+function mailContent_(name, code, n, base, contact, hasCard, pub, kind, org) {
   contact = String(contact || '').trim();
   var C = String(code).toUpperCase();
   var link = (base ? base + (base.indexOf('?') < 0 ? '?' : '&') + 'page=me&c=' + encodeURIComponent(C) : '');
@@ -983,14 +1020,20 @@ function mailContent_(name, code, n, base, contact, hasCard, pub) {
   var who = pub ? '您好' : '貴賓 您好', kindName = pub ? '民眾' : '貴賓';
   var intro = pub ? '恭喜您完成消費集點,取得「' + MAIL_EVENT.title + '」的入席資格。' : '感謝您回覆出席「' + MAIL_EVENT.title + '」。';
   var rule = pub ? '本憑證限持證人使用,可攜 1 位同行者(須與持證人一同報到),請勿轉傳。' : '同行貴賓共用同一張憑證,請勿轉傳。';
+  var K = pub && kind ? PUB_KINDS[kind] : null;
+  var scan = '活動當天請於報到處出示此 QR Code(手機畫面或列印皆可),掃描後即可入席並領取報到禮。', tail = null, peopleLabel = '出席';
+  org = String(org || '').trim();
+  if (K) {
+    intro = (kind === 'biz' && org) ? K.intro2(org) : K.intro; people = K.people; rule = K.rule; scan = K.scan; tail = K.tail; peopleLabel = '入席人數';
+  }
   name = String(name || '').trim();
-  var subject = '【' + MAIL_EVENT.title + '】' + (pub ? (name ? name + ' 的民眾電子報到憑證' : '民眾電子報到憑證') : name + ' 貴賓的電子報到憑證');
+  var subject = '【' + MAIL_EVENT.title + '】' + (pub ? (K ? (kind === 'biz' && org ? org + ' ' : (name ? name + ' 的' : '')) + K.subject : (name ? name + ' 的民眾電子報到憑證' : '民眾電子報到憑證')) : name + ' 貴賓的電子報到憑證');
   var hello = name ? name + ' ' + who : who;
   var text = hello + ':\n\n' + intro + '\n' +
-    '時間:' + MAIL_EVENT.when + '\n地點:' + MAIL_EVENT.where + '\n地圖:' + MAIL_EVENT.map + (pub ? '\n出席:' + people : '') + '\n\n' +
-    '您的報到代號:' + C + '\n活動當天請於報到處出示此信中的 QR Code(手機畫面或列印皆可),掃描後即可入席並領取報到禮。' + rule + '\n' +
+    '時間:' + MAIL_EVENT.when + '\n地點:' + MAIL_EVENT.where + '\n地圖:' + MAIL_EVENT.map + (pub ? '\n' + peopleLabel + ':' + people : '') + '\n\n' +
+    '您的報到代號:' + C + '\n' + (K ? scan : '活動當天請於報到處出示此信中的 QR Code(手機畫面或列印皆可),掃描後即可入席並領取報到禮。') + rule + '\n' +
     (link ? '\n若信中圖片未顯示,請開啟:' + link + '(需輸入姓名)\n' : '') +
-    (pub ? '\n如有問題,請回覆本信。' : '\n如需更改出席人數或葷素,請於 12 月 4 日(五)前回覆本信或來電聯絡。') + (contact ? '\n\n' + contact : '');
+    (pub ? '\n' + (tail || '如有問題,請回覆本信。') : '\n如需更改出席人數或葷素,請於 12 月 4 日(五)前回覆本信或來電聯絡。') + (contact ? '\n\n' + contact : '');
   var html = '<div style="font-family:-apple-system,\'Noto Sans TC\',\'Microsoft JhengHei\',sans-serif;max-width:480px;margin:auto;color:#222;line-height:1.7">' +
     '<h2 style="margin:0 0 4px;color:#7a3e9d">' + escHtml_(MAIL_EVENT.title) + '</h2>' +
     '<div style="color:#666;margin-bottom:14px">' + kindName + '電子報到憑證</div>' +
@@ -1003,9 +1046,9 @@ function mailContent_(name, code, n, base, contact, hasCard, pub) {
         '<div style="font-size:26px;font-weight:800;letter-spacing:3px">' + escHtml_(C) + '</div>' +
         (pub ? '<div style="color:#666;margin-top:4px">' + escHtml_(people) + '</div>' : '') + '</div>') +
     '<p style="margin-top:14px"><b>時間</b>:' + escHtml_(MAIL_EVENT.when) + '<br><b>地點</b>:' + escHtml_(MAIL_EVENT.where) + '(<a href="' + MAIL_EVENT.map + '">開啟地圖</a>)</p>' +
-    '<p>請於報到處出示此 QR Code(手機畫面或列印皆可),掃描後即可入席並領取報到禮。<b>' + escHtml_(rule) + '</b></p>' +
+    '<p>' + escHtml_(K ? scan : '請於報到處出示此 QR Code(手機畫面或列印皆可),掃描後即可入席並領取報到禮。') + '<b>' + escHtml_(rule) + '</b></p>' +
     (link ? '<p style="font-size:13px;color:#666">圖片沒有顯示?<a href="' + escHtml_(link) + '">開啟我的電子憑證</a>(需輸入姓名)</p>' : '') +
-    '<p style="font-size:13px;color:#666">' + (pub ? '如有問題,請回覆本信。' : '如需更改出席人數或葷素,請於 12 月 4 日(五)前回覆本信或來電聯絡。') + '</p>' +
+    '<p style="font-size:13px;color:#666">' + (pub ? (tail || '如有問題,請回覆本信。') : '如需更改出席人數或葷素,請於 12 月 4 日(五)前回覆本信或來電聯絡。') + '</p>' +
     (contact ? '<p style="font-size:13px;color:#666;border-top:1px solid #eee;padding-top:10px">' + escHtml_(contact).replace(/\n/g, '<br>') + '</p>' : '') + '</div>';
   return { subject: subject, text: text, html: html };
 }
@@ -1035,13 +1078,13 @@ function mailCardBlob_(code) {
   return null;
 }
 
-function mailSendOne_(to, name, code, n, pub) {
+function mailSendOne_(to, name, code, n, pub, kind, org) {
   var bad = mailFromProblem_();
   if (bad) throw new Error(bad);
   var card = mailCardBlob_(code);
   // 聯絡資訊:民眾的信不放;貴賓的信只放電話等,含 Email 的那幾行不放
   var contact = pub ? '' : String(getSetting_('信件聯絡資訊') || '').split(/\r?\n/).filter(function (ln) { return !/[^\s@]+@[^\s@]+/.test(ln); }).join('\n');
-  var c = mailContent_(name, code, n, getSetting_('報到網址'), contact, !!card, !!pub);
+  var c = mailContent_(name, code, n, getSetting_('報到網址'), contact, !!card, !!pub, kind, org);
   var opt = { name: getSetting_('寄件人名稱') || MAIL_FROM_DEFAULT, htmlBody: c.html };
   var want = getSetting_('寄件信箱');
   if (validEmail_(want)) opt.replyTo = want;   // 貴賓按「回覆」會回到這個信箱
@@ -1190,7 +1233,7 @@ function publicMailPending_() {
     if (sent[norm_(code) + '|' + norm_(email)]) return;
     if (seenMail[norm_(email)]) dup++;
     seenMail[norm_(email)] = true;
-    todo.push({ code: code, name: name, email: email });
+    todo.push({ code: code, name: name, email: email, kind: pubKind_(r.note), org: r.org });
   });
   return { todo: todo, skipped: skipped, dup: dup };
 }
@@ -1212,7 +1255,7 @@ function sendPublicMail_() {
     for (var i = 0; i < p.todo.length; i++) {
       var r = p.todo[i], res;
       if (MailApp.getRemainingDailyQuota() < 1) { stop = '今天的寄信額度用完了,剩下的 ' + (p.todo.length - i) + ' 人明天再按「補寄電子憑證」。'; break; }
-      try { var withImg = mailSendOne_(r.email, r.name, r.code, 1, true); res = '已寄出' + (withImg ? '' : '(圖片未能嵌入,信中有連結)'); ok++; }
+      try { var withImg = mailSendOne_(r.email, r.name, r.code, 1, true, r.kind, r.org); res = '已寄出' + (withImg ? '' : '(圖片未能嵌入,信中有連結)'); ok++; }
       catch (e) { res = '失敗:' + String(e && e.message || e).slice(0, 80); fail++; }
       sh.appendRow([now, r.code, r.name, r.email, res]);
     }

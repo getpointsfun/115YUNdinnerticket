@@ -214,7 +214,7 @@ function readGuests_() {
   // 規則:名冊裡有代號(有 QR)就啟用,出示 QR 就放行,姓名可以空白。
   publicRows_().forEach(function (r) {
     if (!r.code || out.byCode[norm_(r.code)]) return;
-    out.byCode[norm_(r.code)] = { code: r.code, name: r.name, org: r.org, type: r.type || '民眾', table: r.table, kind: '民眾', gift: r.gift, email: r.email, ext: r.ext };
+    out.byCode[norm_(r.code)] = { code: r.code, name: r.name, org: r.org, type: r.type || '民眾', table: r.table, kind: '民眾', gift: r.gift, diet: r.diet, email: r.email, ext: r.ext };
   });
   return out;
 }
@@ -237,11 +237,11 @@ function publicRows_() {
   var head = sh.getRange(1, 1, 1, nc).getValues()[0].map(function (h) { return String(h).trim().toLowerCase(); });
   var col = function (names) { for (var i = 0; i < names.length; i++) { var k = head.indexOf(names[i]); if (k >= 0) return k; } return -1; };
   var cCode = col(['代號', '票號']), cName = col(['姓名']), cOrg = col(['單位']), cType = col(['類別']), cTable = col(['桌次']),
-      cGift = col(['報到禮']), cNote = col(['備註']), cMail = col(['email', 'e-mail', '信箱', '電子郵件']);
+      cGift = col(['報到禮']), cDiet = col(['葷素']), cNote = col(['備註']), cMail = col(['email', 'e-mail', '信箱', '電子郵件']);
   if (cCode < 0) cCode = 0;
   var at = function (r, c) { return c >= 0 && c < r.length ? String(r[c]).trim() : ''; };
   sh.getRange(2, 1, sh.getLastRow() - 1, nc).getValues().forEach(function (r) {
-    out.push({ code: at(r, cCode), name: at(r, cName), org: at(r, cOrg), type: at(r, cType), table: at(r, cTable), gift: at(r, cGift), note: at(r, cNote), email: at(r, cMail), ext: src.ext });
+    out.push({ code: at(r, cCode), name: at(r, cName), org: at(r, cOrg), type: at(r, cType), table: at(r, cTable), gift: at(r, cGift), diet: at(r, cDiet), note: at(r, cNote), email: at(r, cMail), ext: src.ext });
   });
   return out;
 }
@@ -1241,9 +1241,13 @@ function publicMailPending_() {
 /** 替「民眾」分頁已啟用、但還沒有票券的人建立票券(不碰貴賓的票) */
 function ensurePublicTickets_(codes) {
   var d = readTickets_(), have = {}, gs = readGuests_().byCode;
-  d.list.forEach(function (t) { have[norm_(t.code)] = true; });
+  d.list.forEach(function (t) {
+    have[norm_(t.code)] = true;
+    var g = gs[norm_(t.code)];   // 票券已存在但葷素還空白,而「民眾」分頁有填:補上(不會蓋掉已有的葷素)
+    if (g && g.kind === '民眾' && g.diet && !String(t.diet || '').trim() && norm_(t.code) === norm_(t.party)) d.sh.getRange(t.row, 6).setValue(String(g.diet).slice(0, 60));
+  });
   var last = d.sh.getLastRow(), rows = [];
-  codes.forEach(function (c) { if (!have[norm_(c)]) { rows.push(ticketRow_(c, c, 0, last + 1 + rows.length, '', '', gs[norm_(c)])); have[norm_(c)] = true; } });
+  codes.forEach(function (c) { if (!have[norm_(c)]) { var g = gs[norm_(c)]; rows.push(ticketRow_(c, c, 0, last + 1 + rows.length, g && g.diet ? String(g.diet).slice(0, 60) : '', '', g)); have[norm_(c)] = true; } });
   if (rows.length) { d.sh.getRange(last + 1, 1, rows.length, COLS).setValues(rows); SpreadsheetApp.flush(); }
   return rows.length;
 }

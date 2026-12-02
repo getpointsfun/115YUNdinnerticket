@@ -619,15 +619,13 @@ function snapshot_() {
 function tableKey_(v) { return String(v == null ? '' : v).trim().toUpperCase(); }
 
 function tableRows_() {
-  var rows = [['桌次', '區域', '座位數', '位置說明']], r, c, t, i;
-  for (r = 1; r <= 4; r++) for (c = 1; c <= 12; c++) rows.push(['A' + r + '-' + c, '舞台前沙灘桌', 4, '第 ' + r + ' 排・由左至右第 ' + c + ' 桌']);
-  var dbl = ['中軸橫桌 1', '中軸橫桌 2', '中軸橫桌 3', '中軸橫桌 4', '四角直桌:左上', '四角直桌:左下', '四角直桌:右上', '四角直桌:右下'];
-  var sgl = ['上方直桌', '下方直桌', '左上橫桌', '左下橫桌', '右上橫桌', '右下橫桌'];
+  var rows = [['桌次', '區域', '座位數', '位置']], r, c, t, i, n;
+  for (r = 1; r <= 4; r++) for (c = 1; c <= 12; c++) rows.push(['A' + r + '-' + c, '舞台前沙灘桌', 4, '已定位']);
   for (t = 1; t <= 7; t++) {
-    var d = t <= 3 ? dbl : sgl;
-    for (i = 0; i < d.length; i++) rows.push(['B' + t + '-' + (i < 9 ? '0' : '') + (i + 1), '星芒帳 ' + t + (t <= 3 ? '(雙峰)' : '(單峰)'), 6, '第 ' + (i + 1) + ' 桌:' + d[i]]);
+    n = t <= 3 ? 8 : 6;
+    for (i = 1; i <= n; i++) rows.push(['B' + t + '-' + (i < 10 ? '0' : '') + i, '星芒帳 ' + t + (t <= 3 ? '(雙峰)' : '(單峰)'), 6, '已定位']);
   }
-  for (i = 1; i <= 20; i++) rows.push(['C' + (i < 10 ? '0' : '') + i, '其他-沙灘桌', 4, '']);
+  for (i = 1; i <= 20; i++) rows.push(['C' + (i < 10 ? '0' : '') + i, '其他-沙灘桌', 4, '位置之後決定']);   // C 區位置之後才決定,場配圖暫無,但可正常排人與報到
   return rows;
 }
 
@@ -649,7 +647,7 @@ function readTables_() {
 function menuTables() {
   var ui = SpreadsheetApp.getUi(), ss = ss_(), sh = ss.getSheetByName(SHEET.TABLES);
   if (sh && sh.getLastRow() >= 2) {
-    var yn = ui.alert('「桌位」分頁已經有資料,要重新寫入標準的 116 桌嗎?(桌次、區域、座位數、位置說明會被覆蓋)', ui.ButtonSet.YES_NO);
+    var yn = ui.alert('「桌位」分頁已經有資料,要重新寫入標準的 116 桌嗎?(桌次、區域、座位數、位置會被覆蓋)', ui.ButtonSet.YES_NO);
     if (yn !== ui.Button.YES) return;
   }
   var rows = tableRows_();

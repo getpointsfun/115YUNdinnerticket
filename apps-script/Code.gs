@@ -20,22 +20,25 @@ var TICKET_HEADERS = ['票號', '代號', '姓名', '單位', '類別', '葷素'
 /* ───────────── 試算表選單 ───────────── */
 
 function onOpen() {
-  SpreadsheetApp.getUi().createMenu('📋 報到系統')
-    .addItem('① 建立分頁(第一次使用)', 'setup')
-    .addItem('② 儲存報到網址(部署後)', 'menuSaveUrl')
-    .addItem('③ 為名單產生兩種 QR(回函 / 報到)', 'menuFillQr')
-    .addItem('④ 由回函產生票券(可重複按)', 'menuGenerate')
-    .addItem('⑤ 查看報到網址與密碼', 'menuInfo')
-    .addItem('⑥ 檢查回函連線(不會產生票券)', 'menuCheckRsvp')
+  const ui = SpreadsheetApp.getUi();
+  ui.createMenu('📋 報到系統')
+    .addItem('▶ 產生 / 更新票券', 'menuGenerate')
+    .addItem('✉ 補寄電子憑證', 'menuMailSend')
+    .addItem('🔑 查看報到網址與密碼', 'menuInfo')
     .addSeparator()
-    .addItem('⑦ 開啟「回函後自動寄電子憑證」', 'menuMailOn')
-    .addItem('⑧ 補寄電子憑證(寄給還沒收到的人)', 'menuMailSend')
-    .addItem('⑨ 寄一封測試信給我自己', 'menuMailTest')
-    .addItem('⑩ 關閉自動寄信', 'menuMailOff')
-    .addItem('⑬ 寄民眾報到憑證(「民眾」分頁有姓名+信箱的)', 'menuMailPublic')
-    .addSeparator()
-    .addItem('⑪ 建立 / 重排「桌位圖」版面(圓桌)', 'menuLayout')
-    .addItem('⑫ 建立「帳篷版」桌位圖(7 頂帳篷、56 張長桌)', 'menuLayoutTents')
+    .addSubMenu(ui.createMenu('⚙ 進階設定(只做一次)')
+      .addItem('建立分頁(第一次使用)', 'setup')
+      .addItem('儲存報到網址(部署後)', 'menuSaveUrl')
+      .addItem('為名單產生兩種 QR(回函 / 報到)', 'menuFillQr')
+      .addItem('檢查回函連線', 'menuCheckRsvp')
+      .addSeparator()
+      .addItem('開啟「回函後自動寄電子憑證」', 'menuMailOn')
+      .addItem('關閉自動寄信', 'menuMailOff')
+      .addItem('寄一封測試信給我自己', 'menuMailTest')
+      .addItem('寄民眾報到憑證', 'menuMailPublic')
+      .addSeparator()
+      .addItem('建立 / 重排桌位圖(圓桌)', 'menuLayout')
+      .addItem('建立帳篷版桌位圖(7 頂帳篷、56 張長桌)', 'menuLayoutTents'))
     .addToUi();
 }
 

@@ -207,11 +207,9 @@ function readGuests_() {
     });
   }
   // 民眾:每列一個預先產生的 QR。民眾不需回函,一個 QR 一個人,不開放攜伴。
-  // 來源是另一份試算表(設定「民眾來源試算表」)時,有代號就啟用(出示 QR 就放行,姓名可空白);
-  // 讀本試算表自己的「民眾」分頁時,維持舊規則:姓名有填才啟用。
+  // 規則:名冊裡有代號(有 QR)就啟用,出示 QR 就放行,姓名可以空白。
   publicRows_().forEach(function (r) {
     if (!r.code || out.byCode[norm_(r.code)]) return;
-    if (!r.ext && !r.name) return;
     out.byCode[norm_(r.code)] = { code: r.code, name: r.name, org: r.org, type: r.type || '民眾', table: r.table, kind: '民眾', gift: r.gift, email: r.email, ext: r.ext };
   });
   return out;
@@ -1091,7 +1089,7 @@ function publicMailPending_() {
   var sent = mailSent_(), todo = [], skipped = [], seenMail = {}, dup = 0;
   publicRows_().forEach(function (r) {
     var code = r.code, name = r.name, email = r.email;
-    if (!code || (!r.ext && !name)) return;                       // 本試算表自己的民眾分頁:沒填姓名 = 未啟用
+    if (!code) return;
     if (!validEmail_(email)) { if (name || email) skipped.push({ name: name || code, why: '沒有有效的信箱' }); return; }   // 姓名、信箱都空白 = 沒要寄,不列入
     if (sent[norm_(code) + '|' + norm_(email)]) return;
     if (seenMail[norm_(email)]) dup++;

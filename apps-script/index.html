@@ -206,13 +206,14 @@
   }
 
   /* ───── 本機暫存(斷網也能繼續) ───── */
-  function saveLocal() { store.set('snap', JSON.stringify(list())); store.set('queue', JSON.stringify(Q)); store.set('layout', JSON.stringify(L)); store.set('spare', JSON.stringify(SPARE)); }
+  function saveLocal() { store.set('snap', JSON.stringify(list())); store.set('queue', JSON.stringify(Q)); store.set('layout', JSON.stringify(L)); store.set('tables', JSON.stringify(TB)); store.set('spare', JSON.stringify(SPARE)); }
   function restoreLocal() {
     try {
       JSON.parse(store.get('snap') || '[]').forEach(function (t) { T[norm(t.code)] = t; });
       Q = JSON.parse(store.get('queue') || '[]');
       var lo = JSON.parse(store.get('layout') || 'null'); if (lo && lo.items) L = lo;
       SPARE = JSON.parse(store.get('spare') || 'null');
+      setTables(JSON.parse(store.get('tables') || '[]'));
     } catch (e) {}
   }
 
@@ -229,8 +230,14 @@
     Q.forEach(function (op) { (op.codes || [op.code]).forEach(function (c) { s[norm(c)] = 1; }); });
     return s;
   }
-  function mergeSnapshot(arr, layout, spare) {
+  function setTables(a) { TB = a || []; TBK = {}; TB.forEach(function (t) { TBK[t.k] = t; }); }
+  function tkey(v) { return String(v == null ? '' : v).trim().toUpperCase(); }
+  /* 桌次是否不在「桌位」分頁(桌位分頁沒資料時不檢查) */
+  function tableUnmapped(v) { return !!(tkey(v) && TB.length && !TBK[tkey(v)]); }
+  var TB_WARN = '桌次未對應場配圖';
+  function mergeSnapshot(arr, layout, spare, tables) {
     if (layout && layout.items) L = layout;
+    if (tables) setTables(tables);
     if (spare !== undefined) SPARE = spare;
     var pend = pendingCodes(), n = {};
     arr.forEach(function (t) { var k = norm(t.code); n[k] = (pend[k] && T[k]) ? T[k] : t; });
@@ -243,7 +250,7 @@
     google.script.run.withSuccessHandler(function (r) {
       pulling = false;
       if (r && r.auth === false) { showLogin(r.error); return; }
-      if (r && r.ok) { online = true; mergeSnapshot(r.tickets, r.layout, r.spare); renderSync(); if (cb) cb(true); }
+      if (r && r.ok) { online = true; mergeSnapshot(r.tickets, r.layout, r.spare, r.tables); renderSync(); if (cb) cb(true); }
       else { renderSync(); if (cb) cb(false); }
     }).withFailureHandler(function () {
       pulling = false; online = false; renderSync(); if (cb) cb(false);
@@ -357,14 +364,38 @@
     Object.keys(s.gifts).forEach(function (k) { h += '<tr><td>' + esc(k) + '</td><td>' + s.gifts[k].given + ' / ' + s.gifts[k].total + '(剩 ' + (s.gifts[k].total - s.gifts[k].given) + ')</td></tr>'; });
     h += '</table><br><b>葷素人數</b><table>';
     Object.keys(s.diets).forEach(function (k) { h += '<tr><td>' + esc(k) + '</td><td>' + s.diets[k] + '</td></tr>'; });
-    $('board').innerHTML = h + '</table>';
+    h += '</table>' + tableLoadHtml();
+    $('board').innerHTML = h;
+  }
+  /* 每桌已安排人數 / 座位數:不含回函不出席;超過座位數的桌標警示 */
+  function tableLoadHtml() {
+    var cnt = {};
+    list().forEach(function (t) {
+      var k = tkey(t.table); if (!k) return;
+      if (t.flag === '回函不出席' && !t.inAt) return;
+      cnt[k] = (cnt[k] || 0) + 1;
+    });
+    var keys = Object.keys(cnt); if (!keys.length) return '<br><b>各桌安排(已安排 / 座位數)</b><div class="org">尚未安排桌次</div>';
+    var over = [], unmapped = [], ok = [];
+    keys.forEach(function (k) {
+      var tb = TBK[k];
+      if (!tb) { if (TB.length) unmapped.push(k); else ok.push([k, cnt[k], 0]); return; }
+      (cnt[k] > tb.seats ? over : ok).push([k, cnt[k], tb.seats]);
+    });
+    var nat = function (a, b) { var x = a[0], y = b[0]; return x.charAt(0) === y.charAt(0) ? parseInt(x.slice(1), 10) - parseInt(y.slice(1), 10) : (x < y ? -1 : 1); };
+    over.sort(nat); ok.sort(nat);
+    var h = '<br><b>各桌安排(已安排 / 座位數)</b>';
+    if (over.length) h += '<div class="banner bad">⚠ ' + over.length + ' 桌超過座位數<small>' + over.map(function (r) { return esc(r[0]) + ' ' + r[1] + '/' + r[2]; }).join('、') + '</small></div>';
+    if (unmapped.length) h += '<div class="banner warn">⚠ ' + unmapped.length + ' 個桌次不在「桌位」分頁<small>' + unmapped.map(esc).join('、') + '</small></div>';
+    h += '<div class="org">' + ok.map(function (r) { return esc(r[0]) + ' ' + r[1] + (r[2] ? '/' + r[2] : ''); }).join('　') + '</div>';
+    return h;
   }
   $('boardBtn').onclick = function () { $('board').classList.toggle('hidden'); renderBoard(); };
 
   /* ───── 概況(一打開就看到的數據看板;全部用手機上的資料即時計算) ───── */
   var DASH_STYLES = [['map', '桌位圖'], ['ring', '圓環'], ['tile', '數字'], ['dots', '點陣']];
   var dashStyle = store.get('dash2') || 'map';
-  var L = { items: [], seats: 10 }, selTable = '', selTent = '', SPARE = null, declAck = {}, curGate = false;
+  var TB = [], TBK = {}, L = { items: [], seats: 10 }, selTable = '', selTent = '', SPARE = null, declAck = {}, curGate = false;
   function dashData() {
     var l = list().filter(function (t) { return !(t.flag === '回函不出席' && !t.inAt); }), s = computeStats(), byType = {};
     l.forEach(function (t) { var k = t.type || '未分類'; var o = byType[k] = byType[k] || { n: 0, i: 0, g: 0 }; o.n++; if (t.inAt) o.i++; if (t.giftAt) o.g++; });
@@ -456,7 +487,7 @@
     var lost = 0; Object.keys(groups).forEach(function (k) { if (!known[k]) lost += groups[k].length; });
     var head = '<div class="bn" style="text-align:center">' + d.s.in + '<small> / ' + d.s.total + ' 人已入座</small></div>' +
       '<div class="lg" style="justify-content:center;margin-top:6px"><span><i class="g"></i> 已報到並領禮</span><span><i class="b"></i> 已報到、未領禮</span><span><i style="background:#cbd5e1"></i> 還沒到</span><span><i style="background:#fff;border:1.5px solid #d1d5db;width:9px;height:9px"></i> 空位</span></div>';
-    var tail = (lost ? '<div class="org" style="margin-top:6px">有 ' + lost + ' 人的桌次不在桌位圖上(桌號對不上),請檢查「桌位」分頁或賓客桌次。</div>' : '') +
+    var tail = (lost ? '<div class="org" style="margin-top:6px">有 ' + lost + ' 人的桌次不在桌位圖上(桌號對不上),請檢查「桌位圖版面」分頁或賓客桌次。</div>' : '') +
       (noTable ? '<div class="org" style="margin-top:6px">還有 ' + noTable + ' 位貴賓尚未排桌,不會出現在圖上。</div>' : '');
     var svg, title;
     if (selTent) {
@@ -515,7 +546,7 @@
     var items = (L.items || []).map(function (x) { return x; }), placed = {}, maxX = 1, maxY = 1;
     items.forEach(function (it) { if (!it.special) placed[it.k] = 1; maxX = Math.max(maxX, it.x + (it.special ? it.w : 1) - 1); maxY = Math.max(maxY, it.y + (it.special ? it.h : 1) - 1); });
     var cols;
-    if (!items.length) {                                   // 還沒建立「桌位」分頁:自動排成格子,上方放舞台
+    if (!items.length) {                                   // 還沒建立「桌位圖版面」分頁:自動排成格子,上方放舞台
       cols = Math.max(3, Math.ceil(Math.sqrt(keys.length * 1.3)));
       items.push({ k: '舞台', special: true, x: 1, y: 1, w: cols, h: 1 });
       keys.forEach(function (k, i) { items.push({ k: k, x: i % cols + 1, y: Math.floor(i / cols) + 2, seats: 0 }); });
@@ -678,7 +709,7 @@
     var ts = partyTickets(pid); if (!ts.length) return;
     var p = ts[0];
     var h = '<div class="card"><div class="who">' + esc(p.name || pid) + '</div><div class="org">' + esc(p.org) + (p.type ? '・' + esc(p.type) : '') + '・代號 ' + esc(pid) + '</div>' +
-      '<div class="chips"><span class="chip">桌次 ' + esc(p.table || '未排') + '</span><span class="chip gift">🎁 ' + esc(giftSummary(ts)) + '</span>' + (p.flag === '現場來賓' ? '<span class="chip">現場來賓</span>' : '') + '</div>';
+      '<div class="chips">' + (tableUnmapped(p.table) ? '<span class="chip" style="background:#fef3c7;color:#92400e">⚠ ' + esc(p.table) + '・' + TB_WARN + '</span>' : '<span class="chip">桌次 ' + esc(p.table || '未排') + '</span>') + '<span class="chip gift">🎁 ' + esc(giftSummary(ts)) + '</span>' + (p.flag === '現場來賓' ? '<span class="chip">現場來賓</span>' : '') + '</div>';
     curGate = false;   // 出示 QR 或報上姓名即可放行:不再擋關,只留提示
     if (p.flag === '回函不出席' && !ts.some(function (t) { return t.inAt; })) h += '<div class="banner warn">ℹ 此貴賓回函曾填「不出席」<small>仍可正常報到,資料已標記。</small></div>';
     ts.forEach(function (t) {
@@ -788,7 +819,7 @@
     if (changed.length) Q.push({ kind: 'process', opId: uid(), codes: changed, mode: mode, desk: DESK });
     saveLocal(); renderStats(); renderSync(); pump();
     var b = '';
-    if (ok) b += '<div class="banner ok">' + (auto ? '⚡ 已自動報到 ' : '✔ 完成 ') + ok + ' 人' + (mode === 'both' && gifted.length ? '・請發放 ' + esc(giftSummary(gifted)) : '') + '<small>請引導至「第 ' + esc(p.table || '?') + ' 桌」' + (auto ? '。人數不對?在下方點該人的「撤銷報到」' : '') + '</small></div>';
+    if (ok) b += '<div class="banner ok">' + (auto ? '⚡ 已自動報到 ' : '✔ 完成 ') + ok + ' 人' + (mode === 'both' && gifted.length ? '・請發放 ' + esc(giftSummary(gifted)) : '') + '<small>' + (tableUnmapped(p.table) ? esc(p.table) + ':' + TB_WARN + ',請洽現場協調' : '請引導至「第 ' + esc(p.table || '?') + ' 桌」') + (auto ? '。人數不對?在下方點該人的「撤銷報到」' : '') + '</small></div>';
     if (dup.length) b += '<div class="banner bad">⚠ ' + dup.length + ' 人先前已處理過:' + dup.map(function (d) { return esc(d.code); }).join('、') + '<small>' + esc(dup[0].inAt) + ',' + esc(dup[0].inDesk) + ' 號報到處。這次沒有重複記錄。</small></div>';
     showParty(pid, '', b);
     $('q').focus();
@@ -848,7 +879,7 @@
     h += shown.slice(0, 300).map(function (g) {
       var extra = g._n > 1 ? '(' + g._in + '/' + g._n + ' 人)' : '';
       return '<div class="rrow" data-c="' + esc(g.code) + '"><div class="a"><div class="nm">' + esc(g.name) + ' <span class="og">' + esc(g.code) + '</span></div>' +
-        '<div class="og">' + esc(g.org) + (g.table ? '・第 ' + esc(g.table) + ' 桌' : '') + '</div></div>' +
+        '<div class="og">' + esc(g.org) + (g.table ? (tableUnmapped(g.table) ? '・⚠ ' + esc(g.table) + ' ' + TB_WARN : '・第 ' + esc(g.table) + ' 桌') : '') + '</div></div>' +
         '<span class="badge b-' + g._s + '">' + STATUS[g._s] + extra + '</span></div>';
     }).join('');
     h += '<button class="link" id="rReload">↻ 重新讀取名冊(同步最新回函)</button>';

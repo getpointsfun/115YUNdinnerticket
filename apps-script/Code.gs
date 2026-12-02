@@ -9,7 +9,7 @@
  *   紀錄  — 每次報到/領禮/撤銷的流水帳
  */
 
-var SHEET = { GUESTS: '名單', PUBLIC: '民眾', RSVP: '回函', TICKETS: '票券', SETTINGS: '設定', LOG: '紀錄', MAIL: '寄信紀錄', LAYOUT: '桌位' };
+var SHEET = { GUESTS: '名單', PUBLIC: '民眾', RSVP: '回函', TICKETS: '票券', SETTINGS: '設定', LOG: '紀錄', MAIL: '寄信紀錄', LAYOUT: '桌位圖版面', TABLES: '桌位' };
 var MAX_PARTY = 4; // 本人 + 最多 3 位攜伴
 var COLS = 15;
 var DECLINED_FLAG = '回函不出席';
@@ -36,6 +36,8 @@ function onOpen() {
       .addItem('關閉自動寄信', 'menuMailOff')
       .addItem('寄一封測試信給我自己', 'menuMailTest')
       .addItem('寄民眾報到憑證', 'menuMailPublic')
+      .addSeparator()
+      .addItem('建立 / 更新「桌位」分頁(96 桌場配圖桌號)', 'menuTables')
       .addSeparator()
       .addItem('建立 / 重排桌位圖(圓桌)', 'menuLayout')
       .addItem('建立帳篷版桌位圖(7 頂帳篷、56 張長桌)', 'menuLayoutTents'))
@@ -607,11 +609,64 @@ function snapshot_() {
   var list = readTickets_().list.map(function (t) { delete t.row; return t; });
   var layout = { items: [], seats: 10 };
   try { layout = readLayout_(); } catch (e) {}
-  return { ok: true, tickets: list, layout: layout, spare: spareRange_(), at: new Date().getTime() };
+  var tables = [];
+  try { tables = readTables_(); } catch (e) {}
+  return { ok: true, tickets: list, layout: layout, tables: tables, spare: spareRange_(), at: new Date().getTime() };
+}
+
+/* ───────────── 桌位(場配圖桌號,桌次的唯一來源) ─────────────
+ * 沙灘桌 A1–A48(每桌 4 席);星芒帳 B01–B48(每桌 6 席,星芒1–3 各 8 桌、星芒4–7 各 6 桌)。共 96 桌 480 席。 */
+function tableKey_(v) { return String(v == null ? '' : v).trim().toUpperCase(); }
+
+function tableRows_() {
+  var rows = [['桌次', '區域', '座位數']], i, k;
+  for (i = 1; i <= 48; i++) rows.push(['A' + i, '舞台前沙灘桌', 4]);
+  var tents = [[1, 8, '雙峰'], [2, 8, '雙峰'], [3, 8, '雙峰'], [4, 6, '單峰'], [5, 6, '單峰'], [6, 6, '單峰'], [7, 6, '單峰']], n = 0;
+  tents.forEach(function (t) {
+    for (i = 0; i < t[1]; i++) { n++; rows.push(['B' + (n < 10 ? '0' : '') + n, '星芒帳 ' + t[0] + '(' + t[2] + ')', 6]); }
+  });
+  return rows;
+}
+
+/** 讀「桌位」分頁:[{k:桌次(大寫), zone, seats}]。分頁不存在或沒資料 → 空陣列(前端就不做對照) */
+function readTables_() {
+  var sh = ss_().getSheetByName(SHEET.TABLES), out = [];
+  if (!sh || sh.getLastRow() < 2) return out;
+  var vals = sh.getRange(1, 1, sh.getLastRow(), 3).getValues(), seen = {};
+  vals.slice(1).forEach(function (r) {
+    var k = tableKey_(r[0]);
+    if (!k || seen[k]) return;
+    seen[k] = true;
+    out.push({ k: k, zone: String(r[1]).trim(), seats: parseInt(r[2], 10) || 0 });
+  });
+  return out;
+}
+
+/** 選單:建立 / 更新「桌位」分頁(96 列)+ 名單「桌次」欄的下拉驗證,桌次一律純文字 */
+function menuTables() {
+  var ui = SpreadsheetApp.getUi(), ss = ss_(), sh = ss.getSheetByName(SHEET.TABLES);
+  if (sh && sh.getLastRow() >= 2) {
+    var yn = ui.alert('「桌位」分頁已經有資料,要重新寫入標準的 96 桌嗎?(桌次、區域、座位數會被覆蓋)', ui.ButtonSet.YES_NO);
+    if (yn !== ui.Button.YES) return;
+  }
+  var rows = tableRows_();
+  if (!sh) sh = ss.insertSheet(SHEET.TABLES);
+  sh.clear();
+  sh.getRange(1, 1, rows.length, 1).setNumberFormat('@');
+  sh.getRange(1, 1, rows.length, 3).setValues(rows);
+  sh.getRange(1, 1, 1, 3).setFontWeight('bold').setBackground('#e8eaed');
+  sh.setFrozenRows(1);
+  var g = ss.getSheetByName(SHEET.GUESTS);
+  if (g) {
+    var rule = SpreadsheetApp.newDataValidation().requireValueInRange(sh.getRange(2, 1, rows.length - 1, 1), true).setAllowInvalid(false)
+      .setHelpText('請從「桌位」分頁選桌次(A1–A48、B01–B48)').build();
+    g.getRange(2, 5, Math.max(g.getMaxRows() - 1, 1), 1).setNumberFormat('@').setDataValidation(rule);
+  }
+  ui.alert('已建立「桌位」分頁(' + (rows.length - 1) + ' 桌),並在「名單」的桌次欄加上下拉選單。\n\n注意:「民眾」另一份試算表的桌次不能加下拉,請照「桌位」分頁的桌次填;對不上時報到畫面會顯示「桌次未對應場配圖」。');
 }
 
 /**
- * 場地桌位圖的版面:讀「桌位」分頁(依表頭名稱找欄,順序不拘)。
+ * 場地桌位圖的版面:讀「桌位圖版面」分頁(依表頭名稱找欄,順序不拘)。
  *   桌號 | 區域 | 欄 | 列 | 座位數 | 桌型 | 旋轉 | 寬 | 高 | 說明
  * 桌型:
  *   (空白)或 圓桌 → 圓桌,座位繞一圈;欄、列是方格座標(從 1 開始)
@@ -668,7 +723,7 @@ function tentLayoutRows_() {
 function menuLayoutTents() {
   var ui = SpreadsheetApp.getUi(), ss = ss_(), sh = ss.getSheetByName(SHEET.LAYOUT);
   if (sh && sh.getLastRow() >= 2) {
-    var yn = ui.alert('「桌位」分頁已經有資料,要整個換成帳篷版嗎?(你改過的內容會被覆蓋)', ui.ButtonSet.YES_NO);
+    var yn = ui.alert('「桌位圖版面」分頁已經有資料,要整個換成帳篷版嗎?(你改過的內容會被覆蓋)', ui.ButtonSet.YES_NO);
     if (yn !== ui.Button.YES) return;
   }
   var rows = tentLayoutRows_();
@@ -677,7 +732,7 @@ function menuLayoutTents() {
   sh.getRange(1, 1, rows.length, rows[0].length).setValues(rows);
   sh.getRange(1, 1, 1, rows[0].length).setFontWeight('bold').setBackground('#e8eaed');
   sh.setFrozenRows(1);
-  ui.alert('已建立帳篷版「桌位」分頁:7 頂帳篷(A~G),每頂 8 張長桌(例 A1~A8),每張 6 人,共 56 桌 336 個座位。\n\n「名單」的桌次欄請填桌號,例如 A1、B3。報到網頁的「概況 → 桌位圖」約 8 秒後更新。');
+  ui.alert('已建立帳篷版「桌位圖版面」分頁:7 頂帳篷(A~G),每頂 8 張長桌(例 A1~A8),每張 6 人,共 56 桌 336 個座位。\n\n「名單」的桌次欄請填桌號,例如 A1、B3。報到網頁的「概況 → 桌位圖」約 8 秒後更新。');
 }
 
 /** 選單:依「名單」「民眾」目前有的桌次,產生「桌位」分頁的起始版面(整齊的格子 + 舞台),再自己改欄、列對照場地圖 */
@@ -685,7 +740,7 @@ function menuLayout() {
   var ui = SpreadsheetApp.getUi(), ss = ss_();
   var sh = ss.getSheetByName(SHEET.LAYOUT);
   if (sh && sh.getLastRow() >= 2) {
-    var yn = ui.alert('「桌位」分頁已經有資料,要整個重排嗎?(你改過的欄、列會被覆蓋)', ui.ButtonSet.YES_NO);
+    var yn = ui.alert('「桌位圖版面」分頁已經有資料,要整個重排嗎?(你改過的欄、列會被覆蓋)', ui.ButtonSet.YES_NO);
     if (yn !== ui.Button.YES) return;
   }
   var gs = readGuests_(), seen = {};
@@ -703,7 +758,7 @@ function menuLayout() {
   sh.getRange(1, 1, rows.length, 7).setValues(rows);
   sh.getRange(1, 1, 1, 7).setFontWeight('bold').setBackground('#e8eaed');
   sh.setFrozenRows(1);
-  ui.alert('已建立「桌位」分頁(' + tabs.length + ' 桌,先排成 ' + cols + ' 欄的格子)。\n\n對照場地圖修改「欄」「列」就能移動桌子(從 1 開始,欄往右、列往下);\n桌號以 # 開頭的是標示方塊(舞台、入口…),「寬」「高」是佔幾格。\n報到網頁的「概況 → 桌位圖」約 8 秒後會更新。');
+  ui.alert('已建立「桌位圖版面」分頁(' + tabs.length + ' 桌,先排成 ' + cols + ' 欄的格子)。\n\n對照場地圖修改「欄」「列」就能移動桌子(從 1 開始,欄往右、列往下);\n桌號以 # 開頭的是標示方塊(舞台、入口…),「寬」「高」是佔幾格。\n報到網頁的「概況 → 桌位圖」約 8 秒後會更新。');
 }
 
 /**

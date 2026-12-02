@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>座位排位</title>
+<style>
+:root{--bg:#f4f2ec;--fg:#232820;--card:#fff;--line:#dcd8cc;--mut:#6b705f;--acc:#2f6b4f;--warn:#b3541e;--ok:#2f8f5b;--sel:#fff3c4;--bad:#c0392b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 -apple-system,"Noto Sans TC","PingFang TC",sans-serif}
+button,input,select{font:inherit}
+button{border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:8px;padding:5px 12px;cursor:pointer}
+button:hover{border-color:var(--acc)}button.pri{background:var(--acc);color:#fff;border-color:var(--acc)}button.dng{color:var(--bad)}
+input[type=text],input[type=password],input[type=search]{border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:#fff;color:var(--fg);min-width:0}
+header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 16px;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+header h1{font-size:18px;margin:0}header .sp{flex:1}
+#sync{font-size:12px;color:var(--mut)}
+#login{max-width:340px;margin:12vh auto;padding:22px;background:var(--card);border:1px solid var(--line);border-radius:14px;text-align:center}
+#login input{width:100%;margin:10px 0}#err{color:var(--bad);font-size:13px;min-height:1.4em}
+#app{display:none;padding:12px 16px 40px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:12px;align-items:start}
+@media(max-width:980px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+#mapbox{height:68vh;min-height:360px;border-radius:10px;overflow:hidden;background:#dfe3da}
+.sum{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;margin:0 0 8px}.sum b{font-size:15px}
+.tabs{display:flex;gap:6px;margin:6px 0}.tabs button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+#plist{max-height:46vh;overflow:auto;border-top:1px solid var(--line)}
+.p{display:flex;gap:8px;align-items:center;padding:7px 6px;border-bottom:1px solid var(--line);cursor:grab;user-select:none}
+.p.sel{background:var(--sel)}.p .n{font-weight:600}.p .m{font-size:12px;color:var(--mut)}.p .x{margin-left:auto;text-align:right;white-space:nowrap}
+.chip{display:inline-block;border:1px solid var(--line);border-radius:6px;padding:0 6px;font-size:12px;background:#fff;cursor:pointer}
+.chip.t{background:#e8f4ec;border-color:#9bc9ad}.chip.no{background:#fbe9e5;border-color:#e3a79b;color:var(--bad)}
+.sz{display:inline-block;background:#eef0e6;border-radius:10px;padding:0 6px;font-size:11px;margin-left:4px}
+#cbox{margin-top:8px}#cbox .row{display:flex;flex-wrap:wrap;gap:4px}
+.ct{border:1px solid #bbb;border-radius:6px;padding:1px 6px;font-size:12px;cursor:pointer;background:#fff}
+.hint{font-size:12px;color:var(--mut);margin:6px 2px 0}
+#bar{display:none;position:sticky;bottom:8px;margin-top:10px;background:#fff7e0;border:1px solid #e3c87a;border-radius:10px;padding:8px 12px;gap:8px;align-items:center;flex-wrap:wrap}
+#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#222;color:#fff;padding:8px 16px;border-radius:20px;font-size:14px;opacity:0;transition:.25s;pointer-events:none;max-width:90vw;z-index:20}#toast.on{opacity:.95}
+#ghost{position:fixed;z-index:30;pointer-events:none;background:var(--sel);border:1px solid #d6b84c;border-radius:8px;padding:4px 10px;display:none;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+#tdetail{margin-top:8px;font-size:14px}#tdetail .oc{display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-bottom:1px dashed var(--line)}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;margin-top:6px}.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;border:1px solid #0003;vertical-align:-2px;margin-right:4px}
+</style>
+</head>
+<body>
+<div id="login"><h2 style="margin:0 0 4px">座位排位</h2><div style="color:var(--mut);font-size:13px">風沙退場・雲林好食宴</div>
+<input type="password" id="pin" placeholder="排位密碼" autocomplete="current-password"><button class="pri" id="go" style="width:100%">進入</button><div id="err"></div></div>
+
+<div id="app">
+<header><h1>座位排位</h1><span id="sync">連線中…</span><span class="sp"></span>
+<label style="font-size:13px">你的稱呼 <input type="text" id="who" size="8" placeholder="例:承辦人"></label><button id="refresh">重新整理</button></header>
+<div class="grid" style="margin-top:12px">
+ <div class="card"><div id="mapbox"></div>
+  <div class="hint">滾輪或雙指縮放、拖曳平移。先點右側的來賓,再點地圖上的桌子;也可以直接把來賓拖到桌子上。桌子顏色代表座位使用情形。</div>
+  <div class="legend"><span><i style="background:#fff"></i>空桌</span><span><i style="background:#fff1b8"></i>還有座位</span><span><i style="background:#bfe8c9"></i>剛好坐滿</span><span><i style="background:#f6b3a8"></i>超過座位</span></div>
+  <div id="cbox"></div><div id="tdetail"></div></div>
+ <div class="card"><div class="sum" id="sum"></div>
+  <input type="search" id="q" placeholder="搜尋姓名、單位、代號" style="width:100%">
+  <div class="tabs"><button data-f="all" class="on">全部</button><button data-f="no">未排座</button><button data-f="yes">已排座</button><button id="unseat" title="把來賓拖到這裡就是移出座位">移出座位區</button></div>
+  <div id="plist"></div></div>
+</div>
+<div id="bar"><span id="barmsg"></span><button class="pri" id="barok">仍要排入</button><button id="barno">取消</button></div>
+</div>
+<div id="toast"></div><div id="ghost"></div>
+
+<script>
+/*EMBED*/
+</script>
+<script>
+const SEATMAP=/*SEATMAP*/null;
+const $=id=>document.getElementById(id);
+let PIN=sessionStorage.getItem("seatPin")||"",ST={tables:[],people:[],rev:-1},filter="all",selCode=null,map=null,busy=false,pending=null,detailKey=null;
+function api(action,arg){return new Promise((res,rej)=>{
+  if(window.__api){window.__api(PIN,action,arg||{}).then(res,rej);return}
+  if(!(window.google&&google.script&&google.script.run)){rej(new Error("不在 Apps Script 環境"));return}
+  google.script.run.withSuccessHandler(res).withFailureHandler(e=>rej(e)).seatApi(PIN,action,arg||{})})}
+function toast(t){const e=$("toast");e.textContent=t;e.classList.add("on");clearTimeout(toast._t);toast._t=setTimeout(()=>e.classList.remove("on"),2800)}
+const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const K=v=>String(v==null?"":v).trim().toUpperCase();
+
+/* ── 登入 ── */
+async function login(){$("err").textContent="";PIN=$("pin").value.trim()||PIN;
+  try{const r=await api("data");if(!r.ok){$("err").textContent=r.error||"登入失敗";return}
+    sessionStorage.setItem("seatPin",PIN);$("login").style.display="none";$("app").style.display="block";load(r)}
+  catch(e){$("err").textContent="連線失敗:"+(e&&e.message||e)}}
+$("go").onclick=login;$("pin").addEventListener("keydown",e=>{if(e.key==="Enter")login()});
+$("who").value=localStorage.getItem("seatWho")||"";$("who").onchange=()=>localStorage.setItem("seatWho",$("who").value.trim());
+if(PIN){$("pin").value=PIN;login()}
+
+/* ── 資料 ── */
+function load(r){ST=r;buildMap();render();$("sync").textContent="已同步 "+new Date().toLocaleTimeString("zh-TW",{hour12:false})}
+async function reload(quiet){try{const r=await api("data");if(!r.ok){if(r.auth===false){location.reload();return}toast(r.error||"讀取失敗");return}
+  const changed=ST.rev!==-1&&r.rev!==ST.rev;load(r);if(changed&&quiet)toast("座位已更新(其他人剛排了座位)")}catch(e){$("sync").textContent="離線,稍後重試"}}
+$("refresh").onclick=()=>reload(false);
+setInterval(async()=>{if(busy||$("app").style.display!=="block")return;try{const r=await api("rev");if(r.ok&&r.rev!==ST.rev)reload(true)}catch(e){$("sync").textContent="離線,稍後重試"}},6000);
+
+const seatsOf=k=>{const t=ST.tables.find(x=>x.k===k);return t?t.seats:0};
+function occ(){const o={};ST.people.forEach(p=>{const k=K(p.table);if(!k)return;(o[k]=o[k]||{n:0,list:[]}).n+=p.size;o[k].list.push(p)});return o}
+
+/* ── 地圖 ── */
+function statusFn(t){const k=K(t.number),O=OCC[k]||{n:0},s=seatsOf(k)||t.seats;
+  let fill="#fff",stroke="#7f8793";if(O.n>s){fill="#f6b3a8";stroke="#c0392b"}else if(O.n===s&&s>0){fill="#bfe8c9";stroke="#2f8f5b"}else if(O.n>0){fill="#fff1b8";stroke="#c9a227"}
+  return{fill,stroke,label:O.n+"/"+s}}
+let OCC={};
+function buildMap(){OCC=occ();if(map){map.refresh();return}
+  map=SeatMap.mount($("mapbox"),SEATMAP,{interactive:true,status:statusFn});
+  map.onTableClick(t=>onTable(K(t.number)))}
+function onTable(k){if(!k)return;if(selCode){assign(selCode,k)}else{detailKey=k;if(map){const t=map.table(k);if(t&&t.x!=null)map.highlight(k,{zoom:false})}renderDetail()}}
+
+/* ── 右側清單 ── */
+function render(){OCC=occ();if(map)map.refresh();
+  const ppl=ST.people,seated=ppl.filter(p=>p.table),seatedN=seated.reduce((a,p)=>a+p.size,0),totalN=ppl.reduce((a,p)=>a+p.size,0),totSeats=ST.tables.reduce((a,t)=>a+t.seats,0);
+  $("sum").innerHTML=`<span>來賓 <b>${ppl.length}</b> 組 / ${totalN} 人</span><span>已排 <b>${seated.length}</b> 組 / ${seatedN} 人</span><span>未排 <b>${ppl.length-seated.length}</b> 組 / ${totalN-seatedN} 人</span><span>全場座位 <b>${totSeats}</b></span>`;
+  const q=$("q").value.trim().toLowerCase();
+  let L=ppl.filter(p=>filter==="all"||(filter==="no"?!p.table:!!p.table)).filter(p=>!q||(p.name+p.org+p.code+p.table).toLowerCase().includes(q));
+  $("plist").innerHTML=L.length?L.map(p=>`<div class="p ${p.code===selCode?"sel":""}" data-c="${esc(p.code)}"><div><div class="n">${esc(p.name||p.code)}<span class="sz" title="${p.est?"尚未建票,先以 1 人計":"本人+攜伴人數"}">${p.declined?"不出席":"×"+p.size+(p.est?"?":"")}</span></div><div class="m">${esc(p.org)}${p.type?"・"+esc(p.type):""}・${esc(p.code)}</div></div><div class="x">${p.table?`<span class="chip t" data-t="${esc(p.table)}">${esc(p.table)}</span>`:`<span class="chip no">未排座</span>`}${p.code===selCode&&p.table?` <button class="dng" data-un="${esc(p.code)}">移出</button>`:""}</div></div>`).join(""):`<div class="m" style="padding:14px;color:var(--mut)">沒有符合的來賓</div>`;
+  // 位置未定的桌(C 區)
+  const placed=new Set(SEATMAP.tables.filter(t=>t.x!=null).map(t=>K(t.number))),un=ST.tables.filter(t=>!placed.has(t.k));
+  $("cbox").innerHTML=un.length?`<div class="hint" style="margin:8px 0 4px">地圖上還沒有位置的桌(點來賓後再點這裡的桌號,或把來賓拖過來)</div><div class="row">`+un.map(t=>{const n=(OCC[t.k]||{n:0}).n;return `<span class="ct" data-k="${esc(t.k)}" style="background:${n>t.seats?"#f6b3a8":n===t.seats?"#bfe8c9":n>0?"#fff1b8":"#fff"}">${esc(t.k)} ${n}/${t.seats}</span>`}).join("")+`</div>`:"";
+  renderDetail()}
+function renderDetail(){const k=detailKey;if(!k){$("tdetail").innerHTML="";return}const O=OCC[k]||{n:0,list:[]},s=seatsOf(k);
+  $("tdetail").innerHTML=`<div class="card" style="margin-top:6px"><b>${esc(k)} 桌</b>・${O.n}/${s} 人(剩 ${Math.max(s-O.n,0)} 席)${O.n>s?` <span style="color:var(--bad)">超過 ${O.n-s}</span>`:""} <button id="dclose" style="float:right">關閉</button>${O.list.length?O.list.map(p=>`<div class="oc"><span>${esc(p.name||p.code)}<span class="sz">×${p.size}</span> <span style="color:var(--mut);font-size:12px">${esc(p.org)}</span></span><button class="dng" data-un="${esc(p.code)}">移出</button></div>`).join(""):`<div class="hint">這桌還沒有人</div>`}</div>`;
+  const c=$("dclose");if(c)c.onclick=()=>{detailKey=null;map&&map.clearHighlight();renderDetail()}}
+$("q").oninput=render;
+document.querySelectorAll(".tabs button[data-f]").forEach(b=>b.onclick=()=>{filter=b.dataset.f;document.querySelectorAll(".tabs button[data-f]").forEach(x=>x.classList.toggle("on",x===b));render()});
+document.body.addEventListener("click",e=>{
+  const un=e.target.closest("[data-un]");if(un){e.stopPropagation();assign(un.dataset.un,"");return}
+  const ch=e.target.closest(".chip.t");if(ch){e.stopPropagation();const k=ch.dataset.t;detailKey=k;const t=map&&map.table(k);if(t&&t.x!=null)map.highlight(k,{width:300});renderDetail();return}
+  const ct=e.target.closest(".ct");if(ct){onTable(ct.dataset.k);return}
+  const p=e.target.closest(".p");if(p&&!dragMoved){selCode=selCode===p.dataset.c?null:p.dataset.c;render()}});
+
+/* ── 排座位 ── */
+async function assign(code,table,force){const p=ST.people.find(x=>x.code===code);if(!p)return;
+  if(K(p.table)===K(table)){selCode=null;render();return}
+  busy=true;$("sync").textContent="儲存中…";
+  try{const r=await api("assign",{code,table,from:p.table,who:$("who").value.trim()||"對方單位",force:!!force});
+    if(r.ok){p.table=K(table);ST.rev=r.rev;selCode=null;hideBar();render();toast(table?`已排入 ${K(table)}:${p.name||p.code}`:`已移出座位:${p.name||p.code}`);$("sync").textContent="已儲存"}
+    else if(r.full){pending={code,table};showBar(r.error)}
+    else if(r.conflict){toast(r.error);await reload(false)}
+    else if(r.auth===false){location.reload()}
+    else toast(r.error||"儲存失敗")}
+  catch(e){toast("連線失敗,沒有儲存:"+(e&&e.message||e))}
+  busy=false}
+function showBar(m){$("barmsg").textContent=m+"。仍要排入嗎?";$("bar").style.display="flex"}
+function hideBar(){pending=null;$("bar").style.display="none"}
+$("barok").onclick=()=>{const p=pending;hideBar();if(p)assign(p.code,p.table,true)};$("barno").onclick=()=>{hideBar();selCode=null;render()};
+
+/* ── 拖曳:把來賓拖到桌子 ── */
+let drag=null,dragMoved=false;
+$("plist").addEventListener("pointerdown",e=>{if(e.pointerType!=="mouse")return;   // 手機/平板:點選來賓再點桌子(拖曳會和捲動衝突)
+  const p=e.target.closest(".p");if(!p||e.target.closest("button,.chip"))return;drag={c:p.dataset.c,x:e.clientX,y:e.clientY,on:false};dragMoved=false});
+window.addEventListener("pointermove",e=>{if(!drag)return;if(!drag.on&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>8){drag.on=true;dragMoved=true;const g=$("ghost"),pp=ST.people.find(x=>x.code===drag.c);g.textContent=(pp&&(pp.name||pp.code))||"";g.style.display="block"}
+  if(drag.on){const g=$("ghost");g.style.left=(e.clientX+12)+"px";g.style.top=(e.clientY+12)+"px"}});
+window.addEventListener("pointerup",e=>{if(!drag)return;const d=drag;drag=null;$("ghost").style.display="none";if(!d.on)return;
+  const el=document.elementFromPoint(e.clientX,e.clientY);if(!el){return}
+  const tg=el.closest&&el.closest(".sm-t"),ct=el.closest&&el.closest(".ct"),un=el.closest&&el.closest("#unseat");
+  let key=null;if(tg){const t=map.table(tg.getAttribute("data-id"));key=t&&K(t.number)}else if(ct)key=ct.dataset.k;
+  if(key)assign(d.c,key);else if(un)assign(d.c,"");
+  setTimeout(()=>{dragMoved=false},0)});
+window.addEventListener("pointercancel",()=>{drag=null;$("ghost").style.display="none"});
+</script>
+</body>
+</html>

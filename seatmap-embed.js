@@ -95,7 +95,7 @@
     el("style", {}, CSS, root);
     drawBase(root);
     var gItems = el("g", {}, null, root), gHL = el("g", {}, null, root);
-    var clickCb = null, byId = {}, byNo = {}, curData = data;
+    var clickCb = null, byId = {}, byNo = {}, curData = data, statusFn = opts.status || null;
 
     function numberOf(t) { return t.number || ""; }
     function build() {
@@ -134,16 +134,17 @@
       (D.tables || []).forEach(function (t) {
         byId[t.id] = t; if (t.number) byNo[String(t.number).toUpperCase()] = t;
         if (t.x == null) return; // 位置未定的桌子(如 C 區):可用桌號查詢,但地圖上不畫
-        var f = !!t.number, g2 = el("g", { "class": "sm-t", "data-id": t.id }, null, gItems);
+        var f = !!t.number, st = statusFn ? statusFn(t) : null, g2 = el("g", { "class": "sm-t", "data-id": t.id }, null, gItems);
         if (t.kind === "beach") {
           for (var i = 0; i < 4; i++) { var a = i * Math.PI / 2 + Math.PI / 4; el("circle", { cx: t.x + 6.8 * Math.cos(a), cy: t.y + 6.8 * Math.sin(a), r: 2.7, fill: "#f1f1ee", stroke: "#7b7f86", "stroke-width": .8 }, null, g2); }
-          el("circle", { "class": "sm-top", cx: t.x, cy: t.y, r: 4.5, fill: f ? "#eaf7ef" : "#fff", stroke: f ? "#2f8f5b" : "#7f8793", "stroke-width": 1.3, "stroke-dasharray": f ? "none" : "2 1.5" }, null, g2);
+          el("circle", { "class": "sm-top", cx: t.x, cy: t.y, r: 4.5, fill: st ? st.fill : (f ? "#eaf7ef" : "#fff"), stroke: st ? st.stroke : (f ? "#2f8f5b" : "#7f8793"), "stroke-width": 1.3, "stroke-dasharray": (f || st) ? "none" : "2 1.5" }, null, g2);
         } else {
           var gg = el("g", { transform: "translate(" + t.x + " " + t.y + ") rotate(" + t.rot + ") scale(" + TS + ")" }, null, g2);
           for (var k = -1; k <= 1; k++) { el("circle", { cx: k * .6, cy: -.62, r: .24, fill: "#8aa6cf", stroke: "#3d5a85", "stroke-width": .05 }, null, gg); el("circle", { cx: k * .6, cy: .62, r: .24, fill: "#8aa6cf", stroke: "#3d5a85", "stroke-width": .05 }, null, gg); }
-          el("rect", { x: -.9, y: -.3, width: 1.8, height: .6, fill: f ? "#eaf7ef" : "#fff", stroke: f ? "#2f8f5b" : "#7f8793", "stroke-width": 1.3, "vector-effect": "non-scaling-stroke", "stroke-dasharray": f ? "none" : "2 1.5" }, null, gg);
+          el("rect", { x: -.9, y: -.3, width: 1.8, height: .6, fill: st ? st.fill : (f ? "#eaf7ef" : "#fff"), stroke: st ? st.stroke : (f ? "#2f8f5b" : "#7f8793"), "stroke-width": 1.3, "vector-effect": "non-scaling-stroke", "stroke-dasharray": (f || st) ? "none" : "2 1.5" }, null, gg);
         }
-        if (f) el("text", { x: t.x, y: t.y + 1.5, "text-anchor": "middle", "font-size": 4.4, "class": "sm-no sm-nz" }, numberOf(t), g2);
+        if (f) el("text", { x: t.x, y: t.y + (st && st.label ? -.2 : 1.1), "text-anchor": "middle", "font-size": 3.3, "class": "sm-no sm-nz" }, numberOf(t), g2);
+        if (st && st.label) el("text", { x: t.x, y: t.y + 3, "text-anchor": "middle", "font-size": 2.9, "class": "sm-no sm-nz" }, st.label, g2);
         g2.addEventListener("click", function (e) { e.stopPropagation(); if (clickCb && !moved) clickCb(t); });
       });
     }
@@ -184,6 +185,8 @@
       clearHighlight: function () { while (gHL.firstChild) gHL.removeChild(gHL.firstChild); },
       zoomTo: function (x, y, w) { vb.w = w || 330; vb.h = vb.w * VB0.h / VB0.w; vb.x = x - vb.w / 2; vb.y = y - vb.h / 2; apply(); },
       fit: function () { vb = { x: VB0.x, y: VB0.y, w: VB0.w, h: VB0.h }; apply(); },
+      setStatus: function (fn) { statusFn = fn; build(); },
+      refresh: function () { build(); },
       setNumbers: function (map) { (curData.tables || []).forEach(function (t) { if (map[t.id] !== undefined) t.number = map[t.id]; }); build(); },
       setData: function (d) { curData = d; build(); },
       onTableClick: function (fn) { clickCb = fn; }

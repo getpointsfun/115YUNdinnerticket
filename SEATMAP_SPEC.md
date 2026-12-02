@@ -26,7 +26,7 @@
   "schema": "seatmap/1",
   "event": "風沙退場・雲林好食宴", "venue": "西螺森活武樹園區", "date": "2026-12-05",
   "updated": "2026-12-02T07:14:55.416Z",
-  "canvas": { "viewBox": [40, 715, 1600, 850] },
+  "canvas": { "viewBox": [0, 0, 2000, 888] },
   "totals": { "tables": 116, "seats": 560, "numbered": 116, "placedTables": 96, "unplacedTables": 20 },
   "tables": [
     {"id": "S1-1", "number": "A1-1", "kind": "beach", "area": "沙灘桌", "group": "第 1 排第 1 桌", "seats": 4, "x": 848, "y": 945, "rot": 0, "w": 0, "h": 0},
@@ -38,6 +38,7 @@
   "food":      [ { "name": "葷食取餐區 1", "kind": "葷", "x": 832, "y": 917 } ],
   "admin":     [ { "name": "貴賓報到處", "key": "D", "x": 830, "y": 1321 } ],
   "landmarks": [ { "key": "stage", "name": "舞台", "x": 945, "y": 878 } ]
+  "zones": [ { "key": "beach1", "name": "沙灘桌區 1", "x": 1603, "y": 320, "r": 50 } ]   // 沙灘桌圓形區(3 個),A 區 48 桌分三區:第 1–4、5–8、9–12 桌
 }
 ```
 

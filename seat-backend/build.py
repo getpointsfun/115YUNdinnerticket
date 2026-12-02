@@ -8,7 +8,7 @@ emb=re.sub(r'^/\*!.*?\*/\s*','',emb,count=1,flags=re.S)           # 去掉檔頭
 assert '</script' not in emb.lower()
 data=json.load(open(os.path.join(root,'seatmap.json'),encoding='utf-8'))
 keep={'tables':[{k:t[k] for k in ('id','number','kind','area','group','seats','x','y','rot','w','h')} for t in data['tables']],
-      'tents':data['tents'],'stalls':data['stalls'],'food':data['food'],'admin':data['admin'],'landmarks':data['landmarks']}
+      'tents':data['tents'],'stalls':data['stalls'],'food':data['food'],'admin':data['admin'],'landmarks':data['landmarks'],'zones':data.get('zones',[])}
 js=json.dumps(keep,ensure_ascii=False,separators=(',',':')).replace('</','<\\/')
 out=src.replace('/*EMBED*/',emb).replace('/*SEATMAP*/null',js)
 open(os.path.join(here,'seat.html'),'w',encoding='utf-8').write(out)

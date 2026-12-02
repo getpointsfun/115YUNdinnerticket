@@ -1,0 +1,14 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>seatmap 嵌入範例</title>
+<style>body{margin:0;font:14px/1.5 -apple-system,"Noto Sans TC",sans-serif}#bar{padding:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}#map{height:78vh;border-top:1px solid #ddd}</style></head><body>
+<div id="bar">掃到的桌號:<input id="q" placeholder="例如 A12"><button id="go">亮出這張桌子</button><button id="fit">全區</button><span id="msg"></span></div>
+<div id="map"></div>
+<script src="seatmap-embed.js"></script>
+<script>
+SeatMap.load("seatmap.json").then(function(d){
+  var m=SeatMap.mount(document.getElementById("map"),d,{interactive:true});
+  window.m=m;
+  m.onTableClick(function(t){document.getElementById("msg").textContent=t.id+" 桌號:"+(t.number||"(未填)")+" "+t.seats+" 席"});
+  document.getElementById("go").onclick=function(){var t=m.highlight(document.getElementById("q").value.trim());document.getElementById("msg").textContent=t?("找到 "+t.id+"("+t.area+")"):"找不到這個桌號"};
+  document.getElementById("fit").onclick=function(){m.clearHighlight();m.fit()};
+}).catch(function(e){document.getElementById("msg").textContent="讀取失敗:"+e.message});
+</script></body></html>

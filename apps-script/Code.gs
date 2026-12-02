@@ -23,7 +23,7 @@ function onOpen() {
   const ui = SpreadsheetApp.getUi();
   ui.createMenu('📋 報到系統')
     .addItem('▶ 產生 / 更新票券', 'menuGenerate')
-    .addItem('✉ 補寄電子憑證', 'menuMailSend')
+    .addItem('✉ 補寄電子憑證(貴賓+民眾)', 'menuMailSend')
     .addItem('🔑 查看報到網址與密碼', 'menuInfo')
     .addSeparator()
     .addSubMenu(ui.createMenu('⚙ 進階設定(只做一次)')
@@ -32,10 +32,9 @@ function onOpen() {
       .addItem('為名單產生兩種 QR(回函 / 報到)', 'menuFillQr')
       .addItem('檢查回函連線', 'menuCheckRsvp')
       .addSeparator()
-      .addItem('開啟「回函後自動寄電子憑證」', 'menuMailOn')
+      .addItem('開啟「自動寄電子憑證」(貴賓+民眾)', 'menuMailOn')
       .addItem('關閉自動寄信', 'menuMailOff')
       .addItem('寄一封測試信給我自己', 'menuMailTest')
-      .addItem('寄民眾報到憑證', 'menuMailPublic')
       .addSeparator()
       .addItem('建立 / 更新「桌位」分頁(96 桌場配圖桌號)', 'menuTables')
       .addSeparator()
@@ -1059,7 +1058,7 @@ function sendPendingMail_() {
     var now = new Date();
     for (var i = 0; i < p.todo.length; i++) {
       var r = p.todo[i];
-      if (MailApp.getRemainingDailyQuota() < 1) { stop = '今天的寄信額度用完了,剩下的 ' + (p.todo.length - i) + ' 人明天再按「⑧ 補寄」。'; break; }
+      if (MailApp.getRemainingDailyQuota() < 1) { stop = '今天的寄信額度用完了,剩下的 ' + (p.todo.length - i) + ' 人明天再按「補寄電子憑證」。'; break; }
       var res;
       try { var withQr = mailSendOne_(r.email, r.name || r.code, r.code, r.n); res = '已寄出' + (withQr ? '' : '(QR 圖未能嵌入,信中有連結)'); ok++; }
       catch (e) { res = '失敗:' + String(e && e.message || e).slice(0, 80); fail++; }
@@ -1077,8 +1076,27 @@ function onRsvpSubmit() {
     if (getSetting_('回函自動建票') !== '否') generateTickets_();      // 新回函:自動建票(含自動加入名單),不用再按選單 ④
   } catch (e) { try { mailSheet_().appendRow([new Date(), '', '', '', '建票失敗:' + String(e && e.message || e).slice(0, 120)]); } catch (e2) {} }
   if (getSetting_('寄送電子憑證') === '否') return;
-  try { sendPendingMail_(); }
-  catch (e) { try { mailSheet_().appendRow([new Date(), '', '', '', '失敗:' + String(e && e.message || e).slice(0, 120)]); } catch (e2) {} }
+  mailEveryone_();
+}
+
+/** 貴賓、民眾用同一套機制:還沒寄的都寄(各自出錯不影響另一邊)。回傳摘要文字 */
+function mailEveryone_() {
+  var out = [];
+  [['貴賓', sendPendingMail_], ['民眾', sendPublicMail_]].forEach(function (x) {
+    try { out.push('【' + x[0] + '】' + x[1]()); }
+    catch (e) {
+      var m = String(e && e.message || e).slice(0, 120);
+      out.push('【' + x[0] + '】失敗:' + m);
+      try { mailSheet_().appendRow([new Date(), '', '', '', x[0] + '失敗:' + m]); } catch (e2) {}
+    }
+  });
+  return out.join('\n\n');
+}
+
+/** 每 10 分鐘由時間觸發器呼叫:民眾名冊在另一份試算表,填了信箱不會觸發事件,所以定時檢查有沒有新的沒寄的 */
+function autoMailTick() {
+  if (getSetting_('寄送電子憑證') === '否' || mailFromProblem_()) return;
+  mailEveryone_();
 }
 
 function setSetting_(name, value) {
@@ -1088,7 +1106,7 @@ function setSetting_(name, value) {
 }
 
 function mailTriggers_() {
-  return ScriptApp.getProjectTriggers().filter(function (t) { return t.getHandlerFunction() === 'onRsvpSubmit'; });
+  return ScriptApp.getProjectTriggers().filter(function (t) { var h = t.getHandlerFunction(); return h === 'onRsvpSubmit' || h === 'autoMailTick'; });
 }
 
 function menuMailOn() {
@@ -1096,36 +1114,43 @@ function menuMailOn() {
   if (!getSetting_('報到網址')) { ui.alert('請先完成「② 儲存報到網址」,信裡的連結才會正確。'); return; }
   var bad = mailFromProblem_();
   if (bad) { ui.alert('⚠ ' + bad); return; }
+  var p = mailPending_(), pp = publicMailPending_();
+  var yn = ui.alert('開啟後,貴賓和民眾都會自動寄電子憑證:\n' +
+    '・貴賓:每送出一份回函,立刻寄出。\n' +
+    '・民眾:每 10 分鐘檢查一次,「民眾」名冊有信箱、還沒寄的就自動寄(建票券也會一起做)。\n\n' +
+    '目前已在排隊、開啟後 10 分鐘內會寄出的:貴賓 ' + p.todo.length + ' 人、民眾 ' + pp.todo.length + ' 人。' +
+    (pp.dup ? '\n⚠ 民眾有 ' + pp.dup + ' 筆信箱重複(同一信箱拿到多個代號)。' : '') +
+    '\n\n要現在開啟嗎?(建議先用「寄一封測試信給我自己」確認信的樣子)', ui.ButtonSet.YES_NO);
+  if (yn !== ui.Button.YES) return;
   mailTriggers_().forEach(function (t) { ScriptApp.deleteTrigger(t); });
   var src = getSetting_('回函來源試算表'), m = src.match(/\/d\/([a-zA-Z0-9_-]+)/);
   var id = m ? m[1] : (src || ss_().getId());
   ScriptApp.newTrigger('onRsvpSubmit').forSpreadsheet(id).onFormSubmit().create();
+  ScriptApp.newTrigger('autoMailTick').timeBased().everyMinutes(10).create();
   setSetting_('寄送電子憑證', '是');
-  var p = mailPending_();
-  ui.alert('✅ 已開啟。之後貴賓每送出一份回函,系統會自動寄出電子憑證。\n\n' +
-    '目前已經有回函、但還沒寄的有 ' + p.todo.length + ' 人 — 要寄給他們,請按「⑧ 補寄電子憑證」。\n' +
-    '(建議先按「⑨ 寄一封測試信給我自己」確認信的樣子。)');
+  ui.alert('✅ 已開啟。貴賓、民眾都會自動寄電子憑證。\n要馬上寄出排隊中的人,可以按選單「✉ 補寄電子憑證」。');
 }
 
 function menuMailOff() {
   mailTriggers_().forEach(function (t) { ScriptApp.deleteTrigger(t); });
   setSetting_('寄送電子憑證', '否');
-  SpreadsheetApp.getUi().alert('已關閉自動寄信。已經寄出的不受影響;要手動補寄仍可按「⑧」。');
+  SpreadsheetApp.getUi().alert('已關閉自動寄信。已經寄出的不受影響;要手動補寄仍可按「補寄電子憑證」。');
 }
 
 function menuMailSend() {
   var ui = SpreadsheetApp.getUi();
-  var p = mailPending_();
-  if (!p.todo.length) {
-    ui.alert('沒有需要補寄的人。' + (p.skipped.length ? '\n\n未寄出(共 ' + p.skipped.length + ' 人):\n' + p.skipped.slice(0, 15).map(function (x) { return '・' + x.name + ':' + x.why; }).join('\n') : ''));
+  var p = mailPending_(), pp = publicMailPending_(), sk = p.skipped.concat(pp.skipped);
+  if (!p.todo.length && !pp.todo.length) {
+    ui.alert('沒有需要補寄的人。' + (sk.length ? '\n\n未寄出(共 ' + sk.length + ' 人):\n' + sk.slice(0, 15).map(function (x) { return '・' + x.name + ':' + x.why; }).join('\n') : ''));
     return;
   }
   var bad = mailFromProblem_();
   if (bad) { ui.alert('⚠ ' + bad); return; }
   var q = MailApp.getRemainingDailyQuota();
-  var yn = ui.alert('將寄出 ' + p.todo.length + ' 封電子憑證(今天剩餘寄信額度 ' + q + ' 封)。\n確定要寄嗎?', ui.ButtonSet.YES_NO);
+  var yn = ui.alert('將寄出電子憑證:貴賓 ' + p.todo.length + ' 封、民眾 ' + pp.todo.length + ' 封(今天剩餘寄信額度 ' + q + ' 封)。' +
+    (pp.dup ? '\n⚠ 民眾有 ' + pp.dup + ' 筆信箱重複(同一信箱拿到多個代號)。' : '') + '\n確定要寄嗎?', ui.ButtonSet.YES_NO);
   if (yn !== ui.Button.YES) return;
-  ui.alert(sendPendingMail_());
+  ui.alert(mailEveryone_());
 }
 
 /** 寄一封範例信給目前登入的人(用名單第一位當範例姓名),不寫入寄信紀錄 */
@@ -1142,7 +1167,7 @@ function menuMailTest() {
 }
 
 /* ───────────── 民眾:半自動寄憑證 ─────────────
- * 流程:把合格民眾的姓名、Email 填進民眾名冊(依表頭找「姓名」「Email/信箱」欄)→ 選單 ⑬ → 自動建立票券並寄出憑證。
+ * 流程:把合格民眾的姓名、Email 填進民眾名冊(依表頭找「姓名」「Email/信箱」欄)→ 自動(每 10 分鐘)或按「補寄電子憑證」→ 自動建立票券並寄出憑證。
  * 同一個「代號+信箱」只寄一次;已寄過的不會重寄。民眾可攜 1 位同行者。 */
 
 function publicMailPending_() {
@@ -1175,7 +1200,7 @@ function sendPublicMail_() {
     var made = ensurePublicTickets_(p.todo.map(function (r) { return r.code; }));
     for (var i = 0; i < p.todo.length; i++) {
       var r = p.todo[i], res;
-      if (MailApp.getRemainingDailyQuota() < 1) { stop = '今天的寄信額度用完了,剩下的 ' + (p.todo.length - i) + ' 人明天再按「⑬」。'; break; }
+      if (MailApp.getRemainingDailyQuota() < 1) { stop = '今天的寄信額度用完了,剩下的 ' + (p.todo.length - i) + ' 人明天再按「補寄電子憑證」。'; break; }
       try { var withImg = mailSendOne_(r.email, r.name, r.code, 1, true); res = '已寄出' + (withImg ? '' : '(圖片未能嵌入,信中有連結)'); ok++; }
       catch (e) { res = '失敗:' + String(e && e.message || e).slice(0, 80); fail++; }
       sh.appendRow([now, r.code, r.name, r.email, res]);

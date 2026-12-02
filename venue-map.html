@@ -136,16 +136,16 @@ desk(690,852,"#2e9a4a","家庭");desk(520,768,"#7b3fb0","媒體");
 label(640,834,"貴賓報到處",11,OUTL);label(664,871,"民眾",11,OUTL);label(716,881,"集點樂服務台",11,OUTL);
 box(455,868,22,22,"#fff","",10,{});el("path",{d:"M466 872v14M459 879h14",stroke:"#d22","stroke-width":4});label(466,902,"醫護站",11,OUTL);
 el("circle",{cx:568,cy:752,r:28,fill:"#6b2a9a",stroke:"#fff","stroke-width":2,opacity:.92});label(568,752,"B",20,{style:"fill:#fff;font-weight:700"});
-box(566,560,26,93,"#e9d8ff","A",14,{"stroke-dasharray":"5 3",opacity:.95});
+box(470,563,26,93,"#e9d8ff","A",14,{"stroke-dasharray":"5 3",opacity:.95});
 el("circle",{cx:548,cy:540,r:11,fill:"#1e88e5",stroke:"#fff","stroke-width":1.5});label(548,540,"打",10,{style:"fill:#fff;font-weight:700"});label(548,520,"打卡區",11,OUTL);
-box(566,658,36,9,"#b48ad6","",8,{});label(584,676,"媒體聯訪區(背板)",10,OUTL);
+box(470,660,36,9,"#b48ad6","",8,{});label(488,678,"媒體聯訪區(背板)",10,OUTL);
 box(92,742,30,30,"#222","P",20,{tc:"#fff"});label(150,757,"貴賓停車場",12,OUTL);
 [[372,556],[311,837],[1246,938]].forEach(([x,y])=>box(x-22,y-14,44,28,"#555","廁所",12,{tc:"#fff"}));
 for(let i=0;i<20;i++){const x=700+i*29.5;box(x,925,28,22,css("--mkt"),String(i+1),10,{tc:"#fff","stroke-width":.8})}
 label(1010,905,"市集區 20 攤(3×3 m)",18,{style:"fill:#fff;font-weight:700",stroke:"#0009","stroke-width":.7});
 
 // ══════════ 餐點站(葷食 ×6、素食 ×2)與舞台 ══════════
-const FOOD=[[655,478,"葷"],[595,628,"素"],[917,445,"葷"],[1100,560,"葷"],[1229,702,"葷"],[860,832,"葷"],[1006,832,"葷"],[1129,832,"素"]];
+const FOOD=[[655,478,"葷"],[595,628,"素"],[917,445,"葷"],[1160,720,"葷"],[1229,702,"葷"],[860,832,"葷"],[1006,832,"葷"],[1129,832,"素"]];
 FOOD.forEach(([x,y,k])=>box(x-33,y-14,66,28,k==="葷"?css("--meat"):css("--veg"),k==="葷"?"葷食餐點":"素食餐點",11,{tc:"#fff"}));
 box(708,414,75,67,css("--stage"),"",12,{"stroke-width":1.5});label(745,440,"舞台",20,{style:"fill:#fff"});label(745,462,"8.1×7.2 m",12,{style:"fill:#fff"});
 box(790,438,22,22,"#333","G",13,{tc:"#fff"});box(814,438,22,22,"#333","H",13,{tc:"#fff"});
@@ -153,13 +153,13 @@ box(790,438,22,22,"#333","G",13,{tc:"#fff"});box(814,438,22,22,"#333","H",13,{tc
 // ══════════ 座位 ══════════
 const tables=[];
 // 舞台前沙灘桌:4 排 × 10 桌 = 40 桌,每桌 4 人;第 1、3 排與第 2、4 排交錯(之字形)
-const BX0=612,BP=40,BY=[510,536,562,588];
+const BX0=704,BP=40,BY=[510,536,562,588]; // 避開舞台前草地上 2 座既有涼亭(x≈644–681),區塊在舞台正前方偏東
 for(let r=0;r<4;r++)for(let c=0;c<10;c++)tables.push({x:BX0+BP*c+(r%2?20:0),y:BY[r],zone:"沙灘桌(舞台前)",grp:`第 ${r+1} 排第 ${c+1} 桌`,id:`B${r+1}-${c+1}`,seats:4,kind:"set",row:r+1});
 tables.filter(t=>t.kind==="set").forEach(t=>{const g=el("g",{class:"t pA"});
   for(let i=0;i<4;i++){const a=i*Math.PI/2+Math.PI/4;el("circle",{cx:t.x+8.2*Math.cos(a),cy:t.y+8.2*Math.sin(a),r:3.5,fill:"#eee",stroke:"#666","stroke-width":.8},null,g)}
   el("circle",{class:"hl",cx:t.x,cy:t.y,r:5.4,fill:css("--tbl"),stroke:css("--tblst"),"stroke-width":1.3},null,g);g.addEventListener("click",()=>show(t))});
-BY.forEach((y,r)=>label(1036,y,`第 ${r+1} 排`,13,WHITE_B));
-label(1052,478,"沙灘桌 40 桌\n× 4 人 = 160 人",12,WHITE_B);
+BY.forEach((y,r)=>label(1132,y,`第 ${r+1} 排`,13,WHITE_B));
+label(940,486,"沙灘桌 40 桌 × 4 人 = 160 人",12,WHITE_B);
 
 // 天幕:3 頂雙峰(每頂 8 桌 × 6 人)、4 頂單峰(每頂 6 桌 × 6 人)
 const DBL=[[-7.5,0],[-4.8,-4.15],[0,-4.15],[4.8,-4.15],[7.5,0],[4.8,4.15],[0,4.15],[-4.8,4.15]];
@@ -175,13 +175,14 @@ const TENT={D:{name:"雙峰天幕 15×8.3×4 m",tbl:8,vendor:[30,40],ridge:[[-7.
 const PER=6; // 每張長桌 6 人(1.8×0.6 m,兩側各 3 椅)
 const tents=[{x:702,y:655,t:"D",vip:true},{x:862,y:655,t:"D",vip:true},{x:1022,y:655,t:"D",vip:true},
              {x:692,y:767,t:"S"},{x:812,y:767,t:"S"},{x:932,y:767,t:"S"},{x:1052,y:767,t:"S"}];
-function seatTent(g,T){
+function seatTent(g,T){ // 依主辦提供的星芒帳桌椅配置圖(單位 m);長桌 1.8×0.6 m,每桌 6 人(長邊兩側各 3 椅)
   const tbl=(u,v,w,h)=>el("rect",{x:u-w/2,y:v-h/2,width:w,height:h,fill:"#fff",stroke:"#456","stroke-width":.06},null,g);
   const ch=(u,v)=>el("circle",{cx:u,cy:v,r:.22,fill:css("--chair"),stroke:"#345","stroke-width":.04},null,g);
-  const hz=(cu,cv)=>{tbl(cu,cv,1.8,.6);for(let i=0;i<3;i++){ch(cu+(i-1)*.6,cv-.6);ch(cu+(i-1)*.6,cv+.6)}};   // 橫向長桌:每側 3 椅
-  const vt=(cu,cv)=>{tbl(cu,cv,.6,1.8);for(let i=0;i<3;i++){ch(cu-.6,cv+(i-1)*.6);ch(cu+.6,cv+(i-1)*.6)}};   // 直向長桌
-  if(T.t==="D"){[[-2.65,-1.17],[-2.65,1.17],[2.65,-1.17],[2.65,1.17]].forEach(([cu,cv])=>{hz(cu-.9,cv);hz(cu+.9,cv)})}   // 4 組 × 2 桌 = 8 桌
-  else{vt(0,-.9);vt(0,.9);[[-2.4,-1.15],[-2.4,1.15],[2.4,-1.15],[2.4,1.15]].forEach(([cu,cv])=>hz(cu,cv))}}              // 中央 2 桌 + 側桌 4 = 6 桌
+  const hz=(cu,cv)=>{tbl(cu,cv,1.8,.6);for(let i=0;i<3;i++){ch(cu+(i-1)*.6,cv-.6);ch(cu+(i-1)*.6,cv+.6)}};
+  const vt=(cu,cv)=>{tbl(cu,cv,.6,1.8);for(let i=0;i<3;i++){ch(cu-.6,cv+(i-1)*.6);ch(cu+.6,cv+(i-1)*.6)}};
+  if(T.t==="D"){[[-4.7,0],[-1.2,0],[.95,0],[4.3,0]].forEach(([u,v])=>hz(u,v));                       // 中軸 4 張橫桌
+                [[-3.05,-1.75],[-2.9,1.5],[2.6,-1.45],[2.65,1.35]].forEach(([u,v])=>vt(u,v))}      // 四角 4 張直桌 = 8 桌
+  else{vt(0,-2.3);vt(0,2.3);[[-2.1,-1.1],[-2.1,1.1],[2.1,-1.1],[2.1,1.1]].forEach(([u,v])=>hz(u,v))}}  // 上下 2 張直桌 + 左右 4 張橫桌 = 6 桌
 tents.forEach((T,k)=>{T.n=k+1;const nt=TENT[T.t].tbl;
   const ent={x:T.x,y:T.y,zone:"休閒用餐區",grp:`帳篷 ${k+1}・${TENT[T.t].name}`,seats:nt*PER,ntables:nt,tent:true,vip:!!T.vip,id:`帳篷 ${k+1}`,tt:T.t};tables.push(ent);
   const g=el("g",{class:"t pA",transform:`translate(${T.x} ${T.y}) scale(${SC})`});
@@ -198,16 +199,16 @@ tents.forEach((T,k)=>{T.n=k+1;const nt=TENT[T.t].tbl;
  flow("vip",[[570,885],[600,840],[630,820]]);flow("pub",[[560,885],[600,880],[650,858]]);flow("fam",[[550,886],[640,890],[684,860]]);flow("med",[[552,780],[534,770]]);
  flow("vip",[[640,806],[630,706],[690,676]]);flow("vip",[[640,806],[630,706],[850,706],[862,678]]);flow("vip",[[640,806],[630,706],[1010,706],[1022,678]]);
  flow("pub",[[676,846],[690,814],[692,796]]);flow("pub",[[676,846],[780,812],[812,796]]);flow("pub",[[676,846],[900,812],[932,796]]);flow("pub",[[676,846],[1020,812],[1052,796]]);
- flow("fam",[[690,852],[606,824],[604,700],[604,604]]);
- flow("med",[[534,760],[550,706],[575,672]]);flow("med",[[596,656],[604,560],[650,506],[708,486]]);
+ flow("fam",[[690,852],[606,824],[604,700],[640,626],[684,594]]);
+ flow("med",[[520,760],[510,706],[500,674]]);flow("med",[[506,662],[525,600],[535,540],[560,500],[640,492],[706,488]]);
  flow("stf",[[350,780],[430,760],[560,700],[580,520],[700,470]]);
 }
 // ══════════ 燈光(成果展示區 A、B 必設;其餘為建議)══════════
 {const lamp=(x,y,strong,cls="lit")=>el("circle",{cx:x,cy:y,r:strong?5:3.5,fill:strong?"#ffe14d":"#fff6c4",stroke:"#d89a00","stroke-width":strong?1.6:1.1,"stroke-dasharray":strong?"none":"2 1.5",class:cls});
  const halo=(x,y,r)=>el("circle",{cx:x,cy:y,r,fill:"#ffe680",opacity:.38,class:"lit"});
  halo(568,752,52);for(let i=0;i<8;i++){const a=i/8*2*Math.PI;lamp(568+40*Math.cos(a),752+40*Math.sin(a),true)}
- halo(579,606,70);for(let i=0;i<6;i++)lamp(558,562+i*17,true);
- [[584,654],[548,540],[570,775],[640,816],[664,852],[520,768]].forEach(([x,y])=>lamp(x,y,false));
+ halo(483,610,70);for(let i=0;i<6;i++)lamp(462,566+i*17,true);
+ [[488,656],[548,540],[570,775],[640,816],[664,852],[520,768]].forEach(([x,y])=>lamp(x,y,false));
  FOOD.forEach(([x,y])=>lamp(x,y-24,false));lamp(745,404,false);[[372,530],[311,812],[1246,912]].forEach(([x,y])=>lamp(x,y,false))}
 el("rect",{x:60,y:1040,width:186,height:7,fill:"#fff",stroke:"#000","stroke-width":1});label(153,1026,"約 20 m",16,WHITE_B);
 
@@ -234,7 +235,7 @@ document.getElementById("capTbl").innerHTML=`<tr><th>區域</th><th>數量</th><
  <tr><td>雙峰天幕 15×8.3 m</td><td>${nD} 頂</td><td>${nD*8}</td><td>6 人</td><td>${nD*48}</td><td>每頂 8 桌;約 ${aD.toFixed(0)} m²</td></tr>
  <tr><td>單峰天幕 10×10 m</td><td>${nS} 頂</td><td>${nS*6}</td><td>6 人</td><td>${nS*36}</td><td>每頂 6 桌;約 ${aS.toFixed(0)} m²</td></tr>
  <tr><td><b>合計</b></td><td></td><td><b>${40+nD*8+nS*6}</b></td><td></td><td><b>${TOTAL}</b></td><td>企劃書 ${PLAN} 席,差 ${PLAN-TOTAL}</td></tr>`;
-document.getElementById("capNote").innerHTML=`<b>怎麼看:</b>依你指定的配置,全區座位共 <b>${TOTAL}</b> 席,比企劃書的 ${PLAN} 席少 ${PLAN-TOTAL} 席。天幕內 ${seatT} 席(每席約 ${(aT/seatT).toFixed(1)} m²,幾乎沒有走道)。<br><b>要確認:</b>天幕廠商的規格寫可容納人數是雙峰 30–40 人、單峰 12–20 人(7 頂合計 ${nD*30+nS*12}–${nD*40+nS*20} 人),你指定的雙峰 48 席、單峰 36 席明顯高於規格(單峰高出約 2 到 3 倍),請向廠商確認是否可行,否則實際座位會少很多。<br><b>沒有雨備:</b>沙灘桌 ${seatB} 席位於舞台前草地,沒有遮蔽;天幕內 ${seatT} 席可避雨。遇雨時舞台前這 ${seatB} 人需另行安排。`;
+document.getElementById("capNote").innerHTML=`<b>怎麼看:</b>依主辦指定的配置(天幕內桌椅依主辦提供的星芒帳配置圖),全區座位共 <b>${TOTAL}</b> 席,比企劃書的 ${PLAN} 席少 ${PLAN-TOTAL} 席。天幕內 ${seatT} 席(每席約 ${(aT/seatT).toFixed(1)} m²,幾乎沒有走道)。<br><b>要確認:</b>天幕廠商的規格寫可容納人數是雙峰 30–40 人、單峰 12–20 人(7 頂合計 ${nD*30+nS*12}–${nD*40+nS*20} 人),你指定的雙峰 48 席、單峰 36 席明顯高於規格(單峰高出約 2 到 3 倍),請向廠商確認是否可行,否則實際座位會少很多。<br><b>沒有雨備:</b>沙灘桌 ${seatB} 席位於舞台前草地,沒有遮蔽;天幕內 ${seatT} 席可避雨。遇雨時舞台前這 ${seatB} 人需另行安排。`;
 
 const INVITES=270,CENTRAL=50;
 {const rows=[["無人攜伴",INVITES],["一半攜伴",Math.round(INVITES*1.5)],["全部攜伴",INVITES*2]];
@@ -292,9 +293,10 @@ document.getElementById("scaleNote").innerHTML=`<b>底圖怎麼來的:</b>依校
 document.getElementById("fieldChk").innerHTML=`<tr><th>項目</th><th>說明</th></tr>
 <tr><td>入口牌樓與廣場</td><td>入口廣場(半圓形鋪面,寬約 23 m)中央有既有牌樓/涼亭結構;主辦圖的入口意象(寬 8 m)、成果展示區 B(Ø6 m)、C、D、E、F 都集中在這裡,需現場確認可否與既有結構共存或移位</td></tr>
 <tr><td>入口北側的既有小建物</td><td>廣場北側步道旁有一棟約 11–12 m 長的既有小建物,主辦圖在此畫了廁所圖示,可能是既有廁所</td></tr>
-<tr><td>成果展示區 A 位置</td><td>主辦圖 A 在入口往舞台的步道旁,企劃書規格為 W10 m truss;步道寬約 3 m,建議放在步道東側草地,並避開動線</td></tr>
+<tr><td>成果展示區 A 位置</td><td>主辦圖 A 在入口往舞台的步道旁,企劃書規格為 W10 m truss;本圖暫放在步道西側草地(避開沙灘桌),實際位置待確認</td></tr>
 <tr><td>天幕間距與座位</td><td>7 頂天幕依實際尺寸繪製後彼此很近(尖角、拉繩要預留空間);雙峰 48 席、單峰 36 席高於廠商規格,需廠商確認</td></tr>
 <tr><td>沒有雨備</td><td>舞台前沙灘桌 160 席露天;天候不佳時需決定縮減、移入天幕或改期</td></tr>
+<tr><td>舞台前的既有涼亭</td><td>舞台前草地有 2 座既有小涼亭(約 x=644–681),本圖把沙灘桌區放在涼亭東側;若涼亭可暫移,沙灘桌區可再往舞台正中央置中</td></tr>
 <tr><td>草地上的樹</td><td>草地散植小樹,沙灘桌與天幕位置要避開;主辦圖未標樹位</td></tr>
 <tr><td>雲24 鄉道封閉</td><td>主辦圖把市集 20 攤與廁所畫在雲24 鄉道上,需確認是否封路及警政、公路單位核准</td></tr>
 <tr><td>貴賓停車場</td><td>主辦圖的 P 在園區西側既有小停車場(約 11 個車格);500 人以上活動的民眾停車需另覓場地與接駁</td></tr>`;

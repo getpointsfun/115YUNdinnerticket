@@ -253,7 +253,7 @@ function drawTable(tb){
  for(let k=-1;k<=1;k++){el("circle",{cx:k*.6,cy:-.62,r:.24,fill:"#8aa6cf",stroke:"#3d5a85","stroke-width":.05},null,g);el("circle",{cx:k*.6,cy:.62,r:.24,fill:"#8aa6cf",stroke:"#3d5a85","stroke-width":.05},null,g)}
  el("rect",{class:"hl",x:-.9,y:-.3,width:1.8,height:.6,fill:f?"#eaf7ef":"#fff",stroke:f?"#2f8f5b":"#7f8793","stroke-width":1.3,"vector-effect":"non-scaling-stroke","stroke-dasharray":f?"none":"2 1.5"},null,g);
  g.addEventListener("click",e=>{e.stopPropagation();pick({type:"table",tb})});
- if(f)T(tb.x,tb.y+1.5,no,4.4,"halo2 tn",{});
+ if(f)T(tb.x,tb.y,no,4.4,"halo2 tn",{});
  if(HL===tb.id)el("circle",{cx:tb.x,cy:tb.y,r:12,class:"pulse"});
 }
 function beachPos(b){const out=[],n=b.perRow,x0=848,xmax=1150,y0=945,py=21,px=n>1?Math.min(40,(xmax-x0-16)/(n-1)):0;
@@ -303,7 +303,7 @@ function renderMap(skip){
  {const B=CFG.beach;beachTables().forEach(tb=>{const no=CFG.tableNo[tb.id],f=!!no,g=grp({class:"it tb"});cur=g;
    for(let i=0;i<4;i++){const a=i*Math.PI/2+Math.PI/4;el("circle",{cx:tb.x+6.8*Math.cos(a),cy:tb.y+6.8*Math.sin(a),r:2.7,fill:"#f1f1ee",stroke:"#7b7f86","stroke-width":.8})}
    el("circle",{cx:tb.x,cy:tb.y,r:4.5,fill:f?"#eaf7ef":"#fff",stroke:f?"#2f8f5b":"#7f8793","stroke-width":1.3,"stroke-dasharray":f?"none":"2 1.5",class:"hl"});
-   if(f)T(tb.x,tb.y+1.4,no,4.2,"halo2 tn",{});
+   if(f)T(tb.x,tb.y,no,4.2,"halo2 tn",{});
    if(HL===tb.id)el("circle",{cx:tb.x,cy:tb.y,r:12,class:"pulse"});
    cur=gDyn;g.addEventListener("click",e=>{e.stopPropagation();pick({type:"table",tb})})});
   const n=B.perRow,y0=945;T(1000,925-2,`沙灘桌 ${B.rows*n} 桌`,14,"halo");

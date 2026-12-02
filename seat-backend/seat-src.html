@@ -32,6 +32,7 @@ header h1{font-size:18px;margin:0}header .sp{flex:1}
 .sz{display:inline-block;background:#eef0e6;border-radius:10px;padding:0 6px;font-size:11px;margin-left:4px}
 #cbox{margin-top:8px}#cbox .row{display:flex;flex-wrap:wrap;gap:4px}
 .ct{border:1px solid #bbb;border-radius:6px;padding:1px 6px;font-size:12px;cursor:pointer;background:#fff}
+.loc{font-size:13px}
 .hint{font-size:12px;color:var(--mut);margin:6px 2px 0}
 #bar{display:none;position:sticky;bottom:8px;margin-top:10px;background:#fff7e0;border:1px solid #e3c87a;border-radius:10px;padding:8px 12px;gap:8px;align-items:center;flex-wrap:wrap}
 #toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#222;color:#fff;padding:8px 16px;border-radius:20px;font-size:14px;opacity:0;transition:.25s;pointer-events:none;max-width:90vw;z-index:20}#toast.on{opacity:.95}
@@ -42,11 +43,12 @@ header h1{font-size:18px;margin:0}header .sp{flex:1}
 </head>
 <body>
 <div id="login"><h2 style="margin:0 0 4px">座位排位</h2><div style="color:var(--mut);font-size:13px">風沙退場・雲林好食宴</div>
-<input type="password" id="pin" placeholder="排位密碼" autocomplete="current-password"><button class="pri" id="go" style="width:100%">進入</button><div id="err"></div></div>
+<input type="password" id="pin" placeholder="排位密碼" autocomplete="current-password"><button class="pri" id="go" style="width:100%">進入(連後台)</button><button id="goLocal" style="width:100%;margin-top:8px">不連後台,直接排位(資料只存在這台瀏覽器)</button><div id="err"></div></div>
 
 <div id="app">
 <header><h1>座位排位</h1><span id="sync">連線中…</span><span class="sp"></span>
-<label style="font-size:13px">你的稱呼 <input type="text" id="who" size="8" placeholder="例:承辦人"></label><button id="refresh">重新整理</button></header>
+<label style="font-size:13px">你的稱呼 <input type="text" id="who" size="8" placeholder="例:承辦人"></label><button id="refresh">重新整理</button><button id="imp" class="loc">匯入名單</button><button id="exp" class="loc">匯出 CSV</button><button id="clr" class="loc dng">清空名單</button></header>
+<div id="impBox" style="display:none;margin:10px 16px" class="card"><b>貼上來賓名單</b><div class="hint">每行一位(組):姓名、單位、人數、桌次,用 Tab(從 Excel 複製)或逗號隔開;後兩欄可省略,人數預設 1。桌次若填了(如 A1-3、B2-05)就直接排入。</div><textarea id="impTa" rows="7" style="width:100%;margin-top:6px;border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit"></textarea><div style="margin-top:6px"><button class="pri" id="impOk">加入名單</button> <button id="impNo">取消</button> <span id="impMsg" class="hint"></span></div></div>
 <div class="grid" style="margin-top:12px">
  <div class="card"><div id="mapbox"></div>
   <div class="hint">滾輪或雙指縮放、拖曳平移。先點右側的來賓,再點地圖上的桌子;也可以直接把來賓拖到桌子上。桌子顏色代表座位使用情形。</div>
@@ -68,7 +70,21 @@ header h1{font-size:18px;margin:0}header .sp{flex:1}
 const SEATMAP=/*SEATMAP*/null;
 const $=id=>document.getElementById(id);
 let PIN=sessionStorage.getItem("seatPin")||"",ST={tables:[],people:[],rev:-1},filter="all",selCode=null,map=null,busy=false,pending=null,detailKey=null;
+let LOCAL=false;
+const LS="seatLocalV1";
+function lget(){try{return JSON.parse(localStorage.getItem(LS))||{people:[],rev:0}}catch(e){return{people:[],rev:0}}}
+function lput(d){try{localStorage.setItem(LS,JSON.stringify(d))}catch(e){}}
+function localApi(action,arg){const d=lget(),tables=SEATMAP.tables.map(t=>({k:K(t.number),seats:t.seats}));
+  if(action==="rev")return{ok:true,rev:d.rev};
+  if(action==="data")return{ok:true,rev:d.rev,tables,people:d.people};
+  if(action==="assign"){const p=d.people.find(x=>x.code===arg.code);if(!p)return{ok:false,error:"找不到這位來賓"};const to=K(arg.table);
+    if(to){const t=tables.find(x=>x.k===to);if(!t)return{ok:false,error:"沒有這個桌次:"+to};
+      const used=d.people.filter(x=>K(x.table)===to&&x.code!==p.code).reduce((a,x)=>a+x.size,0);
+      if(used+p.size>t.seats&&!arg.force)return{ok:false,full:true,error:to+" 桌 "+t.seats+" 席,已有 "+used+" 人,再加 "+p.size+" 人會超過 "+(used+p.size-t.seats)+" 席"}}
+    p.table=to;d.rev++;lput(d);return{ok:true,rev:d.rev}}
+  return{ok:false,error:"未知操作"}}
 function api(action,arg){return new Promise((res,rej)=>{
+  if(LOCAL){res(localApi(action,arg||{}));return}
   if(window.__api){window.__api(PIN,action,arg||{}).then(res,rej);return}
   if(!(window.google&&google.script&&google.script.run)){rej(new Error("不在 Apps Script 環境"));return}
   google.script.run.withSuccessHandler(res).withFailureHandler(e=>rej(e)).seatApi(PIN,action,arg||{})})}
@@ -81,16 +97,31 @@ async function login(){$("err").textContent="";PIN=$("pin").value.trim()||PIN;
   try{const r=await api("data");if(!r.ok){$("err").textContent=r.error||"登入失敗";return}
     sessionStorage.setItem("seatPin",PIN);$("login").style.display="none";$("app").style.display="block";load(r)}
   catch(e){$("err").textContent="連線失敗:"+(e&&e.message||e)}}
+function enterLocal(){LOCAL=true;sessionStorage.setItem("seatLocal","1");$("login").style.display="none";$("app").style.display="block";load(localApi("data"));$("sync").textContent="本機模式(資料存在這台瀏覽器)"}
+$("goLocal").onclick=enterLocal;
+function parseImport(t){const out=[],bad=[];t.split(/\r?\n/).forEach((l,i)=>{if(!l.trim())return;const c=l.split(/\t|,|,/).map(x=>x.trim());if(!c[0]){bad.push(i+1);return}
+  const n=parseInt(c[2],10);out.push({name:c[0],org:c[1]||"",size:n>0?n:1,table:K(c[3])})});return{out,bad}}
+$("imp").onclick=()=>{$("impBox").style.display="block"};$("impNo").onclick=()=>{$("impBox").style.display="none"};
+$("impOk").onclick=()=>{if(!LOCAL){$("impMsg").textContent="匯入只在「本機模式」可用;連後台時名單來自報到系統";return}
+  const {out,bad}=parseImport($("impTa").value);if(!out.length){$("impMsg").textContent="沒有可加入的資料";return}
+  const d=lget(),valid=new Set(SEATMAP.tables.map(t=>K(t.number)));let n=d.people.length,skip=[];
+  out.forEach(o=>{if(o.table&&!valid.has(o.table)){skip.push(o.table);o.table=""}d.people.push({code:"L"+String(++n).padStart(3,"0"),name:o.name,org:o.org,type:"",table:o.table,size:o.size,est:false,declined:false})});
+  d.rev++;lput(d);$("impTa").value="";$("impMsg").textContent="已加入 "+out.length+" 組"+(skip.length?";桌次不存在已忽略:"+[...new Set(skip)].join("、"):"")+(bad.length?";第 "+bad.join(",")+" 行沒有姓名,略過":"");load(localApi("data"))};
+$("exp").onclick=()=>{const rows=[["姓名","單位","人數","桌次"]].concat(ST.people.map(p=>[p.name,p.org,p.size,p.table||""]));
+  const csv="\ufeff"+rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\r\n");
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download="座位安排.csv";a.click()};
+$("clr").onclick=()=>{if(!LOCAL){toast("連後台時不能在這裡清空");return}if(confirm("確定清空所有來賓與排位?(無法復原)")){lput({people:[],rev:0});load(localApi("data"))}};
+if(!LOCAL&&sessionStorage.getItem("seatLocal")){}
 $("go").onclick=login;$("pin").addEventListener("keydown",e=>{if(e.key==="Enter")login()});
 $("who").value=localStorage.getItem("seatWho")||"";$("who").onchange=()=>localStorage.setItem("seatWho",$("who").value.trim());
-if(PIN){$("pin").value=PIN;login()}
+if(sessionStorage.getItem("seatLocal"))enterLocal();else if(PIN){$("pin").value=PIN;login()}
 
 /* ── 資料 ── */
 function load(r){ST=r;buildMap();render();$("sync").textContent="已同步 "+new Date().toLocaleTimeString("zh-TW",{hour12:false})}
 async function reload(quiet){try{const r=await api("data");if(!r.ok){if(r.auth===false){location.reload();return}toast(r.error||"讀取失敗");return}
   const changed=ST.rev!==-1&&r.rev!==ST.rev;load(r);if(changed&&quiet)toast("座位已更新(其他人剛排了座位)")}catch(e){$("sync").textContent="離線,稍後重試"}}
 $("refresh").onclick=()=>reload(false);
-setInterval(async()=>{if(busy||$("app").style.display!=="block")return;try{const r=await api("rev");if(r.ok&&r.rev!==ST.rev)reload(true)}catch(e){$("sync").textContent="離線,稍後重試"}},6000);
+setInterval(async()=>{if(LOCAL)return;if(busy||$("app").style.display!=="block")return;try{const r=await api("rev");if(r.ok&&r.rev!==ST.rev)reload(true)}catch(e){$("sync").textContent="離線,稍後重試"}},6000);
 
 const seatsOf=k=>{const t=ST.tables.find(x=>x.k===k);return t?t.seats:0};
 function occ(){const o={};ST.people.forEach(p=>{const k=K(p.table);if(!k)return;(o[k]=o[k]||{n:0,list:[]}).n+=p.size;o[k].list.push(p)});return o}

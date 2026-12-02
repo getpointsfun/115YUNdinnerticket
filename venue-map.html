@@ -107,9 +107,9 @@ svg.nolit .lit{display:none}
  <div class="card"><h2>燈光規劃</h2><table id="lighting"></table><p class="m" id="lightNote"></p></div>
  <div class="card"><h2>貴賓回函</h2><p class="m" id="vipText" style="margin-top:0"></p><p style="margin:8px 0"><a id="vipLink" class="btn" target="_blank" rel="noopener"></a></p></div>
  <div class="card wide"><h2>連動活動報到系統</h2><table>
- <tr><td>桌號從哪裡來</td><td>在右側「桌號(空格填)」逐張填,或貼上試算表整欄、自動編號。每張桌子有固定的桌位 ID(如 B1-3、T2-5),桌號是你填的那串文字。</td></tr>
+ <tr><td>桌號</td><td>桌號已固定(A1-1…A4-12、B1-01…B7-06、C01…C20),地圖與報到系統共用同一組。</td></tr>
  <tr><td>報到系統怎麼看到</td><td>報到系統讀取 repo 裡的 <code>seatmap.json</code>(含每張桌子的桌號、座標、座位數),用 <code>seatmap-embed.js</code> 畫出和這裡一樣的場配圖;掃到人時用他的「桌次」亮出那一桌。</td></tr>
- <tr><td>更新流程</td><td>在這裡填好桌號 → 按「複製 seatmap.json」→ 貼給我(或交給我 <code>桌位編號表.xlsx</code>)→ 我更新 repo 的 <code>seatmap.json</code> → 報到系統自動讀到新版。</td></tr>
+ <tr><td>排座位</td><td>用「座位排位」後台(seating.html):貼上來賓名單,點來賓再點桌子(或拖曳)即可排;可匯出 CSV。接上報到系統的 Google 試算表後,排位會直接寫進「名單」的桌次欄(見 seat-backend/README.md)。</td></tr>
  <tr><td>桌次必須一致</td><td>報到系統「名單」的「桌次」欄,請使用這裡填的桌號;兩邊對不上的桌次,地圖上會找不到。</td></tr>
  <tr><td>詳細規格</td><td>見 repo 的 <code>SEATMAP_SPEC.md</code>。</td></tr></table></div>
  <div class="card wide"><h2>待確認事項</h2><table id="fieldChk"></table></div>
@@ -325,7 +325,7 @@ function renderMap(skip){
 
 // ═════════════ 選取資訊 ═════════════
 function pick(o){const I=$("info");let h="";
- if(o.type==="table"){const tb=o.tb,no=CFG.tableNo[tb.id]||"";h=`<b>桌位 ${tb.id}</b>(${tb.area}・${tb.group})<br>座位 ${tb.seats} 席<br>桌號:<input class="no" id="pickNo" style="width:90px" value="${no.replace(/"/g,"&quot;")}" placeholder="填桌號">`;I.innerHTML=h;const inp=$("pickNo");inp.oninput=()=>{setNo(tb.id,inp.value)};inp.focus();return}
+ if(o.type==="table"){const tb=o.tb,no=CFG.tableNo[tb.id]||"";h=`<b>桌位 ${tb.id}</b>(${tb.area}・${tb.group})<br>座位 ${tb.seats} 席<br>桌號:<b>${no||"—"}</b>`;I.innerHTML=h;return}
  if(o.type==="tent"){const t=o.ref;h=`<b>${t.name}</b>(${t.type==="D"?"雙峰 15×8.3 m":"單峰 10×10 m"})<br>${t.tables} 桌 × ${t.per} 人 = <b>${t.tables*t.per}</b> 席<br>長桌 180×60 cm,長邊兩側各 3 椅${t.ok?"<br>✅ 已確認":""}`}
  else if(o.type==="beach"){const B=CFG.beach;h=`<b>沙灘桌</b> 第 ${o.p.r} 排第 ${o.p.c} 桌<br>每桌 ${B.per} 人;舞台前共 ${B.rows} 排 × ${B.perRow} 桌 = ${B.rows*B.perRow} 桌(<b>${B.rows*B.perRow*B.per}</b> 人)<br>第 1、3 排與第 2、4 排交錯排列`}
  else if(o.type==="market"){const i=o.i;h=`<b>市集區 ${String(i+1).padStart(2,"0")}</b><br>攤位牌:${o.ref.names[i]}`}
@@ -429,7 +429,7 @@ function renderPanel(){
   if(idLabel){const s=document.createElement("span");s.className="id";s.textContent=idLabel;l.appendChild(s)}
   const i=document.createElement("input");i.type="text";i.value=obj[field];i.oninput=()=>{obj[field]=i.value;save();clearTimeout(i._t);i._t=setTimeout(()=>renderMap(true),250)};l.appendChild(i);l.appendChild(goBtn(x,y));r.appendChild(l);r.appendChild(okbox(okObj,okKey));d.appendChild(r)};
  // 桌號(空格填)
- {const A=allTables();sec("nums","桌號(空格填・連動報到系統)",numbersSection,A.filter(t=>CFG.tableNo[t.id]).length,A.length)}
+ {const A=allTables();sec("nums","桌號(已固定,不用再填)",d=>{const p=document.createElement("p");p.className="sum";p.innerHTML="116 桌的桌號已固定:沙灘桌 A1-1~A4-12、星芒帳 B1-01~B7-06、其他沙灘桌 C01~C20。要排來賓座位,請用<b>「座位排位」後台</b>(seating.html):貼上名單、點來賓再點桌子或直接拖曳,即可安排。";d.appendChild(p)},A.length,A.length)}
  // 星芒帳
  sec("tents","桌位區・星芒帳(帳篷數量與型式)",d=>{
   const p=document.createElement("p");p.className="sum";p.textContent="共 "+CFG.tents.length+" 頂。改型式或桌數後座位自動重算;圖面桌椅為標準排法(雙峰 8 桌、單峰 6 桌)。";d.appendChild(p);

@@ -206,7 +206,7 @@ function readGuests_() {
       if (nk) (out.byName[nk] = out.byName[nk] || []).push(g);   // 只有「名單」的人,才會拿來比對回函姓名
     });
   }
-  // 民眾:每列一個預先產生的 QR。民眾不需回函,一個 QR 一個人,不開放攜伴。
+  // 民眾:每列一個預先產生的 QR。民眾不需回函,一個 QR 一位持證人,可再帶 1 位同行者(MAX_PUBLIC_COMPANIONS)。
   // 規則:名冊裡有代號(有 QR)就啟用,出示 QR 就放行,姓名可以空白。
   publicRows_().forEach(function (r) {
     if (!r.code || out.byCode[norm_(r.code)]) return;
@@ -347,6 +347,8 @@ function companionGift_() {
   return companionGiftCache_;
 }
 
+var MAX_PUBLIC_COMPANIONS = 1;   // 民眾每個 QR 最多帶 1 位同行者(領 B禮);貴賓不受此限
+
 function ticketRow_(code, party, idx, r, diet, flag, g) {
   var G = "'" + SHEET.GUESTS + "'!$A:$G", P = "'" + SHEET.PUBLIC + "'!$A:$G";
   var look = function (c, suffix) {   // 先找「名單」,找不到再找「民眾」
@@ -356,7 +358,7 @@ function ticketRow_(code, party, idx, r, diet, flag, g) {
   var name = idx === 0 ? lk(2) : '=' + look(2, ' 的攜伴' + idx);
   var qrUrl = '=IF($A' + r + '="","","https://api.qrserver.com/v1/create-qr-code/?size=300x300&data="&ENCODEURL(UPPER($A' + r + ')))';
   var qrImg = '=IF($M' + r + '="","",IMAGE($M' + r + '))';
-  if (g && g.ext && idx === 0) return [code, party, g.name, g.org, g.type || '民眾', diet, g.table, pubGift_(g), '', '', '', '', qrUrl, qrImg, flag || ''];   // 另一份試算表的民眾:資料直接寫進票券(跨試算表無法用 VLOOKUP)
+  if (g && g.ext) return [code, party, idx === 0 ? g.name : (g.name ? g.name + ' 的攜伴' + idx : ''), g.org, g.type || '民眾', diet, g.table, idx === 0 ? pubGift_(g) : companionGift_(), '', '', '', '', qrUrl, qrImg, flag || ''];   // 另一份試算表的民眾:資料直接寫進票券(跨試算表無法用 VLOOKUP);持證人 A禮、同行者 B禮
   return [code, party, name, lk(3), lk(4), diet, lk(5), idx === 0 ? lk(6) : companionGift_(), '', '', '', '', qrUrl, qrImg, flag || ''];
 }
 
@@ -554,7 +556,7 @@ function boardData(key) {
         table: h.table || '', n: p.n, at: p.at
       };
     });
-  var expected = list.filter(function (t) { return t.inAt || (t.flag !== DECLINED_FLAG && t.type !== '民眾'); }).length;   // 預計人數:不含不出席、不含還沒到的民眾(QR 發出去但不一定來)
+  var expected = list.filter(function (t) { return t.inAt || (t.flag !== DECLINED_FLAG && !(t.type === '民眾' && norm_(t.code) === norm_(t.party))); }).length;   // 預計人數:不含不出席、不含還沒到的民眾持證人(QR 發出去但不一定來);民眾同行者新增後就計入
   return { ok: true, total: expected, in: inCount, gift: giftCount, recent: recent,
     now: Utilities.formatDate(new Date(), ss_().getSpreadsheetTimeZone(), 'HH:mm:ss') };
 }
@@ -848,13 +850,13 @@ function addMember_(arg) {
   var mine = d.list.filter(function (t) { return norm_(t.party) === key; });
   if (!mine.length) return { ok: false, error: '找不到此組' };
   var pg = readGuests_().byCode[key];
-  if (pg && pg.kind === '民眾') return { ok: false, error: '民眾不開放攜伴,無法新增同行者' };
+  if (pg && pg.kind === '民眾' && mine.length - 1 >= MAX_PUBLIC_COMPANIONS) return { ok: false, error: '民眾每個 QR 最多帶 ' + MAX_PUBLIC_COMPANIONS + ' 位同行者,已經滿了' };
   var max = 0;
   mine.forEach(function (t) { max = Math.max(max, suffix_(t)); });
   var idx = max + 1;
   var party = mine[0].party;
   var r = d.sh.getLastRow() + 1;
-  d.sh.getRange(r, 1, 1, COLS).setValues([ticketRow_(party + '-' + idx, party, idx, r, String(arg.diet == null ? '' : arg.diet).slice(0, 60))]);
+  d.sh.getRange(r, 1, 1, COLS).setValues([ticketRow_(party + '-' + idx, party, idx, r, String(arg.diet == null ? '' : arg.diet).slice(0, 60), '', pg)]);
   SpreadsheetApp.flush();
   writeLogs_([[new Date(), String(arg.desk || '?'), '現場加人', party + '-' + idx, '成功']]);
   return { ok: true, code: party + '-' + idx };
@@ -916,10 +918,10 @@ function mailContent_(name, code, n, base, contact, hasCard, pub) {
   contact = String(contact || '').trim();
   var C = String(code).toUpperCase();
   var link = (base ? base + (base.indexOf('?') < 0 ? '?' : '&') + 'page=me&c=' + encodeURIComponent(C) : '');
-  var people = pub ? '民眾本人 1 位(不開放攜伴)' : (n > 1 ? '共 ' + n + ' 位(含您本人)' : '您本人 1 位');
+  var people = pub ? '民眾持證人 1 位(可攜 1 位同行者,須一同報到)' : (n > 1 ? '共 ' + n + ' 位(含您本人)' : '您本人 1 位');
   var who = pub ? '您好' : '貴賓 您好', kindName = pub ? '民眾' : '貴賓';
   var intro = pub ? '恭喜您完成消費集點,取得「' + MAIL_EVENT.title + '」的入席資格。' : '感謝您回覆出席「' + MAIL_EVENT.title + '」。';
-  var rule = pub ? '本憑證限本人使用,不開放攜伴,請勿轉傳。' : '同行貴賓共用同一張憑證,請勿轉傳。';
+  var rule = pub ? '本憑證限持證人使用,可攜 1 位同行者(須與持證人一同報到),請勿轉傳。' : '同行貴賓共用同一張憑證,請勿轉傳。';
   name = String(name || '').trim();
   var subject = '【' + MAIL_EVENT.title + '】' + (pub ? (name ? name + ' 的民眾電子報到憑證' : '民眾電子報到憑證') : name + ' 貴賓的電子報到憑證');
   var hello = name ? name + ' ' + who : who;
@@ -1083,7 +1085,7 @@ function menuMailTest() {
 
 /* ───────────── 民眾:半自動寄憑證 ─────────────
  * 流程:把合格民眾的姓名、Email 填進民眾名冊(依表頭找「姓名」「Email/信箱」欄)→ 選單 ⑬ → 自動建立票券並寄出憑證。
- * 同一個「代號+信箱」只寄一次;已寄過的不會重寄。民眾不開放攜伴。 */
+ * 同一個「代號+信箱」只寄一次;已寄過的不會重寄。民眾可攜 1 位同行者。 */
 
 function publicMailPending_() {
   var sent = mailSent_(), todo = [], skipped = [], seenMail = {}, dup = 0;

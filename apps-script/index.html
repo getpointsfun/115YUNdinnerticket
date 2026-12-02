@@ -335,7 +335,7 @@
     s.declined = 0;
     list().forEach(function (t) {
       if (t.flag === '回函不出席' && !t.inAt) { s.declined++; return; }   // 回函不出席:不算預計人數;到了才算
-      if (t.type === '民眾' && !t.inAt) { s.pubIdle = (s.pubIdle || 0) + 1; return; }   // 民眾 QR 發出去不一定來:不算預計人數;到了才算
+      if (t.type === '民眾' && !t.inAt && norm(t.code) === norm(t.party)) { s.pubIdle = (s.pubIdle || 0) + 1; return; }   // 民眾持證人:QR 發出去不一定來,到場才計入;同行者新增後就計入
       s.total++;
       var gt = t.gift || '(未設定)'; s.gifts[gt] = s.gifts[gt] || { total: 0, given: 0 }; s.gifts[gt].total++;
       var dt = t.diet || '(未填)'; s.diets[dt] = (s.diets[dt] || 0) + 1;
@@ -689,7 +689,7 @@
         (t.inAt ? '<button class="undo" data-u="' + esc(t.code) + '" data-w="' + (t.giftAt ? 'gift' : 'in') + '">' + (t.giftAt ? '撤銷領禮' : '撤銷報到') + '</button>' : '') + '</div>';
     });
     h += '<div class="actions"><button class="btn main" id="doBoth"></button><button class="btn sec" id="doIn"></button>' +
-      (p.type === '民眾' ? '<div class="org" style="margin-top:6px">民眾不開放攜伴</div>' : '<button class="link" id="addM">＋ 臨時多一位同行者(需連線)</button>') + '</div></div>';
+      (p.type === '民眾' && ts.length >= 2 ? '<div class="org" style="margin-top:6px">民眾最多帶 1 位同行者(已滿)</div>' : '<button class="link" id="addM">＋ ' + (p.type === '民眾' ? '新增 1 位同行者(領 B禮)' : '臨時多一位同行者') + '(需連線)</button>') + '</div></div>';
     $('result').innerHTML = h;
     if (preBanner) $('banner').innerHTML = preBanner;
     else if (focus) {
@@ -723,7 +723,11 @@
           if (r && r.auth === false) { showLogin(r.error); return; }
           if (!r || !r.ok) { toast('⚠ ' + ((r && r.error) || '新增失敗')); return; }
           pulling = false;
-          pullSnapshot(function () { showParty(pid, r.code); toast('已新增 ' + r.code); });
+          pullSnapshot(function () {
+            showParty(pid, r.code); toast('已新增 ' + r.code);
+            var nt = T[norm(r.code)];
+            if (AUTO && p.type === '民眾' && nt && !nt.inAt) run('both', true);   // 民眾同行者:自動報到並領 B禮
+          });
         }).withFailureHandler(function () { toast('⚠ 目前離線,無法新增。請恢復連線後再試。'); }).api(PIN, 'addMember', { party: pid, desk: DESK, diet: diet });
       });
     };
@@ -770,6 +774,10 @@
     if (needDesk()) return;
     var codes = picked(); if (!codes.length) return;
     var pid = cur, p = partyTickets(pid)[0], changed = [], ok = 0, dup = [], gifted = [];
+    if (p && p.type === '民眾') {   // 民眾同行者須與持證人一同報到
+      var hold = T[norm(pid)];
+      if (hold && !hold.inAt && codes.some(function (c) { return norm(c) !== norm(pid); }) && !codes.some(function (c) { return norm(c) === norm(pid); })) { toast('民眾的同行者須與持證人一同報到,請同時勾選持證人'); return; }
+    }
     codes.forEach(function (c) {
       var t = T[norm(c)]; if (!t) return;
       var did = false;

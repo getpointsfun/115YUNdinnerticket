@@ -128,8 +128,10 @@ const R=(x,y,u,v,th)=>{const r=th*Math.PI/180,c=Math.cos(r),s=Math.sin(r);return
 
 // ═════════════ 預設配置(依主辦場配圖與提供的名單)═════════════
 const TENT_COUNTS=[8,8,8,6,6,6,6];   // 星芒帳 1–7 的桌數(星芒1 B01–B08、星芒2 B09–B16、星芒3 B17–B24、星芒4 B25–B30…共 48 桌)
-function defaultNos(){const o={};for(let r=1;r<=4;r++)for(let c=1;c<=12;c++)o[`B${r}-${c}`]="A"+((r-1)*12+c);   // 沙灘桌 A1–A48(第 1 排 A1–A12…由前到後、左到右)
- let n=1;TENT_COUNTS.forEach((cnt,i)=>{for(let k=1;k<=cnt;k++)o[`T${i+1}-${k}`]="B"+String(n++).padStart(2,"0")});return o}   // 星芒帳 B01–B48
+const EXTRA_N=20;   // 「其他-沙灘桌」C01–C20(主辦 Excel 新增,位置待確認)
+function defaultNos(){const o={};for(let r=1;r<=4;r++)for(let c=1;c<=12;c++)o[`S${r}-${c}`]=`A${r}-${c}`;   // 舞台前沙灘桌:A{排}-{桌},A1-1…A4-12
+ TENT_COUNTS.forEach((cnt,i)=>{for(let k=1;k<=cnt;k++)o[`T${i+1}-${k}`]=`B${i+1}-${String(k).padStart(2,"0")}`});   // 星芒帳:B{帳}-{桌},B1-01…B7-06
+ for(let n=1;n<=EXTRA_N;n++)o[`X${n}`]="C"+String(n).padStart(2,"0");return o}   // 其他沙灘桌 C01–C20
 function defaults(){
  const mk=(n,t,x,y,th,tb)=>({name:n,type:t,x,y,th,tables:tb,per:6,ok:false});
  const DC=TENT_COUNTS;
@@ -147,9 +149,9 @@ function defaults(){
   tableNo:defaultNos()
  };
 }
-const KEY="venueCfgV5",OLD="venueCfgV4";
+const KEY="venueCfgV6",OLD="venueCfgV5",OLD2="venueCfgV4";
 let CFG=defaults();
-try{let s=localStorage.getItem(KEY),mig=false;if(!s){s=localStorage.getItem(OLD);mig=!!s}if(s){const o=JSON.parse(s);if(o&&o.tents&&o.market){if(mig){delete o.beach;delete o.tableNo;o.tents.forEach((t,i)=>{if(TENT_COUNTS[i]!=null)t.tables=TENT_COUNTS[i]})}CFG=Object.assign(defaults(),o);CFG.tableNo=CFG.tableNo||{}}}}catch(e){}
+try{let s=localStorage.getItem(KEY),mig=false;if(!s){s=localStorage.getItem(OLD)||localStorage.getItem(OLD2);mig=!!s}if(s){const o=JSON.parse(s);if(o&&o.tents&&o.market){if(mig){delete o.beach;delete o.tableNo;o.tents.forEach((t,i)=>{if(TENT_COUNTS[i]!=null)t.tables=TENT_COUNTS[i]})}CFG=Object.assign(defaults(),o);CFG.tableNo=CFG.tableNo||{}}}}catch(e){}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(CFG))}catch(e){}}
 
 // ═════════════ 底圖(自行繪製)═════════════
@@ -229,8 +231,9 @@ const tplOf=t=>t.type==="D"?D_TPL:S_TPL;
 function tentTables(t,i){const tpl=tplOf(t),n=Math.min(t.tables,tpl.length),out=[];
  for(let k=0;k<n;k++){const d=tpl[k],[x,y]=R(t.x,t.y,d[1]*TS,d[2]*TS,t.th);out.push({id:`T${i+1}-${k+1}`,kind:"tent",tent:i,area:t.name,group:`第 ${k+1} 桌`,seats:t.per,x:+x.toFixed(1),y:+y.toFixed(1),rot:t.th+(d[0]==="v"?90:0),w:1.8*TS,h:.6*TS})}
  return out}
-function beachTables(){const B=CFG.beach;return beachPos(B).map(p=>({id:`B${p.r}-${p.c}`,kind:"beach",area:"沙灘桌",group:`第 ${p.r} 排第 ${p.c} 桌`,seats:B.per,x:+p.x.toFixed(1),y:+p.y.toFixed(1),rot:0,w:0,h:0,row:p.r,col:p.c}))}
-function allTables(){const a=beachTables();CFG.tents.forEach((t,i)=>a.push(...tentTables(t,i)));return a}
+function beachTables(){const B=CFG.beach;return beachPos(B).map(p=>({id:`S${p.r}-${p.c}`,kind:"beach",area:"沙灘桌",group:`第 ${p.r} 排第 ${p.c} 桌`,seats:B.per,x:+p.x.toFixed(1),y:+p.y.toFixed(1),rot:0,w:0,h:0,row:p.r,col:p.c}))}
+function extraTables(){const B=CFG.beach,a=[];for(let n=1;n<=EXTRA_N;n++)a.push({id:`X${n}`,kind:"beach",extra:true,area:"其他沙灘桌",group:`C${String(n).padStart(2,"0")}(位置待確認)`,seats:B.per,x:null,y:null,rot:0,w:0,h:0,row:0,col:n});return a}
+function allTables(){const a=beachTables();CFG.tents.forEach((t,i)=>a.push(...tentTables(t,i)));a.push(...extraTables());return a}
 let HL=null;
 function drawTent(t,i){
  const isD=t.type==="D";
@@ -253,7 +256,7 @@ function drawTable(tb){
  for(let k=-1;k<=1;k++){el("circle",{cx:k*.6,cy:-.62,r:.24,fill:"#8aa6cf",stroke:"#3d5a85","stroke-width":.05},null,g);el("circle",{cx:k*.6,cy:.62,r:.24,fill:"#8aa6cf",stroke:"#3d5a85","stroke-width":.05},null,g)}
  el("rect",{class:"hl",x:-.9,y:-.3,width:1.8,height:.6,fill:f?"#eaf7ef":"#fff",stroke:f?"#2f8f5b":"#7f8793","stroke-width":1.3,"vector-effect":"non-scaling-stroke","stroke-dasharray":f?"none":"2 1.5"},null,g);
  g.addEventListener("click",e=>{e.stopPropagation();pick({type:"table",tb})});
- if(f)T(tb.x,tb.y,no,4.4,"halo2 tn",{});
+ if(f)T(tb.x,tb.y,no,3.5,"halo2 tn",{});
  if(HL===tb.id)el("circle",{cx:tb.x,cy:tb.y,r:12,class:"pulse"});
 }
 function beachPos(b){const out=[],n=b.perRow,x0=848,xmax=1150,y0=945,py=21,px=n>1?Math.min(40,(xmax-x0-16)/(n-1)):0;
@@ -303,7 +306,7 @@ function renderMap(skip){
  {const B=CFG.beach;beachTables().forEach(tb=>{const no=CFG.tableNo[tb.id],f=!!no,g=grp({class:"it tb"});cur=g;
    for(let i=0;i<4;i++){const a=i*Math.PI/2+Math.PI/4;el("circle",{cx:tb.x+6.8*Math.cos(a),cy:tb.y+6.8*Math.sin(a),r:2.7,fill:"#f1f1ee",stroke:"#7b7f86","stroke-width":.8})}
    el("circle",{cx:tb.x,cy:tb.y,r:4.5,fill:f?"#eaf7ef":"#fff",stroke:f?"#2f8f5b":"#7f8793","stroke-width":1.3,"stroke-dasharray":f?"none":"2 1.5",class:"hl"});
-   if(f)T(tb.x,tb.y,no,4.2,"halo2 tn",{});
+   if(f)T(tb.x,tb.y,no,3.3,"halo2 tn",{});
    if(HL===tb.id)el("circle",{cx:tb.x,cy:tb.y,r:12,class:"pulse"});
    cur=gDyn;g.addEventListener("click",e=>{e.stopPropagation();pick({type:"table",tb})})});
   const n=B.perRow,y0=945;T(1000,925-2,`沙灘桌 ${B.rows*n} 桌`,14,"halo");
@@ -367,9 +370,9 @@ function setNo(id,val){val=(val||"").trim();if(val)CFG.tableNo[id]=val;else dele
  refreshProg();clearTimeout(_noT);_noT=setTimeout(()=>renderMap(true),160)}
 function refreshProg(){const A=allTables(),f=A.filter(t=>CFG.tableNo[t.id]).length,p=$("noProg");if(p)p.textContent=`共 ${A.length} 桌,已填桌號 ${f} 桌,尚有 ${A.length-f} 桌空白。`;const c=document.querySelector('details[data-k="nums"] .cnt');if(c)c.textContent=`${f}/${A.length} 已填`}
 function ensureVisible(x,y){const z=VB0.w/vb.w,inside=x>vb.x+30&&x<vb.x+vb.w-30&&y>vb.y+30&&y<vb.y+vb.h-30;if(!inside||z<2.2)focusOn(x,y,Math.min(vb.w,360))}
-function noInput(tb){const i=document.createElement("input");i.className="no"+(CFG.tableNo[tb.id]?" f":"");i.dataset.id=tb.id;i.value=CFG.tableNo[tb.id]||"";i.placeholder=tb.kind==="beach"?String(tb.col):String(tb.group.match(/\d+/)[0]);i.title=`${tb.id}(${tb.area}・${tb.group})`;
- i.oninput=()=>setNo(tb.id,i.value);i.onfocus=()=>{HL=tb.id;renderMap(true);ensureVisible(tb.x,tb.y)};i.onblur=()=>{HL=null;renderMap(true)};return i}
-function scopeTables(sc){if(sc==="all")return allTables();if(sc==="beach")return beachTables();const m=/^T(\d+)$/.exec(sc);if(m){const i=+m[1]-1;return tentTables(CFG.tents[i],i)}return[]}
+function noInput(tb){const i=document.createElement("input");i.className="no"+(CFG.tableNo[tb.id]?" f":"");i.dataset.id=tb.id;i.value=CFG.tableNo[tb.id]||"";i.placeholder=tb.extra?"C"+String(tb.col).padStart(2,"0"):tb.kind==="beach"?`A${tb.row}-${tb.col}`:String(tb.group.match(/\d+/)[0]);i.title=`${tb.id}(${tb.area}・${tb.group})`;
+ i.oninput=()=>setNo(tb.id,i.value);i.onfocus=()=>{if(tb.x==null)return;HL=tb.id;renderMap(true);ensureVisible(tb.x,tb.y)};i.onblur=()=>{HL=null;renderMap(true)};return i}
+function scopeTables(sc){if(sc==="all")return allTables();if(sc==="beach")return beachTables();if(sc==="extra")return extraTables();const m=/^T(\d+)$/.exec(sc);if(m){const i=+m[1]-1;return tentTables(CFG.tents[i],i)}return[]}
 function numbersSection(d){
  const A=allTables(),B=CFG.beach;
  const p=document.createElement("p");p.className="sum";p.id="noProg";d.appendChild(p);
@@ -378,9 +381,10 @@ function numbersSection(d){
  for(let r=1;r<=B.rows;r++){const row=document.createElement("div");row.className="nr"+(r%2===0?" off":"");const lb=document.createElement("span");lb.className="lb";lb.textContent=`第${r}排`;row.appendChild(lb);A.filter(t=>t.kind==="beach"&&t.row===r).forEach(tb=>row.appendChild(noInput(tb)));gw.appendChild(row)}
  d.appendChild(gw);
  CFG.tents.forEach((t,i)=>{const w=document.createElement("div");w.className="tentno";const tt=tentTables(t,i);w.innerHTML=`<b>${t.name}(${t.type==="D"?"雙峰":"單峰"},${tt.length} 桌)</b>`;const wr=document.createElement("div");wr.className="wr";tt.forEach(tb=>wr.appendChild(noInput(tb)));w.appendChild(wr);d.appendChild(w)});
+ {const ex=A.filter(t=>t.extra),w=document.createElement("div");w.className="tentno";w.innerHTML=`<b>其他沙灘桌 C01–C20(${ex.length} 桌,位置待確認,地圖上未畫出)</b>`;const wr=document.createElement("div");wr.className="wr";ex.forEach(tb=>wr.appendChild(noInput(tb)));w.appendChild(wr);d.appendChild(w)}
  // 批次工具
  const tools=document.createElement("div");tools.className="tools2";
- const scopeOpts=`<option value="all">全部(沙灘桌 → 星芒帳 1…)</option><option value="beach">只有沙灘桌</option>`+CFG.tents.map((t,i)=>`<option value="T${i+1}">${t.name}</option>`).join("");
+ const scopeOpts=`<option value="all">全部(沙灘桌 → 星芒帳 1…)</option><option value="beach">只有舞台前沙灘桌</option><option value="extra">只有其他沙灘桌 C</option>`+CFG.tents.map((t,i)=>`<option value="T${i+1}">${t.name}</option>`).join("");
  tools.innerHTML=`<b style="font-size:12px">批次填寫</b>
  <div class="g">範圍<select id="bScope">${scopeOpts}</select></div>
  <div class="g">自動編號:前綴<input type="text" id="bPre" size="3" placeholder="A"> 起始<input type="number" id="bStart" value="1" style="width:56px"> 位數<input type="number" id="bDig" value="2" style="width:48px"> <select id="bMode"><option value="blank">只填空白</option><option value="all">覆蓋全部</option></select> <button id="bAuto">套用</button></div>
@@ -470,10 +474,11 @@ $("tgLit").onchange=e=>svg.classList.toggle("nolit",!e.target.checked);
 
 // ═════════════ 統計與資訊卡 ═════════════
 function renderCards(){
- const C=CFG,tentSeats=C.tents.reduce((a,t)=>a+t.tables*t.per,0),beachN=C.beach.rows*C.beach.perRow,beachSeats=beachN*C.beach.per,TOTAL=tentSeats+beachSeats,PLAN=500;
+ const C=CFG,tentSeats=C.tents.reduce((a,t)=>a+t.tables*t.per,0),beachN=C.beach.rows*C.beach.perRow,beachSeats=beachN*C.beach.per,extraN=EXTRA_N,extraSeats=extraN*C.beach.per,TOTAL=tentSeats+beachSeats+extraSeats,PLAN=500;
  const nD=C.tents.filter(t=>t.type==="D").length,nS=C.tents.length-nD;
  $("stats").innerHTML=`<table>
  <tr><td>舞台前沙灘桌</td><td>${C.beach.rows} 排 × ${C.beach.perRow} = <b>${beachN}</b> 桌 × ${C.beach.per} 人 = ${beachSeats} 席</td></tr>
+ <tr><td>其他沙灘桌 C01–C20</td><td><b>${extraN}</b> 桌 × ${C.beach.per} 人 = ${extraSeats} 席(<b>位置待確認</b>,地圖未畫出)</td></tr>
  <tr><td>星芒帳</td><td>${C.tents.length} 頂(雙峰 ${nD}、單峰 ${nS})= ${tentSeats} 席</td></tr>
  <tr><td><b>全區座位</b></td><td><b>${TOTAL}</b> 席(企劃書 ${PLAN} 席,${TOTAL>=PLAN?"多":"差"} ${Math.abs(PLAN-TOTAL)})</td></tr>
  <tr><td>取餐點</td><td>${C.food.length} 個(葷 ${C.food.filter(f=>f.kind==="葷").length}、素 ${C.food.filter(f=>f.kind==="素").length})+ 待確認 1</td></tr>
@@ -482,7 +487,7 @@ function renderCards(){
  $("capNote").innerHTML=`各頂星芒帳席位:`+C.tents.map(t=>`${t.name} ${t.tables*t.per}`).join("、")+`。<b>天幕廠商規格</b>寫可容納雙峰 30–40 人、單峰 12–20 人;你指定的席位明顯更高,請向廠商確認是否可行。沒有雨備:舞台前沙灘桌 ${beachSeats} 席露天,遇雨需另行安排。`;
  const INV=270,CEN=50,rows=[["無人攜伴",INV],["一半攜伴",Math.round(INV*1.5)],["全部攜伴",INV*2]];
  $("demTbl").innerHTML=`<tr><th>情境</th><th>邀請來賓</th><th>+中央長官</th><th>貴賓合計</th><th>剩給民眾(以 ${TOTAL} 席)</th></tr>`+rows.map(([n,v])=>{const t=v+CEN,l=TOTAL-t;return `<tr><td>${n}</td><td>${v}</td><td>${CEN}</td><td><b>${t}</b></td><td>${l>0?l+" 席":`<b style="color:var(--warn)">0(超出 ${-l})</b>`}</td></tr>`}).join("");
- $("demNote").innerHTML=`<b>依 v8 簡報:</b>Buffet 總席次 ${PLAN};一般民眾名額 250(已寄送門票 120、預留現場名額 130),所以貴賓與長官等其餘席次是 ${PLAN-250}。邀請卡 ${INV} 張可攜伴 + 中央長官 ${CEN} 席(${CEN} 席是否另計待確認),人數遠超過 ${PLAN-250} 席。現在全區座位 ${TOTAL} 席,比 ${PLAN} 席少 ${PLAN-TOTAL}。`;
+ $("demNote").innerHTML=`<b>依 v8 簡報:</b>Buffet 總席次 ${PLAN};一般民眾名額 250(已寄送門票 120、預留現場名額 130),所以貴賓與長官等其餘席次是 ${PLAN-250}。邀請卡 ${INV} 張可攜伴 + 中央長官 ${CEN} 席(${CEN} 席是否另計待確認),人數遠超過 ${PLAN-250} 席。現在全區座位 ${TOTAL} 席(含位置待確認的其他沙灘桌 ${extraSeats} 席),${TOTAL>=PLAN?"比 "+PLAN+" 席多 "+(TOTAL-PLAN):"比 "+PLAN+" 席少 "+(PLAN-TOTAL)} 席。`;
  const LIST=[["中央部會",30],["區域立委",2],["不分區立委",3],["議長",1],["濁水溪沿岸議員代表",23],["濁水溪六鄉鎮鎮長",6],["民意代表(鄉鎮市)",66],["里長",27],["村長",69]],tot=LIST.reduce((a,x)=>a+x[1],0);
  $("listTbl").innerHTML=`<tr><th>類別</th><th>人數</th><th>含攜伴上限</th></tr>`+LIST.map(([n,v])=>`<tr><td>${n}</td><td>${v}</td><td>${v*2}</td></tr>`).join("")+`<tr><td><b>名單合計</b></td><td><b>${tot}</b></td><td><b>${tot*2}</b></td></tr><tr><td>邀請卡 ${INV} 張 − 名單</td><td colspan="2">${INV-tot} 張不在名單內(用途待確認)</td></tr>`;
  $("listNote").innerHTML=`高層級(中央部會、立委、議長、議員、鎮長)65 人,含攜伴最多 130 人,加中央長官 50 席共 115–180 人;建議留給靠近舞台的雙峰星芒帳(共 ${C.tents.filter(t=>t.type==="D").reduce((a,t)=>a+t.tables*t.per,0)} 席)。`;
@@ -499,6 +504,7 @@ function renderCards(){
  <tr><td>行政區攤位對應</td><td>3 個 C 攤位(機車定檢與補助、植感生活・綠意配對趣、GTA6暨居家檢測)的左右位置是依名單順序排的,請確認</td></tr>
  <tr><td>天幕座位數</td><td>各頂星芒帳席位高於廠商規格(雙峰 30–40、單峰 12–20),請與廠商確認</td></tr>
  <tr><td>星芒帳桌數與桌號</td><td>星芒1 = B01–B08、星芒2 = B09–B16(8 桌)、星芒3 = B17–B24(8 桌)、星芒4 = B25–B30(6 桌);「以此類推」我假設星芒5–7 各 6 桌(B31–B48),請確認。</td></tr>
+ <tr><td>其他沙灘桌 C01–C20</td><td>主辦 Excel 新增 20 桌「其他-沙灘桌」(每桌 4 人),沒有寫位置,所以地圖沒有畫;請告訴我放哪裡(例如舞台前再加幾排、或另一區)</td></tr>
  <tr><td>沒有雨備</td><td>舞台前沙灘桌 ${beachSeats} 席露天;天候不佳需決定縮減、移入天幕或改期</td></tr>
  <tr><td>雲24 鄉道封閉</td><td>主辦圖把市集 20 攤與廁所畫在雲24 鄉道上,需確認封路及警政、公路單位核准</td></tr>
  <tr><td>成果展示區 A/B、打卡區</td><td>位置依主辦圖;A、B 需燈光</td></tr>`;

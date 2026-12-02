@@ -133,6 +133,7 @@
       // 桌子
       (D.tables || []).forEach(function (t) {
         byId[t.id] = t; if (t.number) byNo[String(t.number).toUpperCase()] = t;
+        if (t.x == null) return; // 位置未定的桌子(如 C 區):可用桌號查詢,但地圖上不畫
         var f = !!t.number, g2 = el("g", { "class": "sm-t", "data-id": t.id }, null, gItems);
         if (t.kind === "beach") {
           for (var i = 0; i < 4; i++) { var a = i * Math.PI / 2 + Math.PI / 4; el("circle", { cx: t.x + 6.8 * Math.cos(a), cy: t.y + 6.8 * Math.sin(a), r: 2.7, fill: "#f1f1ee", stroke: "#7b7f86", "stroke-width": .8 }, null, g2); }
@@ -176,8 +177,8 @@
       highlight: function (key, o) {
         o = o || {}; var keys = Array.isArray(key) ? key : [key], first = null;
         if (!o.add) while (gHL.firstChild) gHL.removeChild(gHL.firstChild);
-        keys.forEach(function (k) { var t = api.table(k); if (!t) return; first = first || t; el("circle", { cx: t.x, cy: t.y, r: 13, "class": "sm-pulse" }, null, gHL); });
-        if (first && o.zoom !== false) api.zoomTo(first.x, first.y, o.width || 330);
+        keys.forEach(function (k) { var t = api.table(k); if (!t) return; first = first || t; if (t.x == null) return; el("circle", { cx: t.x, cy: t.y, r: 13, "class": "sm-pulse" }, null, gHL); });
+        if (first && first.x != null && o.zoom !== false) api.zoomTo(first.x, first.y, o.width || 330);
         return first;
       },
       clearHighlight: function () { while (gHL.firstChild) gHL.removeChild(gHL.firstChild); },

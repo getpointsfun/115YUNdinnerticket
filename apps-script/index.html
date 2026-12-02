@@ -335,6 +335,7 @@
     s.declined = 0;
     list().forEach(function (t) {
       if (t.flag === '回函不出席' && !t.inAt) { s.declined++; return; }   // 回函不出席:不算預計人數;到了才算
+      if (t.type === '民眾' && !t.inAt) { s.pubIdle = (s.pubIdle || 0) + 1; return; }   // 民眾 QR 發出去不一定來:不算預計人數;到了才算
       s.total++;
       var gt = t.gift || '(未設定)'; s.gifts[gt] = s.gifts[gt] || { total: 0, given: 0 }; s.gifts[gt].total++;
       var dt = t.diet || '(未填)'; s.diets[dt] = (s.diets[dt] || 0) + 1;

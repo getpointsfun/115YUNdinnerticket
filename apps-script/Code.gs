@@ -95,7 +95,7 @@ function menuCheckRsvp() {
     ui.alert('✅ 回函連線正常\n' +
       '回函來源:' + (src ? '另一份試算表(設定 B5)' : '本試算表的「回函」分頁') + '\n\n' +
       '名單(貴賓):' + total + ' 位\n' +
-      '民眾(「民眾」工作表已填姓名):' + pub + ' 位\n' +
+      '民眾(已啟用的 QR):' + pub + ' 位\n' +
       '已回函(對得上名單):' + keys.length + ' 位\n' +
       '　出席 ' + yes + ' 位,預計共 ' + people + ' 人\n' +
       '　不克出席 ' + no + ' 位\n' +
@@ -134,7 +134,7 @@ function setup() {
   }
   ensureSheet_(ss, SHEET.LOG, ['時間', '報到處', '動作', '票號', '結果']);
   ensureSheet_(ss, SHEET.MAIL, ['時間', '代號', '姓名', '信箱', '結果']);
-  ['回函表單預填網址', '回函來源試算表', '寄送電子憑證', '寄件人名稱', '寄件信箱', '信件聯絡資訊', '憑證圖片資料夾', '每桌座位數', '備用代號', '備用貴賓報到禮', '回函自動加入名單', '回函自動建票'].forEach(function (nm) {
+  ['回函表單預填網址', '回函來源試算表', '民眾來源試算表', '民眾報到禮', '寄送電子憑證', '寄件人名稱', '寄件信箱', '信件聯絡資訊', '憑證圖片資料夾', '每桌座位數', '備用代號', '備用貴賓報到禮', '回函自動加入名單', '回函自動建票'].forEach(function (nm) {
     var v = s.getRange(1, 1, s.getLastRow(), 1).getValues().map(function (r) { return String(r[0]).trim(); });
     if (v.indexOf(nm) < 0) s.getRange(s.getLastRow() + 1, 1, 1, 2).setValues([[nm, '']]);
   });
@@ -206,17 +206,45 @@ function readGuests_() {
       if (nk) (out.byName[nk] = out.byName[nk] || []).push(g);   // 只有「名單」的人,才會拿來比對回函姓名
     });
   }
-  // 「民眾」工作表:每列一個預先產生的 QR;「姓名」有填才算啟用。民眾不需回函,一個 QR 一個人,不開放攜伴。
-  var ps = ss_().getSheetByName(SHEET.PUBLIC);
-  if (ps && ps.getLastRow() >= 2) {
-    ps.getRange(2, 1, ps.getLastRow() - 1, 5).getValues().forEach(function (r) {
-      var c = String(r[0]).trim(), nm = String(r[1]).trim();
-      if (!c || !nm || out.byCode[norm_(c)]) return;
-      out.byCode[norm_(c)] = { code: c, name: nm, org: String(r[2]).trim(), type: String(r[3]).trim() || '民眾', table: String(r[4]).trim(), kind: '民眾' };
-    });
-  }
+  // 民眾:每列一個預先產生的 QR。民眾不需回函,一個 QR 一個人,不開放攜伴。
+  // 來源是另一份試算表(設定「民眾來源試算表」)時,有代號就啟用(出示 QR 就放行,姓名可空白);
+  // 讀本試算表自己的「民眾」分頁時,維持舊規則:姓名有填才啟用。
+  publicRows_().forEach(function (r) {
+    if (!r.code || out.byCode[norm_(r.code)]) return;
+    if (!r.ext && !r.name) return;
+    out.byCode[norm_(r.code)] = { code: r.code, name: r.name, org: r.org, type: r.type || '民眾', table: r.table, kind: '民眾', gift: r.gift, email: r.email, ext: r.ext };
+  });
   return out;
 }
+
+/** 民眾資料來源:「設定」的「民眾來源試算表」(網址或代號)裡的「民眾」分頁;沒填就用本試算表的「民眾」分頁 */
+function publicSource_() {
+  var src = String(getSetting_('民眾來源試算表') || '').trim();
+  if (!src) return { sh: ss_().getSheetByName(SHEET.PUBLIC), ext: false };
+  var m = src.match(/\/d\/([a-zA-Z0-9_-]+)/), book;
+  try { book = SpreadsheetApp.openById(m ? m[1] : src); }
+  catch (e) { throw new Error('讀不到「民眾來源試算表」:請確認「設定」的網址正確,而且目前登入的 Google 帳號能開啟那份試算表。(' + (e && e.message || e) + ')'); }
+  return { sh: book.getSheetByName(SHEET.PUBLIC) || book.getSheets()[0], ext: true };
+}
+
+/** 讀民眾名冊。依表頭找欄位(代號、姓名、單位、類別、桌次、報到禮、備註、Email/信箱),欄位順序不同也沒關係 */
+function publicRows_() {
+  var src = publicSource_(), sh = src.sh, out = [];
+  if (!sh || sh.getLastRow() < 2) return out;
+  var nc = Math.max(sh.getLastColumn ? sh.getLastColumn() : 9, 9);
+  var head = sh.getRange(1, 1, 1, nc).getValues()[0].map(function (h) { return String(h).trim().toLowerCase(); });
+  var col = function (names) { for (var i = 0; i < names.length; i++) { var k = head.indexOf(names[i]); if (k >= 0) return k; } return -1; };
+  var cCode = col(['代號', '票號']), cName = col(['姓名']), cOrg = col(['單位']), cType = col(['類別']), cTable = col(['桌次']),
+      cGift = col(['報到禮']), cNote = col(['備註']), cMail = col(['email', 'e-mail', '信箱', '電子郵件']);
+  if (cCode < 0) cCode = 0;
+  var at = function (r, c) { return c >= 0 && c < r.length ? String(r[c]).trim() : ''; };
+  sh.getRange(2, 1, sh.getLastRow() - 1, nc).getValues().forEach(function (r) {
+    out.push({ code: at(r, cCode), name: at(r, cName), org: at(r, cOrg), type: at(r, cType), table: at(r, cTable), gift: at(r, cGift), note: at(r, cNote), email: at(r, cMail), ext: src.ext });
+  });
+  return out;
+}
+/** 民眾的報到禮:該列「報到禮」欄 > 設定「民眾報到禮」 > A禮 */
+function pubGift_(g) { return (g && g.gift) || getSetting_('民眾報到禮') || 'A禮'; }
 
 /** 回函資料來源:預設是本試算表的「回函」分頁;若「設定」填了「回函來源試算表」,則直接讀那份(表單回覆)的第一個分頁 */
 function rsvpSheet_() {
@@ -321,7 +349,7 @@ function companionGift_() {
   return companionGiftCache_;
 }
 
-function ticketRow_(code, party, idx, r, diet, flag) {
+function ticketRow_(code, party, idx, r, diet, flag, g) {
   var G = "'" + SHEET.GUESTS + "'!$A:$G", P = "'" + SHEET.PUBLIC + "'!$A:$G";
   var look = function (c, suffix) {   // 先找「名單」,找不到再找「民眾」
     return 'IFERROR(VLOOKUP($B' + r + ',' + G + ',' + c + ',FALSE)&"' + suffix + '",IFERROR(VLOOKUP($B' + r + ',' + P + ',' + c + ',FALSE)&"' + suffix + '",""))';
@@ -330,6 +358,7 @@ function ticketRow_(code, party, idx, r, diet, flag) {
   var name = idx === 0 ? lk(2) : '=' + look(2, ' 的攜伴' + idx);
   var qrUrl = '=IF($A' + r + '="","","https://api.qrserver.com/v1/create-qr-code/?size=300x300&data="&ENCODEURL(UPPER($A' + r + ')))';
   var qrImg = '=IF($M' + r + '="","",IMAGE($M' + r + '))';
+  if (g && g.ext && idx === 0) return [code, party, g.name, g.org, g.type || '民眾', diet, g.table, pubGift_(g), '', '', '', '', qrUrl, qrImg, flag || ''];   // 另一份試算表的民眾:資料直接寫進票券(跨試算表無法用 VLOOKUP)
   return [code, party, name, lk(3), lk(4), diet, lk(5), idx === 0 ? lk(6) : companionGift_(), '', '', '', '', qrUrl, qrImg, flag || ''];
 }
 
@@ -411,10 +440,19 @@ function generateTickets_() {
     Object.keys(guests.byCode).forEach(function (k) {
       if (rsvps[k] || existing[k]) return;
       var g = guests.byCode[k], gc = g.code;
-      rows.push(ticketRow_(gc, gc, 0, last + 1 + rows.length, ''));
+      rows.push(ticketRow_(gc, gc, 0, last + 1 + rows.length, '', '', g));
       existing[k] = -1; added++;
       if (g.kind === '民眾') pubAdded++; else noRsvp++;
     });
+    var pubSync = 0;   // 來源試算表的民眾姓名/類別/桌次後來有改:同步到既有票券
+    if (last > 1 && Object.keys(guests.byCode).some(function (k) { return guests.byCode[k].ext; })) {
+      sh.getRange(2, 1, last - 1, 7).getValues().forEach(function (v, i) {
+        var g = guests.byCode[norm_(v[0])];
+        if (!g || !g.ext || norm_(v[1]) !== norm_(v[0])) return;
+        if (String(v[2]) !== g.name || String(v[3]) !== g.org || String(v[4]) !== (g.type || '民眾')) { sh.getRange(i + 2, 3, 1, 3).setValues([[g.name, g.org, g.type || '民眾']]); pubSync++; }
+        if (String(v[6]) !== g.table) { sh.getRange(i + 2, 7).setValue(g.table); pubSync++; }
+      });
+    }
     if (rows.length) sh.getRange(last + 1, 1, rows.length, COLS).setValues(rows);
     SpreadsheetApp.flush();
     rs.unmatched.slice().reverse().forEach(function (nm) {
@@ -426,7 +464,8 @@ function generateTickets_() {
       (auto.added.length ? '\n\n🆕 回函有填、但名單原本沒有,已自動加進「名單」並建立票券(共 ' + auto.added.length + ' 位):\n' + auto.added.map(function (a) { return '・' + a.code + ' ' + a.name + (a.org ? '(' + a.org + ')' : '') + (a.beyond ? ' ⚠ 超出備用代號範圍,沒有現成的憑證卡' : ''); }).join('\n') : '') +
       (auto.skipped.length ? '\n⚠ 超過自動加入上限,以下未加入:' + auto.skipped.join('、') : '') +
       (declined ? '\n其中 ' + declined + ' 位回函「不出席」:仍有票券並已標記,現場掃到會先提醒確認,不算進預計人數。' : '') +
-      (pubAdded ? '\n其中民眾 ' + pubAdded + ' 位(「民眾」工作表中已填姓名的)。' : '') +
+      (pubAdded ? '\n其中民眾 ' + pubAdded + ' 位(民眾名冊裡的 QR,出示就能報到)。' : '') +
+      (pubSync ? '\n民眾資料有更新,已同步 ' + pubSync + ' 格。' : '') +
       (warns.length ? '\n\n⚠ 注意(共 ' + warns.length + ' 項):\n' + warns.slice(0, 20).join('\n') : '');
   });
 }
@@ -517,7 +556,8 @@ function boardData(key) {
         table: h.table || '', n: p.n, at: p.at
       };
     });
-  return { ok: true, total: list.length, in: inCount, gift: giftCount, recent: recent,
+  var expected = list.filter(function (t) { return t.inAt || (t.flag !== DECLINED_FLAG && t.type !== '民眾'); }).length;   // 預計人數:不含不出席、不含還沒到的民眾(QR 發出去但不一定來)
+  return { ok: true, total: expected, in: inCount, gift: giftCount, recent: recent,
     now: Utilities.formatDate(new Date(), ss_().getSpreadsheetTimeZone(), 'HH:mm:ss') };
 }
 
@@ -882,8 +922,10 @@ function mailContent_(name, code, n, base, contact, hasCard, pub) {
   var who = pub ? '您好' : '貴賓 您好', kindName = pub ? '民眾' : '貴賓';
   var intro = pub ? '恭喜您完成消費集點,取得「' + MAIL_EVENT.title + '」的入席資格。' : '感謝您回覆出席「' + MAIL_EVENT.title + '」。';
   var rule = pub ? '本憑證限本人使用,不開放攜伴,請勿轉傳。' : '同行貴賓共用同一張憑證,請勿轉傳。';
-  var subject = '【' + MAIL_EVENT.title + '】' + name + (pub ? ' 的民眾電子報到憑證' : ' 貴賓的電子報到憑證');
-  var text = name + ' ' + who + ':\n\n' + intro + '\n' +
+  name = String(name || '').trim();
+  var subject = '【' + MAIL_EVENT.title + '】' + (pub ? (name ? name + ' 的民眾電子報到憑證' : '民眾電子報到憑證') : name + ' 貴賓的電子報到憑證');
+  var hello = name ? name + ' ' + who : who;
+  var text = hello + ':\n\n' + intro + '\n' +
     '時間:' + MAIL_EVENT.when + '\n地點:' + MAIL_EVENT.where + '\n出席:' + people + '\n\n' +
     '您的報到代號:' + C + '\n活動當天請於報到處出示此信中的 QR Code(手機畫面或列印皆可),掃描後即可入席並領取報到禮。' + rule + '\n' +
     (link ? '\n若信中圖片未顯示,請開啟:' + link + '(需輸入姓名)\n' : '') +
@@ -891,7 +933,7 @@ function mailContent_(name, code, n, base, contact, hasCard, pub) {
   var html = '<div style="font-family:-apple-system,\'Noto Sans TC\',\'Microsoft JhengHei\',sans-serif;max-width:480px;margin:auto;color:#222;line-height:1.7">' +
     '<h2 style="margin:0 0 4px;color:#7a3e9d">' + escHtml_(MAIL_EVENT.title) + '</h2>' +
     '<div style="color:#666;margin-bottom:14px">' + kindName + '電子報到憑證</div>' +
-    '<p>' + escHtml_(name) + ' ' + who + ':<br>' + escHtml_(intro) + '以下是您的報到憑證,活動當天請出示。</p>' +
+    '<p>' + escHtml_(hello) + ':<br>' + escHtml_(intro) + '以下是您的報到憑證,活動當天請出示。</p>' +
     (hasCard
       ? '<div style="text-align:center"><img src="cid:card" alt="報到憑證" width="360" style="display:block;margin:0 auto;max-width:100%;height:auto;border-radius:8px;box-shadow:0 1px 6px rgba(0,0,0,.25)">' +
         '<div style="color:#666;margin-top:8px">代號 ' + escHtml_(C) + '・' + escHtml_(people) + '</div></div>'
@@ -1042,18 +1084,15 @@ function menuMailTest() {
 }
 
 /* ───────────── 民眾:半自動寄憑證 ─────────────
- * 流程:把合格民眾的姓名、信箱貼進「民眾」分頁(姓名 B 欄、信箱 I 欄)→ 選單 ⑬ → 自動建立票券並寄出憑證。
+ * 流程:把合格民眾的姓名、Email 填進民眾名冊(依表頭找「姓名」「Email/信箱」欄)→ 選單 ⑬ → 自動建立票券並寄出憑證。
  * 同一個「代號+信箱」只寄一次;已寄過的不會重寄。民眾不開放攜伴。 */
 
 function publicMailPending_() {
-  var sh = ss_().getSheetByName(SHEET.PUBLIC), sent = mailSent_(), todo = [], skipped = [], seenMail = {}, dup = 0;
-  if (!sh || sh.getLastRow() < 2) return { todo: todo, skipped: skipped, dup: 0 };
-  var head = sh.getRange(1, 1, 1, Math.max(sh.getLastColumn ? sh.getLastColumn() : 9, 9)).getValues()[0].map(function (h) { return String(h).trim(); });
-  var ce = head.indexOf('信箱'); if (ce < 0) ce = 8;
-  sh.getRange(2, 1, sh.getLastRow() - 1, ce + 1).getValues().forEach(function (r) {
-    var code = String(r[0]).trim(), name = String(r[1]).trim(), email = String(r[ce]).trim();
-    if (!code || !name) return;                                   // 沒填姓名 = 未啟用
-    if (!validEmail_(email)) { skipped.push({ name: name, why: '沒有有效的信箱' }); return; }
+  var sent = mailSent_(), todo = [], skipped = [], seenMail = {}, dup = 0;
+  publicRows_().forEach(function (r) {
+    var code = r.code, name = r.name, email = r.email;
+    if (!code || (!r.ext && !name)) return;                       // 本試算表自己的民眾分頁:沒填姓名 = 未啟用
+    if (!validEmail_(email)) { if (name || email) skipped.push({ name: name || code, why: '沒有有效的信箱' }); return; }   // 姓名、信箱都空白 = 沒要寄,不列入
     if (sent[norm_(code) + '|' + norm_(email)]) return;
     if (seenMail[norm_(email)]) dup++;
     seenMail[norm_(email)] = true;
@@ -1064,10 +1103,10 @@ function publicMailPending_() {
 
 /** 替「民眾」分頁已啟用、但還沒有票券的人建立票券(不碰貴賓的票) */
 function ensurePublicTickets_(codes) {
-  var d = readTickets_(), have = {};
+  var d = readTickets_(), have = {}, gs = readGuests_().byCode;
   d.list.forEach(function (t) { have[norm_(t.code)] = true; });
   var last = d.sh.getLastRow(), rows = [];
-  codes.forEach(function (c) { if (!have[norm_(c)]) { rows.push(ticketRow_(c, c, 0, last + 1 + rows.length, '')); have[norm_(c)] = true; } });
+  codes.forEach(function (c) { if (!have[norm_(c)]) { rows.push(ticketRow_(c, c, 0, last + 1 + rows.length, '', '', gs[norm_(c)])); have[norm_(c)] = true; } });
   if (rows.length) { d.sh.getRange(last + 1, 1, rows.length, COLS).setValues(rows); SpreadsheetApp.flush(); }
   return rows.length;
 }
@@ -1095,7 +1134,7 @@ function menuMailPublic() {
   if (bad) { ui.alert('⚠ ' + bad); return; }
   var p = publicMailPending_();
   if (!p.todo.length) {
-    ui.alert('沒有需要寄的民眾。\n\n請確認「民眾」分頁:要寄的人,「姓名」(B 欄)和「信箱」(I 欄)都有填。' +
+    ui.alert('沒有需要寄的民眾。\n\n請確認民眾名冊:要寄的人要有「Email(信箱)」。' +
       (p.skipped.length ? '\n\n未寄出(共 ' + p.skipped.length + ' 人):\n' + p.skipped.slice(0, 15).map(function (x) { return '・' + x.name + ':' + x.why; }).join('\n') : ''));
     return;
   }

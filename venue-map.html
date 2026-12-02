@@ -182,21 +182,21 @@ function drawBase(){
  // 步道
  const PATH="#f4f1e8",EDGE="#d6d1c3";
  const road=(P,w)=>{el("polyline",{points:pts(P),fill:"none",stroke:EDGE,"stroke-width":w+5,"stroke-linecap":"round","stroke-linejoin":"round"});el("polyline",{points:pts(P),fill:"none",stroke:PATH,"stroke-width":w,"stroke-linecap":"round","stroke-linejoin":"round"})};
- road([[735,1215],[722,1150],[705,1100],[690,1062]],50);
- road([[690,1062],[668,1024],[664,992],[684,955],[722,925],[775,898],[838,880]],34);
+ road([[731,1305],[735,1215],[722,1150],[705,1100],[690,1062]],30);
+ road([[690,1062],[668,1024],[664,992],[684,955],[722,925],[775,898],[838,880]],24);
  el("ellipse",{cx:988,cy:874,rx:132,ry:46,fill:EDGE});el("ellipse",{cx:988,cy:874,rx:128,ry:42,fill:PATH});
- road([[1100,868],[1148,858],[1268,838],[1368,818],[1488,790],[1580,758],[1640,730]],32);
- road([[690,1090],[600,1100],[498,1122],[398,1148],[298,1172],[190,1196]],26);
- road([[430,1158],[456,1260],[482,1368]],30);
- road([[852,1372],[1640,1372]],34);
+ road([[1100,868],[1148,858],[1268,838],[1368,818],[1488,790],[1580,758],[1640,730]],24);
+ road([[690,1090],[600,1100],[498,1122],[398,1148],[298,1172],[190,1196]],20);
+ road([[430,1158],[456,1260],[482,1368]],22);
+ road([[852,1372],[1640,1372]],24);
  // 停車場、建物
  el("polygon",{points:pts([[198,1212],[503,1140],[538,1297],[353,1344],[76,1407],[73,1250],[198,1239]]),fill:"#c3c7cd",stroke:"#aeb2b9","stroke-width":2,"stroke-linejoin":"round"});
  for(let i=0;i<9;i++){const x=90+i*30;el("line",{x1:x,y1:1262-i*3.4,x2:x-6,y2:1290-i*3.4,stroke:"#fff",opacity:.8,"stroke-width":1.6})}
  const bld=(P)=>{el("polygon",{points:pts(P),fill:"url(#gBld)",stroke:"#b6a98f","stroke-width":2,"stroke-linejoin":"round",filter:"url(#sh)"})};
  bld([[498,984],[616,957],[628,1020],[458,1057]]);bld([[63,1169],[193,1155],[198,1235],[70,1245]]);
  // 廣場(入口)
- el("path",{d:"M596 1430 V1318 C596 1238 660 1188 730 1188 C802 1188 864 1238 864 1318 V1430 Z",fill:EDGE});
- el("path",{d:"M601 1430 V1318 C601 1242 662 1193 730 1193 C800 1193 859 1242 859 1318 V1430 Z",fill:PATH});
+ el("path",{d:"M643 1430 V1372 C643 1324 684 1295 730 1295 C776 1295 817 1324 817 1372 V1430 Z",fill:EDGE});
+ el("path",{d:"M648 1430 V1372 C648 1327 687 1300 730 1300 C773 1300 812 1327 812 1372 V1430 Z",fill:PATH});
  // 道路(雲24 鄉道)
  el("rect",{x:48,y:1424,width:1578,height:112,fill:"url(#gRoad)"});
  el("line",{x1:48,y1:1430,x2:1626,y2:1430,stroke:"#fff",opacity:.7,"stroke-width":2});el("line",{x1:48,y1:1530,x2:1626,y2:1530,stroke:"#fff",opacity:.7,"stroke-width":2});
@@ -219,7 +219,7 @@ function addItem(it){ITEMS.push(it);return it}
 function badge(x,y,w,h,fill,txt,fs,tc="#fff"){el("rect",{x:x-w/2,y:y-h/2,width:w,height:h,rx:5,fill,stroke:"rgba(0,0,0,.45)","stroke-width":1.2,filter:"url(#sh)",class:"hl"});if(txt)T(x,y,txt,fs,"",{fill:tc,style:"font-weight:700"})}
 function icon(x,y,kind,r=16){
  const g=cur;
- if(kind==="med"){el("circle",{cx:x,cy:y,r,fill:"#fff",stroke:"#cfd3c8","stroke-width":1.5,filter:"url(#sh)",class:"hl"});el("path",{d:`M${x-8} ${y}h16M${x} ${y-8}v16`,stroke:"#d0312d","stroke-width":6})}
+ if(kind==="med"){el("rect",{x:x-r,y:y-r,width:2*r,height:2*r,rx:3,fill:"#fff",stroke:"#cfd3c8","stroke-width":1.5,filter:"url(#sh)",class:"hl"});el("path",{d:`M${x-6} ${y}h12M${x} ${y-6}v12`,stroke:"#d0312d","stroke-width":4})}
  else if(kind==="wc"){el("circle",{cx:x,cy:y,r,fill:"#5c6168",stroke:"#fff","stroke-width":1.5,filter:"url(#sh)",class:"hl"});T(x,y,"WC",11,"",{fill:"#fff",style:"font-weight:700"})}
  else if(kind==="cam"){el("circle",{cx:x,cy:y,r,fill:"#1f7fd6",stroke:"#fff","stroke-width":1.5,filter:"url(#sh)",class:"hl"});el("rect",{x:x-9,y:y-5.5,width:18,height:12,rx:2.5,fill:"#fff"});el("circle",{cx:x,cy:y+.5,r:3.6,fill:"#1f7fd6"});el("rect",{x:x-4,y:y-8,width:8,height:3,fill:"#fff"})}
  else if(kind==="P"){el("rect",{x:x-r,y:y-r,width:2*r,height:2*r,rx:6,fill:"#1f3b5c",stroke:"#fff","stroke-width":1.5,filter:"url(#sh)",class:"hl"});T(x,y,"P",18,"",{fill:"#fff",style:"font-weight:700"})}
@@ -265,42 +265,43 @@ function renderMap(skip){
  cur=gDyn;while(gDyn.firstChild)gDyn.removeChild(gDyn.firstChild);ITEMS.length=0;
  const C=CFG;
  // 市集 20 攤(沿雲24 鄉道)
- {const w=27.9,x0=890,gap=C.market.gap|0;
+ {const w=23.5,x0=890,gap=C.market.gap|0;
   T(x0-12,1511,"市集區",16,"halo",{anchor:"end"});
   C.market.names.forEach((nm,i)=>{const x=x0+i*w+(i>=8?gap*w:0),cx=x+w/2,g=grp({class:"it"});cur=g;
-   el("rect",{x:x+1,y:1498,width:w-2,height:26,rx:4,fill:"#2a8a4d",stroke:"#17582e","stroke-width":1.2,class:"hl",filter:"url(#sh)"});
-   T(cx,1511,String(i+1).padStart(2,"0"),11,"",{fill:"#fff",style:"font-weight:700"});
-   el("text",{x:cx+3.5,y:1493,"font-size":9,class:"halo sm",transform:`rotate(-90 ${cx+3.5} 1493)`,"text-anchor":"start"},nm);
+   el("rect",{x:x+.6,y:1500,width:22.2,height:22.2,rx:3,fill:"#2a8a4d",stroke:"#17582e","stroke-width":1.2,class:"hl",filter:"url(#sh)"});
+   T(cx,1511,String(i+1).padStart(2,"0"),10,"",{fill:"#fff",style:"font-weight:700"});
+   el("text",{x:cx+3.5,y:1496,"font-size":9,class:"halo sm",transform:`rotate(-90 ${cx+3.5} 1496)`,"text-anchor":"start"},nm);
    g.addEventListener("click",()=>pick({type:"market",i,ref:C.market}));cur=gDyn;
    ITEMS.push({kind:"market",i,x:cx,y:1511})});
   if(gap>0)T(x0+8*w+gap*w/2,1511,"通道",11,"halo sm");
  }
  // 取餐區
- C.food.forEach((f,i)=>{const g=grp({class:"it"});cur=g;const v=f.kind==="素";
-  badge(f.x,f.y,76,40,v?"#1f6b3d":"#bf6fb7",null);const a=f.name.split(/(?<=區)(?=\s?\d)/);
-  T(f.x,f.y,f.name.replace(/(取餐區|飲料區)\s?/,"$1\n"),12,"",{fill:"#fff",style:"font-weight:700"});
+ C.food.forEach((f,i)=>{const g=grp({class:"it"});cur=g;const v=f.kind==="素",no=(f.name.match(/\d+$/)||[""])[0];
+  badge(f.x,f.y,44,15,v?"#1f6b3d":"#bf6fb7",no,10);T(f.x,f.y-16,f.name,11,"halo",{class:"halo sm"});
   g.addEventListener("click",()=>pick({type:"food",ref:f}));cur=gDyn;ITEMS.push({kind:"food",i,x:f.x,y:f.y})});
- {const g=grp({class:"it"});cur=g;const s=C.spare;badge(s.x,s.y,76,40,"#bf6fb7","");el("rect",{x:s.x-38,y:s.y-20,width:76,height:40,rx:5,fill:"none",stroke:"#fff","stroke-width":2,"stroke-dasharray":"5 3"});T(s.x,s.y,"取餐點\n(待確認)",11.5,"",{fill:"#fff",style:"font-weight:700"});cur=gDyn;g.addEventListener("click",()=>pick({type:"spare",ref:s}))}
+ {const g=grp({class:"it"});cur=g;const s=C.spare;badge(s.x,s.y,44,15,"#bf6fb7","");el("rect",{x:s.x-22,y:s.y-7.5,width:44,height:15,rx:4,fill:"none",stroke:"#fff","stroke-width":1.6,"stroke-dasharray":"4 2"});T(s.x,s.y-16,"取餐點(待確認)",11,"halo",{class:"halo sm"});cur=gDyn;g.addEventListener("click",()=>pick({type:"spare",ref:s}))}
  // 舞台
  {const g=grp({class:"it",transform:"rotate(-4 945 878)"});cur=g;el("rect",{x:912,y:858,width:67,height:40,rx:5,fill:"url(#gStage)",stroke:"#4a0b3b","stroke-width":1.6,filter:"url(#sh2)",class:"hl"});T(945,878,"舞台",20,"",{fill:"#fff",style:"font-weight:700"});cur=gDyn;g.addEventListener("click",()=>pick({type:"stage"}));ITEMS.push({kind:"stage",x:945,y:878})}
  // 入口拱門
- el("path",{d:"M676 1342 A70 70 0 0 1 814 1342",fill:"none",stroke:"#e0731e","stroke-width":24,"stroke-linecap":"butt",filter:"url(#sh)"});T(745,1334,"入口",18,"halow");
+ el("path",{d:"M726.7 1342 A18.3 18.3 0 0 1 763.3 1342",fill:"none",stroke:"#e0731e","stroke-width":7,"stroke-linecap":"butt",filter:"url(#sh)"});T(745,1356,"入口意象 495×295 cm",11,"halow");
  // 行政區
  C.admin.forEach((a,i)=>{const g=grp({class:"it"});cur=g;
-  if(a.k==="med")icon(a.x,a.y,"med",15);
-  else if(a.k==="G"||a.k==="H")badge(a.x,a.y,28,26,"#4b5057",a.k,15);
-  else badge(a.x,a.y,28,24,a.k==="C"?"#33383e":a.k==="F"?"#33383e":"#8b3a5e",a.k,14);
+  if(a.k==="med")icon(a.x,a.y,"med",11);
+  else if(a.k==="G"||a.k==="H")badge(a.x,a.y,22,22,"#4b5057",a.k,12);
+  else badge(a.x,a.y,22,22,a.k==="C"?"#33383e":a.k==="F"?"#33383e":"#8b3a5e",a.k,12);
   const right=a.x>700||a.k==="med"||a.k==="G"||a.k==="H"||a.k==="D"||a.k==="E"||a.k==="F";
-  if(a.k==="med")T(a.x,a.y+26,a.name,12,"halo");
-  else if(a.k==="G")T(a.x,a.y-24,a.name,12,"halo");
-  else if(a.k==="H")T(a.x+22,a.y+26,a.name,12,"halo");
-  else if(a.x<700)T(a.x-20,a.y,a.name,12,"halo",{anchor:"end"});
-  else T(a.x+20,a.y,a.name,12,"halo",{anchor:"start"});
+  if(a.k==="med")T(a.x,a.y+20,a.name,12,"halo");
+  else if(a.k==="G")T(a.x,a.y-18,a.name,12,"halo");
+  else if(a.k==="H")T(a.x+20,a.y+22,a.name,12,"halo");
+  else if(a.x<700)T(a.x-16,a.y,a.name,12,"halo",{anchor:"end"});
+  else T(a.x+16,a.y,a.name,12,"halo",{anchor:"start"});
   g.addEventListener("click",()=>pick({type:"admin",ref:a}));cur=gDyn;ITEMS.push({kind:"admin",i,x:a.x,y:a.y})});
  // 成果展示區 A / B、打卡區、廁所、停車場
- [[702,1068,"A"],[720,1235,"B"]].forEach(([x,y,k])=>{const g=grp({class:"it"});cur=g;el("circle",{cx:x,cy:y,r:17,fill:"#6a2fa3",stroke:"#fff","stroke-width":2,filter:"url(#sh)",class:"hl"});T(x,y,k,16,"",{fill:"#fff",style:"font-weight:700"});T(x+(k==="B"?44:24),y+(k==="B"?-4:0),"成果展示區 "+k,13,"halo",{anchor:"start"});g.addEventListener("click",()=>pick({type:"exh",k}));cur=gDyn;ITEMS.push({kind:"exh",k,x,y})});
- {const g=grp({class:"it"});cur=g;icon(688,995,"cam",16);T(712,995,"打卡區",13,"halo",{anchor:"start"});cur=gDyn;g.addEventListener("click",()=>pick({type:"cam"}))}
- [[460,1010],[385,1370],[1568,1495]].forEach(([x,y],i)=>{const g=grp({class:"it"});cur=g;icon(x,y,"wc",15);T(x,y+26,"廁所",11.5,"halo");cur=gDyn;g.addEventListener("click",()=>pick({type:"wc",i}))});
+ // 成果展示區:A = 1.8×1.8 m 帆布+木作(方形),B = 直徑約 2.3 m 圓形(TRUSS+彩輸)
+ {const g=grp({class:"it"});cur=g;el("circle",{cx:702,cy:1068,r:16,fill:"transparent"});el("rect",{x:702-6.65,y:1068-6.65,width:13.3,height:13.3,rx:1.5,fill:"#6a2fa3",stroke:"#fff","stroke-width":1.4,filter:"url(#sh)",class:"hl"});T(702,1068,"A",9,"",{fill:"#fff",style:"font-weight:700"});T(702+14,1068,"成果展示區 A(1.8×1.8 m)",12,"halo",{anchor:"start"});g.addEventListener("click",()=>pick({type:"exh",k:"A"}));cur=gDyn;ITEMS.push({kind:"exh",k:"A",x:702,y:1068})}
+ {const g=grp({class:"it"});cur=g;el("circle",{cx:720,cy:1235,r:16,fill:"transparent"});el("circle",{cx:720,cy:1235,r:7.4,fill:"#6a2fa3",stroke:"#fff","stroke-width":1.4,filter:"url(#sh)",class:"hl"});T(720,1235,"B",10,"",{fill:"#fff",style:"font-weight:700"});T(720+14,1235-12,"成果展示區 B(Ø2.0 m)",12,"halo",{anchor:"start"});g.addEventListener("click",()=>pick({type:"exh",k:"B"}));cur=gDyn;ITEMS.push({kind:"exh",k:"B",x:720,y:1235})}
+ {const g=grp({class:"it"});cur=g;el("rect",{x:688-15,y:995-4,width:30,height:8,rx:1.5,fill:"#1f7fd6",stroke:"#fff","stroke-width":1.2,filter:"url(#sh)",class:"hl"});el("circle",{cx:688,cy:995,r:2.2,fill:"#fff"});T(688+19,995,"打卡區(W4 m)",12,"halo",{anchor:"start"});cur=gDyn;g.addEventListener("click",()=>pick({type:"cam"}))}
+ [[385,1370],[1568,1495]].forEach(([x,y],i)=>{const g=grp({class:"it"});cur=g;el("rect",{x:x-11,y:y-9,width:22,height:18,rx:3,fill:"#5c6168",stroke:"#fff","stroke-width":1.2,filter:"url(#sh)",class:"hl"});T(x,y,"WC",8.5,"",{fill:"#fff",style:"font-weight:700"});T(x,y+17,"廁所",11,"halo");cur=gDyn;g.addEventListener("click",()=>pick({type:"wc",i}))});
  {const g=grp({class:"it"});cur=g;icon(125,1272,"P",18);T(125,1305,"貴賓停車場",13,"halo");cur=gDyn;g.addEventListener("click",()=>pick({type:"P"}))}
  // 沙灘桌(舞台前)
  {const B=CFG.beach;beachTables().forEach(tb=>{const no=CFG.tableNo[tb.id],f=!!no,g=grp({class:"it tb"});cur=g;
@@ -315,9 +316,9 @@ function renderMap(skip){
  // 星芒帳
  CFG.tents.forEach((t,i)=>{drawTent(t,i);ITEMS.push({kind:"tent",i,x:t.x,y:t.y})});
  // 燈光(成果展示區 A / B 必設)
- {cur=grp({class:"lit"});const lamp=(x,y,s)=>el("circle",{cx:x,cy:y,r:s?5.5:3.6,fill:s?"#ffe14d":"#fff6c4",stroke:"#d89a00","stroke-width":s?1.6:1.1,"stroke-dasharray":s?"none":"2 1.5"});
-  el("circle",{cx:702,cy:1068,r:54,fill:"#ffe680",opacity:.34});el("circle",{cx:720,cy:1235,r:54,fill:"#ffe680",opacity:.34});
-  for(let i=0;i<8;i++){const a=i/8*2*Math.PI;lamp(702+34*Math.cos(a),1068+34*Math.sin(a),true);lamp(720+34*Math.cos(a),1235+34*Math.sin(a),true)}
+ {cur=grp({class:"lit"});const lamp=(x,y,s)=>el("circle",{cx:x,cy:y,r:s?3.6:3,fill:s?"#ffe14d":"#fff6c4",stroke:"#d89a00","stroke-width":s?1.6:1.1,"stroke-dasharray":s?"none":"2 1.5"});
+  el("circle",{cx:702,cy:1068,r:26,fill:"#ffe680",opacity:.34});el("circle",{cx:720,cy:1235,r:26,fill:"#ffe680",opacity:.34});
+  for(let i=0;i<6;i++){const a=i/6*2*Math.PI;lamp(702+16*Math.cos(a),1068+16*Math.sin(a),true);lamp(720+15*Math.cos(a),1235+15*Math.sin(a),true)}
   cur=gDyn}
  if(!skip)renderPanel();renderCards();
 }
@@ -332,9 +333,9 @@ function pick(o){const I=$("info");let h="";
  else if(o.type==="admin")h=`<b>${o.ref.name}</b><br>行政區(主辦圖標示 ${o.ref.k==="med"?"醫護站":o.ref.k})`;
  else if(o.type==="spare")h="<b>取餐點(待確認)</b><br>主辦圖有 8 個取餐點,你提供的名單只有 7 個;這一個尚未命名";
  else if(o.type==="stage")h="<b>舞台</b><br>寬 9 × 深 5.4 × 高 0.6 m(行前會議簡報),200 吋 LED 電視牆;位於既有橢圓形廣場";
- else if(o.type==="exh")h=`<b>成果展示區 ${o.k}</b><br>${o.k==="A"?"W1.8×H1.8 m,帆布+木作,含設計輸出與施工":"直徑約 2.3 m × H2.5 m 圓形展區,TRUSS+彩輸"};需燈光`;
+ else if(o.type==="exh")h=`<b>成果展示區 ${o.k}</b><br>${o.k==="A"?"W1.8×H1.8 m,帆布+木作,含設計輸出與施工":"直徑約 2.0–2.3 m × H2.5 m 圓形展區(已製作 90×250 cm 帆布 ×7 條,周長約 6.3 m),TRUSS+彩輸"};需燈光`;
  else if(o.type==="cam")h="<b>打卡區</b><br>truss + 彩輸,W4×H2.5 m";
- else if(o.type==="wc")h="<b>廁所</b><br>主辦圖 3 處";
+ else if(o.type==="wc")h="<b>廁所</b><br>主辦圖 2 處";
  else if(o.type==="P")h="<b>貴賓停車場</b><br>園區西側既有小停車場";
  I.innerHTML=h}
 
@@ -409,10 +410,10 @@ function seatmapJSON(){const A=allTables();
   tables:A.map(t=>({id:t.id,number:CFG.tableNo[t.id]||"",kind:t.kind,unplaced:!!t.unplaced,area:t.area,group:t.group,seats:t.seats,x:t.x,y:t.y,rot:t.rot,w:+t.w.toFixed(1),h:+t.h.toFixed(1)})),
   tents:CFG.tents.map((t,i)=>({id:"T"+(i+1),name:t.name,type:t.type,x:t.x,y:t.y,rot:t.th,tables:Math.min(t.tables,tplOf(t).length),seatsPerTable:t.per})),
   beach:{rows:CFG.beach.rows,perRow:CFG.beach.perRow,seatsPerTable:CFG.beach.per},
-  stalls:CFG.market.names.map((nm,i)=>({no:String(i+1).padStart(2,"0"),name:nm,x:+(890+i*27.9+(i>=8?(CFG.market.gap|0)*27.9:0)+13.95).toFixed(1),y:1511})),
+  stalls:CFG.market.names.map((nm,i)=>({no:String(i+1).padStart(2,"0"),name:nm,x:+(890+i*23.5+(i>=8?(CFG.market.gap|0)*23.5:0)+11.75).toFixed(1),y:1511})),
   food:CFG.food.map(f=>({name:f.name,kind:f.kind,x:f.x,y:f.y})),
   admin:CFG.admin.map(a=>({name:a.name,key:a.k,x:a.x,y:a.y})),
-  landmarks:[{key:"stage",name:"舞台",x:945,y:878,w:67,h:40,rot:-4},{key:"exhA",name:"成果展示區 A",x:702,y:1068},{key:"exhB",name:"成果展示區 B",x:720,y:1235},{key:"cam",name:"打卡區",x:688,y:995},{key:"wc",name:"廁所",x:460,y:1010},{key:"wc",name:"廁所",x:385,y:1370},{key:"wc",name:"廁所",x:1568,y:1495},{key:"P",name:"貴賓停車場",x:125,y:1272},{key:"gate",name:"入口",x:745,y:1342}]}}
+  landmarks:[{key:"stage",name:"舞台",x:945,y:878,w:67,h:40,rot:-4},{key:"exhA",name:"成果展示區 A",x:702,y:1068},{key:"exhB",name:"成果展示區 B",x:720,y:1235},{key:"cam",name:"打卡區",x:688,y:995},{key:"wc",name:"廁所",x:385,y:1370},{key:"wc",name:"廁所",x:1568,y:1495},{key:"P",name:"貴賓停車場",x:125,y:1272},{key:"gate",name:"入口",x:745,y:1342}]}}
 window.seatmapJSON=seatmapJSON;
 
 // ═════════════ 配置確認面板 ═════════════
@@ -461,7 +462,7 @@ function renderPanel(){
   g.querySelector("input").onchange=e=>{CFG.market.gap=+e.target.value;save();renderMap()};d.appendChild(g);
   CFG.market.names.forEach((nm,i)=>{const r=document.createElement("div");r.className="row";const l=document.createElement("div");l.style.display="flex";l.style.gap="6px";l.style.alignItems="center";
    const s=document.createElement("span");s.className="id";s.textContent=String(i+1).padStart(2,"0");l.appendChild(s);const inp=document.createElement("input");inp.type="text";inp.value=nm;inp.oninput=()=>{CFG.market.names[i]=inp.value;save();clearTimeout(inp._t);inp._t=setTimeout(()=>renderMap(true),250)};l.appendChild(inp);
-   const x=890+i*27.9+(i>=8?CFG.market.gap*27.9:0);l.appendChild(goBtn(x+14,1511));r.appendChild(l);
+   const x=890+i*23.5+(i>=8?CFG.market.gap*23.5:0);l.appendChild(goBtn(x+11.75,1511));r.appendChild(l);
    const c=document.createElement("input");c.type="checkbox";c.className="okb";c.checked=!!CFG.market.oks[i];c.onchange=()=>{CFG.market.oks[i]=c.checked;save();renderPanel()};r.appendChild(c);d.appendChild(r)})
  },CFG.market.oks.filter(Boolean).length,20);
  $("okSum").textContent=`已確認 ${okn} / ${total} 組。逐項勾選右側方框確認;改名稱、數量會直接更新地圖。`;
@@ -483,7 +484,7 @@ function renderCards(){
  <tr><td><b>全區座位</b></td><td><b>${TOTAL}</b> 席(企劃書 ${PLAN} 席,${TOTAL>=PLAN?"多":"差"} ${Math.abs(PLAN-TOTAL)})</td></tr>
  <tr><td>取餐點</td><td>${C.food.length} 個(葷 ${C.food.filter(f=>f.kind==="葷").length}、素 ${C.food.filter(f=>f.kind==="素").length})+ 待確認 1</td></tr>
  <tr><td>市集攤位</td><td>${C.market.names.length} 攤(企劃書 27 攤)</td></tr>
- <tr><td>廁所</td><td>3 處(400 人以上建議 ≥ 8 間)</td></tr></table>`;
+ <tr><td>廁所</td><td>2 處(400 人以上建議 ≥ 8 間)</td></tr></table>`;
  $("capNote").innerHTML=`各頂星芒帳席位:`+C.tents.map(t=>`${t.name} ${t.tables*t.per}`).join("、")+`。<b>天幕廠商規格</b>寫可容納雙峰 30–40 人、單峰 12–20 人;你指定的席位明顯更高,請向廠商確認是否可行。沒有雨備:舞台前沙灘桌 ${beachSeats} 席露天,遇雨需另行安排。`;
  const INV=270,CEN=50,rows=[["無人攜伴",INV],["一半攜伴",Math.round(INV*1.5)],["全部攜伴",INV*2]];
  $("demTbl").innerHTML=`<tr><th>情境</th><th>邀請來賓</th><th>+中央長官</th><th>貴賓合計</th><th>剩給民眾(以 ${TOTAL} 席)</th></tr>`+rows.map(([n,v])=>{const t=v+CEN,l=TOTAL-t;return `<tr><td>${n}</td><td>${v}</td><td>${CEN}</td><td><b>${t}</b></td><td>${l>0?l+" 席":`<b style="color:var(--warn)">0(超出 ${-l})</b>`}</td></tr>`}).join("");
@@ -505,6 +506,8 @@ function renderCards(){
  <tr><td>天幕座位數</td><td>各頂星芒帳席位高於廠商規格(雙峰 30–40、單峰 12–20),請與廠商確認</td></tr>
  <tr><td>星芒帳桌數與桌號</td><td>星芒1 = B01–B08、星芒2 = B09–B16(8 桌)、星芒3 = B17–B24(8 桌)、星芒4 = B25–B30(6 桌);「以此類推」我假設星芒5–7 各 6 桌(B31–B48),請確認。</td></tr>
  <tr><td>其他-沙灘桌 C01–C20</td><td>已計入全區座位,位置之後再決定,所以暫時沒有畫在圖上;決定後再放進地圖</td></tr>
+ <tr><td>設施比例</td><td>全部設施以 1 公尺 = 7.4 像素繪製,尺寸依企劃書、行前會議簡報與<b>已發包製作的清單</b>:雙峰天幕 15×8.3 m、單峰 10×10 m、舞台 9×5.4 m(帆布 A 900×310、側板 100×500)、成果展示區 A 1.8×1.8 m(展版 180×180 帆布)、B 直徑約 2.0 m(圓形展區帆布 90×250 ×7 條,周長約 6.3 m;簡報寫約 2.3 m)、打卡區約 4 m 寬、入口意象帆布 495×295 cm ×2(企劃書寫 W8 m,以已製作的為準)、市集攤位 3×3 m、報到/宣導/音控等小帳 3×3 m(假設)、取餐點 6×2 m(假設,簡報沒寫)、步道約 3 m。底圖是主辦的示意圖,廣場與水池的寬度仍比實際大,桌椅、帳篷和廣場的相對位置以主辦圖為準。</tr>
+ <tr><td>展版 180×180 ×5</td><td>製作清單有 5 片 180×180 展版,但簡報寫成果展示區 A 只有 1.8×1.8 m(1 片);圖上先畫 1 片。若 A 區是 5 片並排或分散擺放,請告訴我擺法。</td></tr>
  <tr><td>沒有雨備</td><td>舞台前沙灘桌 ${beachSeats} 席露天;天候不佳需決定縮減、移入天幕或改期</td></tr>
  <tr><td>雲24 鄉道封閉</td><td>主辦圖把市集 20 攤與廁所畫在雲24 鄉道上,需確認封路及警政、公路單位核准</td></tr>
  <tr><td>成果展示區 A/B、打卡區</td><td>位置依主辦圖;A、B 需燈光</td></tr>`;

@@ -56,17 +56,17 @@
     el("polygon", { points: pts([[48, 722], [626, 722], [48, 858]]), fill: "url(#smRoad)" }, null, f);
     var PATH = "#f4f1e8", EDGE = "#d6d1c3";
     function road(P, w) { [[EDGE, w + 5], [PATH, w]].forEach(function (c) { el("polyline", { points: pts(P), fill: "none", stroke: c[0], "stroke-width": c[1], "stroke-linecap": "round", "stroke-linejoin": "round" }, null, f); }); }
-    road([[735, 1215], [722, 1150], [705, 1100], [690, 1062]], 50);
-    road([[690, 1062], [668, 1024], [664, 992], [684, 955], [722, 925], [775, 898], [838, 880]], 34);
+    road([[731, 1305], [735, 1215], [722, 1150], [705, 1100], [690, 1062]], 30);
+    road([[690, 1062], [668, 1024], [664, 992], [684, 955], [722, 925], [775, 898], [838, 880]], 24);
     el("ellipse", { cx: 988, cy: 874, rx: 132, ry: 46, fill: EDGE }, null, f); el("ellipse", { cx: 988, cy: 874, rx: 128, ry: 42, fill: PATH }, null, f);
-    road([[1100, 868], [1148, 858], [1268, 838], [1368, 818], [1488, 790], [1580, 758], [1640, 730]], 32);
-    road([[690, 1090], [600, 1100], [498, 1122], [398, 1148], [298, 1172], [190, 1196]], 26);
-    road([[430, 1158], [456, 1260], [482, 1368]], 30);
-    road([[852, 1372], [1640, 1372]], 34);
+    road([[1100, 868], [1148, 858], [1268, 838], [1368, 818], [1488, 790], [1580, 758], [1640, 730]], 24);
+    road([[690, 1090], [600, 1100], [498, 1122], [398, 1148], [298, 1172], [190, 1196]], 20);
+    road([[430, 1158], [456, 1260], [482, 1368]], 22);
+    road([[852, 1372], [1640, 1372]], 24);
     el("polygon", { points: pts([[198, 1212], [503, 1140], [538, 1297], [353, 1344], [76, 1407], [73, 1250], [198, 1239]]), fill: "#c3c7cd", stroke: "#aeb2b9", "stroke-width": 2, "stroke-linejoin": "round" }, null, f);
     [[[498, 984], [616, 957], [628, 1020], [458, 1057]], [[63, 1169], [193, 1155], [198, 1235], [70, 1245]]].forEach(function (P) { el("polygon", { points: pts(P), fill: "#e1d9c8", stroke: "#b6a98f", "stroke-width": 2, "stroke-linejoin": "round" }, null, f); });
-    el("path", { d: "M596 1430 V1318 C596 1238 660 1188 730 1188 C802 1188 864 1238 864 1318 V1430 Z", fill: EDGE }, null, f);
-    el("path", { d: "M601 1430 V1318 C601 1242 662 1193 730 1193 C800 1193 859 1242 859 1318 V1430 Z", fill: PATH }, null, f);
+    el("path", { d: "M643 1430 V1372 C643 1324 684 1295 730 1295 C776 1295 817 1324 817 1372 V1430 Z", fill: EDGE }, null, f);
+    el("path", { d: "M648 1430 V1372 C648 1327 687 1300 730 1300 C773 1300 812 1327 812 1372 V1430 Z", fill: PATH }, null, f);
     el("rect", { x: 48, y: 1424, width: 1578, height: 112, fill: "url(#smRoad)" }, null, f);
     var POND = [[1594, 926], [1640, 926], [1640, 1098], [1564, 1102], [1520, 1090], [1498, 1074], [1476, 1038], [1470, 1010], [1472, 968], [1488, 948], [1500, 942], [1550, 930]];
     [["#d6d1c3", 122], ["#e2dfd4", 112], ["#a9cf93", 52]].forEach(function (c) { el("polygon", { points: pts(POND), fill: "none", stroke: c[0], "stroke-width": c[1], "stroke-linejoin": "round" }, null, f); });
@@ -104,29 +104,30 @@
       var D = curData;
       // 市集
       (D.stalls || []).forEach(function (s) {
-        var x = s.x - 13.95;
-        el("rect", { x: x + 1, y: 1498, width: 25.9, height: 26, rx: 4, fill: "#2a8a4d", stroke: "#17582e", "stroke-width": 1.2 }, null, gItems);
+        var x = s.x - 11.75;
+        el("rect", { x: x + .6, y: 1500, width: 22.2, height: 22.2, rx: 3, fill: "#2a8a4d", stroke: "#17582e", "stroke-width": 1.2 }, null, gItems);
         text(gItems, s.x, 1511, s.no, 11, "sm-no");
         el("text", { x: s.x + 3.5, y: 1493, "font-size": 9, "class": "sm-halo sm-fine", transform: "rotate(-90 " + (s.x + 3.5) + " 1493)", "text-anchor": "start" }, s.name, gItems);
       });
       // 取餐、行政區
       (D.food || []).forEach(function (f) {
-        el("rect", { x: f.x - 38, y: f.y - 20, width: 76, height: 40, rx: 5, fill: f.kind === "素" ? "#1f6b3d" : "#bf6fb7", stroke: "rgba(0,0,0,.45)", "stroke-width": 1.2 }, null, gItems);
-        text(gItems, f.x, f.y, String(f.name).replace(/(取餐區|飲料區)\s?/, "$1\n"), 12, "sm-halo");
+        el("rect", { x: f.x - 22, y: f.y - 7.5, width: 44, height: 15, rx: 4, fill: f.kind === "素" ? "#1f6b3d" : "#bf6fb7", stroke: "rgba(0,0,0,.45)", "stroke-width": 1.2 }, null, gItems);
+        text(gItems, f.x, f.y - 16, f.name, 11, "sm-halo sm-fine");
       });
       (D.admin || []).forEach(function (a) {
-        el("rect", { x: a.x - 14, y: a.y - 12, width: 28, height: 24, rx: 5, fill: a.key === "D" || a.key === "E" ? "#8b3a5e" : "#33383e", stroke: "rgba(0,0,0,.45)", "stroke-width": 1.2 }, null, gItems);
+        el("rect", { x: a.x - 11, y: a.y - 11, width: 22, height: 22, rx: 4, fill: a.key === "D" || a.key === "E" ? "#8b3a5e" : "#33383e", stroke: "rgba(0,0,0,.45)", "stroke-width": 1.2 }, null, gItems);
         el("text", { x: a.x, y: a.y + 5, "text-anchor": "middle", "font-size": 13, fill: "#fff", "font-weight": 700, style: "pointer-events:none" }, a.key === "med" ? "+" : a.key, gItems);
         text(gItems, a.x + (a.x < 700 ? -20 : 20), a.y, a.name, 12, "sm-halo sm-fine", a.x < 700 ? "end" : "start");
       });
       // 地標
       (D.landmarks || []).forEach(function (m) {
         if (m.key === "stage") { var g2 = el("g", { transform: "rotate(" + (m.rot || 0) + " " + m.x + " " + m.y + ")" }, null, gItems); el("rect", { x: m.x - m.w / 2, y: m.y - m.h / 2, width: m.w, height: m.h, rx: 6, fill: "url(#smStage)", stroke: "#4a0b3b", "stroke-width": 1.6 }, null, g2); el("text", { x: m.x, y: m.y + 7, "text-anchor": "middle", "font-size": 20, fill: "#fff", "font-weight": 700 }, "舞台", g2); }
-        else if (m.key === "exhA" || m.key === "exhB") { el("circle", { cx: m.x, cy: m.y, r: 17, fill: "#6a2fa3", stroke: "#fff", "stroke-width": 2 }, null, gItems); el("text", { x: m.x, y: m.y + 6, "text-anchor": "middle", "font-size": 16, fill: "#fff", "font-weight": 700 }, m.key === "exhA" ? "A" : "B", gItems); }
-        else if (m.key === "gate") { el("path", { d: "M676 1342 A70 70 0 0 1 814 1342", fill: "none", stroke: "#e0731e", "stroke-width": 24 }, null, gItems); text(gItems, 745, 1334, "入口", 18, "sm-halo"); }
-        else if (m.key === "wc") { el("circle", { cx: m.x, cy: m.y, r: 15, fill: "#5c6168", stroke: "#fff", "stroke-width": 1.5 }, null, gItems); el("text", { x: m.x, y: m.y + 4, "text-anchor": "middle", "font-size": 11, fill: "#fff", "font-weight": 700 }, "WC", gItems); }
+        else if (m.key === "exhA") { el("rect", { x: m.x - 6.65, y: m.y - 6.65, width: 13.3, height: 13.3, rx: 1.5, fill: "#6a2fa3", stroke: "#fff", "stroke-width": 1.4 }, null, gItems); el("text", { x: m.x, y: m.y + 3.3, "text-anchor": "middle", "font-size": 9, fill: "#fff", "font-weight": 700 }, "A", gItems); }
+        else if (m.key === "exhB") { el("circle", { cx: m.x, cy: m.y, r: 7.4, fill: "#6a2fa3", stroke: "#fff", "stroke-width": 1.4 }, null, gItems); el("text", { x: m.x, y: m.y + 3.6, "text-anchor": "middle", "font-size": 10, fill: "#fff", "font-weight": 700 }, "B", gItems); }
+        else if (m.key === "gate") { el("path", { d: "M726.7 1342 A18.3 18.3 0 0 1 763.3 1342", fill: "none", stroke: "#e0731e", "stroke-width": 7 }, null, gItems); text(gItems, 745, 1334, "入口", 18, "sm-halo"); }
+        else if (m.key === "wc") { el("rect", { x: m.x - 11, y: m.y - 9, width: 22, height: 18, rx: 3, fill: "#5c6168", stroke: "#fff", "stroke-width": 1.2 }, null, gItems); el("text", { x: m.x, y: m.y + 3, "text-anchor": "middle", "font-size": 8.5, fill: "#fff", "font-weight": 700 }, "WC", gItems); }
         else if (m.key === "P") { el("rect", { x: m.x - 18, y: m.y - 18, width: 36, height: 36, rx: 6, fill: "#1f3b5c", stroke: "#fff", "stroke-width": 1.5 }, null, gItems); el("text", { x: m.x, y: m.y + 7, "text-anchor": "middle", "font-size": 18, fill: "#fff", "font-weight": 700 }, "P", gItems); }
-        else if (m.key === "cam") { el("circle", { cx: m.x, cy: m.y, r: 16, fill: "#1f7fd6", stroke: "#fff", "stroke-width": 1.5 }, null, gItems); }
+        else if (m.key === "cam") { el("rect", { x: m.x - 15, y: m.y - 4, width: 30, height: 8, rx: 1.5, fill: "#1f7fd6", stroke: "#fff", "stroke-width": 1.2 }, null, gItems); }
       });
       // 星芒帳
       (D.tents || []).forEach(function (t) { drawTent(gItems, t); });

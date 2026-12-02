@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>西螺森活武樹園區 場地配置圖</title>
 <style>
-:root{--bg:#f6f4ee;--fg:#222;--card:#fff;--line:#d8d3c4;--grass:#8db37a;--road:#9a9a9a;--out:#dcdcdc;--path:#eceae0;--pond:#8fc3da;--tbl:#fff;--tblst:#55663f;--tent:#f6efe0;--tentst:#b08a2e;--stage:#8a1f6a;--buf:#c27dc4;--mkt:#2f9a4a;--prep:#f2a97a;--chair:#7f9cc0;--warn:#b3541e}
+:root{--bg:#f6f4ee;--fg:#222;--card:#fff;--line:#d8d3c4;--grass:#8db37a;--road:#9a9a9a;--out:#dcdcdc;--path:#eceae0;--pond:#8fc3da;--tbl:#fff;--tblst:#55663f;--tent:#f6efe0;--tentst:#b08a2e;--stage:#8a1f6a;--meat:#c27dc4;--veg:#1f6b3d;--mkt:#2f9a4a;--prep:#f2a97a;--chair:#7f9cc0;--warn:#b3541e}
 @media (prefers-color-scheme:dark){:root{--bg:#1d201b;--fg:#ecebe4;--card:#2a2e27;--line:#454a40;--grass:#47633b;--road:#606060;--out:#33352f;--path:#8c8b80;--pond:#27506a;--tbl:#3a4034;--tblst:#b8c9a4;--tent:#6e6a58;--warn:#f0a070}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 -apple-system,"Noto Sans TC",sans-serif}
@@ -30,7 +30,7 @@ td,th{padding:4px 6px;border-bottom:1px solid var(--line);text-align:left;vertic
 .sw{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px;border:1px solid #0003}
 .btn{display:inline-block;padding:6px 14px;border-radius:6px;background:var(--warn);color:#fff;text-decoration:none;font-size:13px}.btn.off{background:#999;pointer-events:none}
 .pB{display:none}svg.rain .pA{display:none}svg.rain .pB{display:inline}
-svg.noflow .flow{display:none}svg.nolit .lit{display:none}
+svg.noflow .flow{display:none}svg.nolit .lit{display:none}svg.noimg #aerial{display:none}
 .tg{display:flex;gap:18px;flex-wrap:wrap;font-size:13px;margin:6px 2px}.tg label{cursor:pointer}
 .t{cursor:pointer}.t:hover .hl{stroke:var(--warn);stroke-width:3}
 text{font-family:inherit;fill:var(--fg);pointer-events:none}
@@ -41,11 +41,11 @@ p.m{font-size:13px;margin:8px 0 0}
 <main>
 <h1>西螺森活武樹園區 場地配置圖</h1>
 <p class="sub">風沙退場・雲林好食宴(115 年 YUN 晚餐券)・115/12/5(週六)16:00–21:00</p>
-<div class="note">⚠️ 依<b>主辦企劃書、場地配置簡報(方案 A 晴天、方案 B 雨備)與衛星圖</b>繪製;比例約 6.7 px = 1 m(已用空拍圖校正,整體誤差約 ±10%,見下方「尺寸校正」)。簡報為示意圖、非等比例,各設施位置、尺寸與桌數是依簡報與規格推算,<b>實際請以主辦單位與廠商現場放樣為準</b>。虛線外框表示位置待確認。</div>
+<div class="note">⚠️ 以<b>校正過的空拍圖為底圖</b>(比例約 9.3 px = 1 m,誤差約 ±5–8%,見「尺寸校正」),依<b>新版主辦場地圖、場地配置簡報與企劃書</b>把設施換算到空拍圖上。主辦圖是示意圖,設施位置是依相對關係推算,帳篷、舞台、桌椅則依規格以實際尺寸繪製。<b>實際請以主辦單位與廠商現場放樣為準</b>。虛線外框表示位置待確認。</div>
 <div class="bar" id="modes"></div>
 <div class="bar" id="views"></div>
-<div class="tg"><label><input type="checkbox" id="tgFlow" checked> 顯示報到分流動線</label><label><input type="checkbox" id="tgLit" checked> 顯示燈光</label></div>
-<div class="wrap"><svg id="map" viewBox="60 830 1790 940" role="img" aria-label="場地配置圖"></svg></div>
+<div class="tg"><label><input type="checkbox" id="tgImg" checked> 顯示空拍底圖</label><label><input type="checkbox" id="tgFlow" checked> 顯示報到分流動線</label><label><input type="checkbox" id="tgLit" checked> 顯示燈光</label></div>
+<div class="wrap"><svg id="map" viewBox="0 0 1920 1080" role="img" aria-label="場地配置圖"></svg></div>
 <div class="legend" id="legend"></div>
 <div class="grid">
   <div class="card"><h2>選取項目</h2><div id="info">點選地圖上的帳篷、海灘桌椅組或雨備圓桌,查看資訊。</div></div>
@@ -60,97 +60,76 @@ p.m{font-size:13px;margin:8px 0 0}
 <div class="card" style="margin-top:14px"><h2>活動議程(暫定)</h2><table id="agenda"></table><p class="m" id="agendaNote"></p></div>
 <div class="card" style="margin-top:14px"><h2>燈光規劃</h2><table id="lighting"></table><p class="m" id="lightNote"></p></div>
 <div class="card" style="margin-top:14px"><h2>尺寸校正(依空拍圖)</h2><table id="scaleTbl"></table><p class="m" id="scaleNote"></p></div>
-<div class="card" style="margin-top:14px"><h2>現場待確認(依空拍圖與企劃書)</h2><table id="fieldChk"></table></div>
-<div class="card" style="margin-top:14px"><h2>分區說明與動線</h2><table id="zones"></table></div>
+<div class="card" style="margin-top:14px"><h2>現場待確認</h2><table id="fieldChk"></table></div>
+<div class="card" style="margin-top:14px"><h2>分區說明</h2><table id="zones"></table></div>
 <div class="card" style="margin-top:14px"><h2>設施規格一覽(依企劃書)</h2><table id="specs"></table></div>
 </main>
 <script>
-const NS="http://www.w3.org/2000/svg",svg=document.getElementById("map"),SC=6.7,ANG=22.1;
+const NS="http://www.w3.org/2000/svg",svg=document.getElementById("map"),SC=9.3; // 空拍圖 9.3 px = 1 m
 const VIP_FORM_URL=""; // ← 貴賓回函 Google 表單網址,建立後貼在這裡
 const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 function el(tag,a={},txt,p=svg){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;p.appendChild(e);return e}
 const pts=a=>a.map(p=>p.join(",")).join(" ");
-function label(x,y,t,fs=22,a={},p=svg){t.split("\n").forEach((l,i,arr)=>el("text",{x,y:y+(i-(arr.length-1)/2)*fs*1.15+fs*.35,"text-anchor":"middle","font-size":fs,...a},l,p))}
-function box(x,y,w,h,fill,t,fs=14,a={},p=svg,rot=0){const g=el("g",rot?{transform:`rotate(${rot} ${x+w/2} ${y+h/2})`}:{},null,p);
-  el("rect",{x,y,width:w,height:h,rx:3,fill,stroke:"#0007","stroke-width":1.2,...a},null,g);if(t)label(x+w/2,y+h/2,t,fs,{style:"fill:"+(a.tc||"#222")},g);return g}
+function label(x,y,t,fs=16,a={},p=svg){t.split("\n").forEach((l,i,arr)=>el("text",{x,y:y+(i-(arr.length-1)/2)*fs*1.15+fs*.35,"text-anchor":"middle","font-size":fs,...a},l,p))}
+function box(x,y,w,h,fill,t,fs=12,a={},p=svg,rot=0){const g=el("g",rot?{transform:`rotate(${rot} ${x+w/2} ${y+h/2})`}:{},null,p);
+  el("rect",{x,y,width:w,height:h,rx:3,fill,stroke:"#000a","stroke-width":1.2,...a},null,g);if(t)label(x+w/2,y+h/2,t,fs,{style:"fill:"+(a.tc||"#222")},g);return g}
 const R=(x,y,u,v,th)=>{const r=th*Math.PI/180,c=Math.cos(r),s=Math.sin(r);return[x+u*c-v*s,y+u*s+v*c]};
+const halo=(x,y,r,cls="lit")=>el("circle",{cx:x,cy:y,r,fill:"#ffe680",opacity:.38,class:cls});
+const OUTL={style:"fill:#fff",stroke:"#000a","stroke-width":.5};
 
-// ══════════ 底圖 ══════════
-el("rect",{x:0,y:0,width:2000,height:2000,fill:css("--out")});
-el("polygon",{points:pts([[115,855],[1815,1545],[1815,1613],[115,923]]),fill:css("--road")});
-label(300,905,"雲24 鄉道",30,{transform:`rotate(${ANG} 300 905)`,style:"fill:#fff"});
-el("polygon",{points:pts([[175,935],[1255,1372],[1735,1560],[1740,1685],[540,1685],[300,1620],[230,1500],[195,1250]]),fill:css("--grass")});
-el("polyline",{points:pts([[1255,1410],[1180,1380],[900,1262],[640,1175],[500,1215],[380,1290],[300,1400],[290,1500],[340,1600],[520,1658],[900,1672],[1290,1676]]),fill:"none",stroke:css("--path"),"stroke-width":34,"stroke-linecap":"round","stroke-linejoin":"round"});
-el("path",{d:"M1285 1480 V1675",stroke:css("--path"),"stroke-width":22,fill:"none"});
-// 生態池(既有)
-el("path",{d:"M415 1395 Q520 1370 620 1395 Q720 1375 825 1385 Q850 1430 800 1475 Q700 1470 620 1465 Q520 1500 440 1475 Q405 1440 415 1395Z",fill:css("--pond"),stroke:"#4a8fb0","stroke-width":2});
-label(620,1428,"生態池(禁入)",22,{style:"fill:#245"});
-// 西側道路外:停車場、救護車停放(企劃書示意圖位置)
-box(92,985,30,30,"#2a6bb5","P",20,{tc:"#fff"});label(150,1000,"停車場",14,{});
-box(92,1030,30,30,"#e0572b","救",18,{tc:"#fff"});label(165,1045,"救護車停放",14,{});
+// ══════════ 底圖:空拍圖(缺檔時改用簡化向量底圖)══════════
+el("rect",{x:0,y:0,width:1920,height:1080,fill:css("--grass")});
+const fb=el("g",{id:"fallback",style:"display:none"});
+el("rect",{x:0,y:893,width:1920,height:92,fill:css("--road")},null,fb);
+el("rect",{x:40,y:690,width:305,height:195,fill:"#9aa0a6"},null,fb);
+el("path",{d:"M1175 540 Q1180 480 1260 470 Q1340 480 1380 510 Q1420 480 1480 450 Q1560 430 1640 400 Q1700 380 1740 395 Q1745 430 1700 450 Q1620 470 1560 480 Q1490 500 1440 540 Q1400 580 1330 600 Q1250 640 1200 620 Q1170 590 1175 540Z",fill:css("--pond")},null,fb);
+el("path",{d:"M465 900 A105 165 0 0 1 675 900Z",fill:"#b9b9b9"},null,fb);
+el("polyline",{points:pts([[535,735],[517,495],[630,450],[750,447],[1050,420],[1200,382],[1420,215],[1650,112],[1755,228],[1760,400],[1730,700],[1600,830],[1000,850],[690,850]]),fill:"none",stroke:css("--path"),"stroke-width":26,"stroke-linejoin":"round"},null,fb);
+label(960,1010,"(找不到 aerial.jpg,顯示簡化底圖)",16,{},fb);
+const img=el("image",{id:"aerial",href:"aerial.jpg",x:0,y:0,width:1920,height:1080,preserveAspectRatio:"none"});
+{const t=new Image();t.onerror=()=>{img.setAttribute("visibility","hidden");fb.style.display="inline"};t.src="aerial.jpg"}
 
-// ── 入口廣場與報到分流(企劃書 P5–P12;報到分流為依需求新增)──
-el("circle",{cx:1320,cy:1440,r:70,fill:css("--path")});
-el("path",{d:"M1272 1442 A48 48 0 0 1 1376 1430",fill:"none",stroke:"#e07a1f","stroke-width":14,"stroke-linecap":"round"});
-label(1322,1413,"入口",16,{style:"fill:#8a4a10;font-weight:700"});
-el("circle",{cx:1320,cy:1452,r:20,fill:"#6b2a9a"});label(1320,1452,"成果B",11,{style:"fill:#fff"});
-label(1312,1503,"成果展示區 B Ø6 m",11,{style:"fill:#222"});
-box(1255,1400,10,10,"#fff","",8,{});
-// 報到櫃台(3×3 m 帳篷 ≈ 20 px)
-const desk=(x,y,w,fill,t,up)=>{box(x,y,w,16,fill,"",10,{"stroke-width":1.5});label(x+w/2,up?y-14:y+31,t,12,{style:"fill:#222"})};
-desk(1230,1426,26,"#f2c14e","貴賓・長官\n專人接待",true);
-desk(1396,1428,26,"#c9a4e8","媒體\n報到");
-desk(1370,1476,24,"#fff","服務台\n客服・補件");
-// 民眾 ×2、家庭 ×1 櫃台與蛇行排隊欄(鐵圍欄)
-[["民眾 A","#7fb2e5"],["民眾 B","#7fb2e5"],["家庭","#8fd19a"]].forEach(([t,c],i)=>{const x=1304+26*i;
-  box(x,1572,22,14,c,"",10,{"stroke-width":1.5});label(x+11,1596,t,11,{style:"fill:#222"})});
-for(let i=0;i<4;i++)el("line",{x1:1302+26*i,y1:1536,x2:1302+26*i,y2:1570,stroke:"#555","stroke-width":1.6,"stroke-dasharray":"3 2"});
-label(1342,1526,"民眾・家庭報到(排隊區)",11,{style:"fill:#222"});
-// 媒體聯訪區(背板)、成果展示區 A、拍照打卡區
-box(1440,1462,44,8,"#b48ad6","",8,{},svg,22);label(1470,1486,"媒體聯訪區\n(背板)",11,{style:"fill:#222"});
-box(1410,1506,67,20,"#e9d8ff","",8,{"stroke-dasharray":"4 2"},svg,22);label(1448,1562,"成果展示區 A W10×H2.5 m\n(待定位)",11,{style:"fill:#222"});
-box(1500,1500,27,10,"#fff","",8,{"stroke-dasharray":"4 2"},svg,22);label(1600,1516,"拍照打卡區 W4 m(待定位)",11,{style:"fill:#222"});
-label(1533,1652,"工作人員・表演團體・攤商 專用通道",12,{style:"fill:#222"});
-// 市集區:27 頂 3×3 m 攤位(企劃書 P18)
-for(let i=0;i<27;i++){const x=1255+i*14.3,y=1328+i*5.8;el("rect",{x,y:y-11,width:14,height:22,fill:css("--mkt"),stroke:"#1d5a2c","stroke-width":1,transform:`rotate(${ANG} ${x} ${y})`})}
-label(1585,1385,"市集區 27 攤(3×3 m)",22,{transform:"rotate(22 1585 1385)",style:"fill:#2f9a4a"});
-// 備餐區(東南)
-el("path",{d:"M1455 1560 H1690 V1675 H1640 V1610 H1455Z",fill:css("--path")});
-box(1468,1572,130,60,css("--prep"),"備餐區",24,{});
-// 洗滌區、流動廁所(企劃書圖示位置:舞台東南側)
-box(1150,1636,50,26,"#bfe0f5","洗滌區",12,{});box(1206,1636,62,26,"#b9a5d6","流動廁所",12,{});
+// ══════════ 共用:入口廣場、報到處(新版主辦圖 D / E / F 與 A / B / C)══════════
+const GATE={x:570,y:812};
+label(770,925,"雲24 鄉道",22,{style:"fill:#fff",stroke:"#0008","stroke-width":.6});
+el("path",{d:`M${GATE.x-37} ${GATE.y+6} A37 37 0 0 1 ${GATE.x+37} ${GATE.y+6}`,fill:"none",stroke:"#e07a1f","stroke-width":11,"stroke-linecap":"round"});
+label(GATE.x,GATE.y+26,"入口",18,{style:"fill:#fff;font-weight:700",stroke:"#000a","stroke-width":.8});
+label(GATE.x+4,GATE.y-108,"既有入口牌樓(位置待確認)",11,OUTL);
+[[498,800],[498,822],[640,792]].forEach(([x,y])=>box(x-13,y-9,26,18,"#333","C",11,{tc:"#fff"}));
+const desk=(x,y,fill,t)=>box(x-14,y-9,28,18,fill,t,11,{tc:"#fff"});
+desk(640,816,"#8a3a5a","D");desk(664,852,"#8a3a5a","E");desk(716,862,"#333","F");
+desk(690,852,"#2e9a4a","家庭");desk(520,768,"#7b3fb0","媒體");
+label(640,834,"貴賓報到處",11,OUTL);label(664,871,"民眾",11,OUTL);label(716,881,"集點樂服務台",11,OUTL);
+box(455,868,22,22,"#fff","",10,{});el("path",{d:"M466 872v14M459 879h14",stroke:"#d22","stroke-width":4});label(466,902,"醫護站",11,OUTL);
+el("circle",{cx:568,cy:752,r:28,fill:"#6b2a9a",stroke:"#fff","stroke-width":2,opacity:.92});label(568,752,"B",20,{style:"fill:#fff;font-weight:700"});
+box(578,560,26,93,"#e9d8ff","A",14,{"stroke-dasharray":"5 3",opacity:.92});
+el("circle",{cx:548,cy:540,r:11,fill:"#1e88e5",stroke:"#fff","stroke-width":1.5});label(548,540,"打",10,{style:"fill:#fff;font-weight:700"});label(548,520,"打卡區",11,OUTL);
+box(612,545,36,9,"#b48ad6","",8,{});label(636,533,"媒體聯訪區(背板)",10,OUTL);
+box(92,742,30,30,"#222","P",20,{tc:"#fff"});label(150,757,"貴賓停車場",12,OUTL);
+[[372,556],[311,837],[1246,938]].forEach(([x,y])=>box(x-22,y-14,44,28,"#555","廁所",12,{tc:"#fff"}));
+for(let i=0;i<20;i++){const x=700+i*29.5;box(x,925,28,22,css("--mkt"),String(i+1),10,{tc:"#fff","stroke-width":.8})}
+label(1010,905,"市集區 20 攤(3×3 m)",18,{style:"fill:#fff;font-weight:700",stroke:"#0009","stroke-width":.7});
 
 // ══════════ 方案 A(晴天)══════════
 const nA0=svg.childNodes.length;
-// BUFFET:北側沿道路 5 組、南側 3 組(每組 2 張自助長桌)
-const buf=(x,y,rot=0)=>[-26,2].forEach(dx=>el("rect",{x:x+dx,y:y-14,width:24,height:28,fill:css("--buf"),stroke:"#8a4f8c","stroke-width":1.5,transform:`rotate(${rot} ${x} ${y})`}));
-[[665,1166],[785,1222],[918,1275],[1040,1330],[1162,1380]].forEach(([x,y])=>buf(x,y,ANG));
-[[660,1622],[770,1604],[862,1612]].forEach(([x,y])=>buf(x,y,0));
-[[735,1155,ANG],[935,1250,ANG],[1095,1315,ANG],[770,1650,0]].forEach(([x,y,r])=>label(x,y,"BUFFET",22,{transform:`rotate(${r} ${x} ${y})`,style:"fill:#fff"}));
-// 舞台 8.1×7.2 m 與後台
-{const g=el("g",{transform:"rotate(20 1000 1597)"});
- el("rect",{x:973,y:1573,width:54,height:48,fill:css("--stage"),rx:3,stroke:"#000","stroke-width":1.5},null,g);
- el("path",{d:"M1034 1597 h14 m-5 -5 l5 5 l-5 5",stroke:"#8a1f6a","stroke-width":2,fill:"none"},null,g)}
-label(998,1590,"舞台",22,{style:"fill:#fff"});label(998,1611,"8.1×7.2 m",13,{style:"fill:#fff"});
-for(let i=0;i<5;i++){const x=1050+i*20,y=1636+i*7;el("rect",{x:x-9,y:y-14,width:18,height:28,fill:"#fff",stroke:"#555","stroke-width":1.5,transform:`rotate(22 ${x} ${y})`})}
-label(1100,1700,"音控 ×2・醫護站・表演團體區 ×2",14,{});
+const FOOD=[[662,481,"葷"],[637,568,"素"],[917,445,"葷"],[1116,612,"葷"],[1229,702,"葷"],[860,805,"葷"],[1006,805,"葷"],[1129,805,"素"]];
+FOOD.forEach(([x,y,k])=>box(x-33,y-14,66,28,k==="葷"?css("--meat"):css("--veg"),k==="葷"?"葷食餐點":"素食餐點",11,{tc:"#fff"}));
+box(708,414,75,67,css("--stage"),"",12,{"stroke-width":1.5});label(745,440,"舞台",20,{style:"fill:#fff"});label(745,462,"8.1×7.2 m",12,{style:"fill:#fff"});
+box(790,438,22,22,"#333","G",13,{tc:"#fff"});box(814,438,22,22,"#333","H",13,{tc:"#fff"});
 
-// 戶外用餐區:海灘桌椅組 50 組 × 4 人(企劃書 P22)
 const tables=[];
 function inPoly(p,poly){let c=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=poly[i],b=poly[j];if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])c=!c}return c}
 function fillPts(poly,pitch,n){const xs=poly.map(q=>q[0]),ys=poly.map(q=>q[1]),out=[];
   for(let y=Math.min(...ys)+pitch/2;y<Math.max(...ys);y+=pitch)for(let x=Math.min(...xs)+pitch/2;x<Math.max(...xs);x+=pitch)if(inPoly([x,y],poly))out.push([x,y]);
   if(out.length<=n)return out;const st=out.length/n;return Array.from({length:n},(_,i)=>out[Math.floor(i*st)])}
-[["西北草地",[[230,1030],[430,1100],[520,1145],[480,1195],[385,1255],[320,1330],[285,1385],[240,1385],[225,1200]],16],
- ["池北",[[450,1292],[540,1250],[640,1236],[880,1318],[880,1362],[450,1362]],16],
- ["池南",[[380,1505],[860,1505],[860,1572],[400,1572]],18]].forEach(([g,poly,n])=>fillPts(poly,28,n).forEach(([x,y])=>tables.push({x,y,zone:"戶外用餐區",grp:g,seats:4,kind:"set"})));
+[["池南草地",[[1190,722],[1640,722],[1640,830],[1190,830]],28],
+ ["中央草地南側",[[610,746],[1100,746],[1100,788],[610,788]],14],
+ ["西側草地",[[395,606],[500,606],[500,690],[400,690]],8]].forEach(([g,poly,n])=>fillPts(poly,32,n).forEach(([x,y])=>tables.push({x,y,zone:"戶外用餐區",grp:g,seats:4,kind:"set"})));
 tables.forEach((t,i)=>{t.id="O"+(i+1)});
 tables.forEach(t=>{const g=el("g",{class:"t"});
-  for(let i=0;i<4;i++){const a=i*Math.PI/2+Math.PI/4;el("circle",{cx:t.x+7*Math.cos(a),cy:t.y+7*Math.sin(a),r:3,fill:"#e8e8e8",stroke:"#777","stroke-width":.8},null,g)}
-  el("circle",{class:"hl",cx:t.x,cy:t.y,r:4.6,fill:css("--tbl"),stroke:css("--tblst"),"stroke-width":1.3},null,g);g.addEventListener("click",()=>show(t))});
-label(470,1607,"戶外用餐區 200 人\n海灘桌椅 50 組",18,{style:"fill:#fff;font-weight:700"});
+  for(let i=0;i<4;i++){const a=i*Math.PI/2+Math.PI/4;el("circle",{cx:t.x+8*Math.cos(a),cy:t.y+8*Math.sin(a),r:3.4,fill:"#eee",stroke:"#666","stroke-width":.8},null,g)}
+  el("circle",{class:"hl",cx:t.x,cy:t.y,r:5.2,fill:css("--tbl"),stroke:css("--tblst"),"stroke-width":1.3},null,g);g.addEventListener("click",()=>show(t))});
 
-// 休閒用餐區:7 頂天幕帳(簡報 P3:每帳 48 席,長桌 180×60 cm)
 const DBL=[[-7.5,0],[-4.8,-4.15],[0,-4.15],[4.8,-4.15],[7.5,0],[4.8,4.15],[0,4.15],[-4.8,4.15]];
 const SGL=[0,1,2,3,4,5].map(k=>{const a=(-90+60*k)*Math.PI/180;return[5*Math.cos(a),5*Math.sin(a)]});
 function shape(tips,ctl){let d=`M${tips[0][0]} ${tips[0][1]}`,poly=[];
@@ -161,9 +140,9 @@ const SHAPE={D:shape(DBL,(p,q)=>[(p[0]+q[0])/2*.12,(p[1]+q[1])/2*.12]),
   S:shape(SGL,(p,q)=>{const m=[(p[0]+q[0])/2,(p[1]+q[1])/2],r=Math.hypot(m[0],m[1]);return[m[0]/r*1.27,m[1]/r*1.27]})};
 const TENT={D:{name:"雙峰天幕 15×8.3×4 m",vendor:[30,40],ridge:[[-7.5,0,7.5,0],[0,-4.15,0,4.15],[-4.8,-4.15,-2.3,0],[4.8,-4.15,2.3,0],[-4.8,4.15,-2.3,0],[4.8,4.15,2.3,0]],poles:[[-3,0],[3,0]]},
             S:{name:"單峰大號 10×10×4 m",vendor:[12,20],ridge:SGL.map(p=>[p[0],p[1],0,0]),poles:[[0,0]]}};
-const tents=[{x:950,y:1380,th:22,t:"D",vip:true},{x:1030,y:1435,th:0,t:"S"},{x:1100,y:1467,th:0,t:"S"},{x:1193,y:1487,th:22,t:"D",vip:true},
-             {x:917,y:1482,th:0,t:"S"},{x:1028,y:1537,th:22,t:"D",vip:true},{x:1140,y:1552,th:0,t:"S"}];
-function seatTent(g,T){ // 座位:長桌 1.8×0.6 m、椅 Ø0.44 m(單位:m)
+const tents=[{x:722,y:587,th:22,t:"D",vip:true},{x:880,y:591,th:0,t:"D",vip:true},{x:1005,y:512,th:70,t:"D",vip:true},
+             {x:1062,y:640,th:0,t:"S"},{x:727,y:690,th:0,t:"S"},{x:840,y:680,th:0,t:"S"},{x:955,y:684,th:0,t:"S"}];
+function seatTent(g,T){
   const tbl=(u,v,w,h)=>el("rect",{x:u-w/2,y:v-h/2,width:w,height:h,fill:"#fff",stroke:"#456","stroke-width":.06},null,g);
   const ch=(u,v)=>el("circle",{cx:u,cy:v,r:.22,fill:css("--chair"),stroke:"#345","stroke-width":.04},null,g);
   if(T.t==="D"){[[-2.65,-1.17],[-2.65,1.17],[2.65,-1.17],[2.65,1.17]].forEach(([cu,cv])=>{tbl(cu-.9,cv,1.8,.6);tbl(cu+.9,cv,1.8,.6);
@@ -173,64 +152,48 @@ function seatTent(g,T){ // 座位:長桌 1.8×0.6 m、椅 Ø0.44 m(單位:m)
     [[-2.4,-1.15],[-2.4,1.15],[2.4,-1.15],[2.4,1.15]].forEach(([cu,cv])=>{tbl(cu,cv,1.8,.6);for(let i=0;i<3;i++){ch(cu+(i-1)*.6,cv-.6);ch(cu+(i-1)*.6,cv+.6)}})}}
 tents.forEach((T,k)=>{T.n=k+1;const ent={x:T.x,y:T.y,zone:"休閒用餐區",grp:`帳篷 ${k+1}・${TENT[T.t].name}`,seats:48,tent:true,vip:!!T.vip,id:`帳篷 ${k+1}`,tt:T.t};tables.push(ent);
   const g=el("g",{class:"t",transform:`translate(${T.x} ${T.y}) rotate(${T.th}) scale(${SC})`});
-  el("path",{class:"hl",d:SHAPE[T.t].d,fill:css("--tent"),stroke:T.vip?"#d29a0a":css("--tentst"),"stroke-width":T.vip?4:2,"vector-effect":"non-scaling-stroke","stroke-linejoin":"round"},null,g);
+  el("path",{class:"hl",d:SHAPE[T.t].d,fill:css("--tent"),stroke:T.vip?"#d29a0a":css("--tentst"),"stroke-width":T.vip?4:2,"vector-effect":"non-scaling-stroke","stroke-linejoin":"round",opacity:.96},null,g);
   TENT[T.t].ridge.forEach(([a,b,c,d])=>el("line",{x1:a,y1:b,x2:c,y2:d,stroke:"#9a8a60","stroke-width":.05},null,g));
   seatTent(g,T);TENT[T.t].poles.forEach(([u,v])=>el("circle",{cx:u,cy:v,r:.3,fill:"#555"},null,g));
   g.addEventListener("click",()=>show(ent));
-  const [lx,ly]=R(T.x,T.y,0,T.t==="D"?-4.7*SC:-5.6*SC,T.th);label(lx,ly,String(k+1),16,{style:"fill:#7a5a10;font-weight:700"})});
-label(885,1318,"休閒用餐區\n7 頂天幕帳",22,{style:"fill:#fff;font-weight:700"});
+  const [lx,ly]=R(T.x,T.y,0,T.t==="D"?-4.7*SC:-5.6*SC,T.th);label(lx,ly,String(k+1),18,{style:"fill:#fff;font-weight:700",stroke:"#000b","stroke-width":1})});
 [...svg.childNodes].slice(nA0).forEach(e=>e.classList&&e.classList.add("pA"));
 
-// ══════════ 方案 B:雨天備案(接龍帳 30×30 m 涵蓋舞台,簡報 P4–P5)══════════
+// ══════════ 方案 B:雨天備案(接龍帳 30×30 m 涵蓋舞台頂棚,簡報 P4–P5)══════════
 const tablesB=[];
-{const C={x:1075,y:1500},TH=-68,tf=`translate(${C.x} ${C.y}) rotate(${TH}) scale(${SC})`,gB=el("g",{class:"pB"});
- const G=(u,v)=>R(C.x,C.y,u*SC,v*SC,TH),loc=el("g",{transform:tf},null,gB);
- el("rect",{x:-15,y:-15,width:30,height:30,fill:"#e6e6ee",stroke:"#6a6a8a","stroke-width":2.5,"vector-effect":"non-scaling-stroke","stroke-dasharray":"8 4"},null,loc);
- for(const s of[-1,1])for(const v of[-9.4,0,9.4])el("rect",{x:s<0?-14.6:12.6,y:v-3.6,width:2,height:7.2,fill:"#f2a971",stroke:"#a8602a","stroke-width":.1},null,loc);
- // 50 張五尺圓桌:頂排 2 張,其後 8 排 × 6 張(3 對)
+{const C={x:790,y:655},gB=el("g",{class:"pB"}),W=30*SC;
+ const G=(u,v)=>[C.x+u*SC,C.y+v*SC],loc=el("g",{transform:`translate(${C.x} ${C.y})`},null,gB);
+ el("rect",{x:-W/2,y:-W/2,width:W,height:W,fill:"#e6e6ee",stroke:"#6a6a8a","stroke-width":2.5,"stroke-dasharray":"8 4",opacity:.93},null,loc);
+ for(const s of[-1,1])for(const v of[-9.4,0,9.4])el("rect",{x:(s<0?-14.6:12.6)*SC,y:(v-3.6)*SC,width:2*SC,height:7.2*SC,fill:"#f2a971",stroke:"#a8602a","stroke-width":1.2},null,loc);
  let n=0;const cols=[-10.5,-6.6,-1.9,1.9,6.9,10.7];
  for(let r=0;r<9;r++){const v=-12.4+r*3.1;(r===0?[cols[1],cols[4]]:cols).forEach(u=>{n++;const [x,y]=G(u,v);tablesB.push({x,y,zone:"雨備(方案 B)接龍帳",grp:`第 ${r+1} 排`,id:`R${n}`,seats:10,kind:"round"})})}
- // 舞台區 8.1×7.2 m 位於帳外頂端
- el("rect",{x:-4.05,y:-15-7.2,width:8.1,height:7.2,fill:css("--stage"),rx:.4,stroke:"#000","stroke-width":.1},null,loc);
- const [sx,sy]=G(0,-15-3.6);label(sx-6,sy,"舞台區",18,{style:"fill:#fff",class:"pB"});
- [[7.2,"醫護站\n音控區"],[-7.2,"表演\n團體區"]].forEach(([u,t])=>{const [x,y]=G(u,-15-3.6);el("rect",{x:x-18,y:y-16,width:36,height:32,fill:"#fff",stroke:"#555","stroke-width":1.5,class:"pB"});label(x,y,t,11,{class:"pB"})});
- const [lx,ly]=G(0,15+3.6);label(lx+40,ly+8,"接龍帳 30×30 m・500 席・6 區自助",16,{style:"fill:#222;font-weight:700",class:"pB"});
+ el("rect",{x:-4.05*SC,y:-15*SC-7.2*SC,width:8.1*SC,height:7.2*SC,fill:css("--stage"),rx:3,stroke:"#000","stroke-width":1.2},null,loc);
+ label(C.x,C.y-15*SC-3.6*SC,"舞台區",18,{style:"fill:#fff",class:"pB"});
+ [[7.2,"醫護\n音控"],[-7.2,"表演\n團體"]].forEach(([u,t])=>{const [x,y]=G(u,-15-3.6);el("rect",{x:x-17,y:y-15,width:34,height:30,fill:"#fff",stroke:"#555","stroke-width":1.5,class:"pB"});label(x,y,t,11,{class:"pB"})});
+ label(C.x,C.y+15*SC+22,"接龍帳 30×30 m・500 席・6 區自助",16,{style:"fill:#fff;font-weight:700",stroke:"#000a","stroke-width":.7,class:"pB"});
  tablesB.forEach(t=>{const g=el("g",{class:"t"},null,gB);
-   for(let i=0;i<10;i++){const a=i/10*2*Math.PI;el("circle",{cx:t.x+7.6*Math.cos(a),cy:t.y+7.6*Math.sin(a),r:2.4,fill:css("--chair")},null,g)}
-   el("circle",{class:"hl",cx:t.x,cy:t.y,r:5,fill:css("--tbl"),stroke:css("--tblst"),"stroke-width":1.2},null,g);g.addEventListener("click",()=>show(t))})}
+   for(let i=0;i<10;i++){const a=i/10*2*Math.PI;el("circle",{cx:t.x+8*Math.cos(a),cy:t.y+8*Math.sin(a),r:2.6,fill:css("--chair")},null,g)}
+   el("circle",{class:"hl",cx:t.x,cy:t.y,r:5.4,fill:css("--tbl"),stroke:css("--tblst"),"stroke-width":1.2},null,g);g.addEventListener("click",()=>show(t))})}
 
 // ══════════ 報到分流動線 ══════════
-{const defs=el("defs"),COL={vip:"#d29a0a",pub:"#2a6bb5",fam:"#2e9a4a",med:"#7b3fb0",stf:"#666"};
- Object.entries(COL).forEach(([k,c])=>{const m=el("marker",{id:"m-"+k,viewBox:"0 0 10 10",refX:8,refY:5,markerWidth:7,markerHeight:7,orient:"auto"},null,defs);el("path",{d:"M0 0 L10 5 L0 10z",fill:c},null,m)});
- const flow=(k,a,cls="")=>el("polyline",{points:pts(a),fill:"none",stroke:COL[k],"stroke-width":3.2,"stroke-dasharray":"9 5","stroke-linecap":"round","stroke-linejoin":"round","marker-end":`url(#m-${k})`,class:("flow "+cls).trim()});
- // 入場 → 各報到櫃台(兩方案共用)
- flow("vip",[[1322,1394],[1290,1410],[1250,1428]]);flow("pub",[[1332,1396],[1335,1500],[1316,1566]]);flow("fam",[[1340,1396],[1362,1500],[1367,1566]]);
- flow("med",[[1340,1394],[1380,1410],[1402,1426]]);flow("med",[[1412,1446],[1448,1460]]);
- // 方案 A:報到後的去向
- flow("vip",[[1236,1448],[1205,1470]],"pA");flow("vip",[[1234,1450],[1100,1514],[1042,1528]],"pA");flow("vip",[[1228,1440],[1100,1405],[978,1386]],"pA");
- flow("pub",[[1316,1592],[1290,1630],[1200,1656],[900,1668],[640,1648],[560,1604]],"pA");flow("pub",[[1286,1624],[1190,1588],[1162,1572]],"pA");
- flow("fam",[[1367,1592],[1345,1642],[1220,1664],[900,1680],[560,1662],[430,1614]],"pA");
- flow("med",[[1440,1486],[1350,1545],[1262,1612],[1120,1640],[1052,1618]],"pA");flow("stf",[[1470,1612],[1330,1670],[1120,1674],[1072,1656]],"pA");
- // 方案 B(雨備):去向接龍帳
- flow("vip",[[1236,1448],[1198,1478],[1166,1490]],"pB");flow("pub",[[1316,1592],[1290,1622],[1200,1612],[1150,1590]],"pB");
- flow("fam",[[1367,1592],[1300,1640],[1200,1632],[1160,1606]],"pB");flow("med",[[1440,1486],[1350,1528],[1236,1616]],"pB");
- flow("stf",[[1470,1612],[1250,1672],[900,1672],[880,1590],[930,1500]],"pB");
- [["貴賓・長官","vip",1190,1410],["民眾","pub",1350,1540],["家庭","fam",1400,1590],["媒體","med",1470,1450],["工作人員","stf",1400,1650]].forEach(([t,k,x,y])=>{});
+{const defs=el("defs"),COL={vip:"#d29a0a",pub:"#2a6bb5",fam:"#2e9a4a",med:"#7b3fb0",stf:"#444"};
+ Object.entries(COL).forEach(([k,c])=>{const m=el("marker",{id:"m-"+k,viewBox:"0 0 10 10",refX:8,refY:5,markerWidth:6,markerHeight:6,orient:"auto"},null,defs);el("path",{d:"M0 0 L10 5 L0 10z",fill:c},null,m)});
+ const flow=(k,a,cls="")=>el("polyline",{points:pts(a),fill:"none",stroke:COL[k],"stroke-width":3.4,"stroke-dasharray":"9 5","stroke-linecap":"round","stroke-linejoin":"round","marker-end":`url(#m-${k})`,class:("flow "+cls).trim()});
+ flow("vip",[[570,885],[600,840],[630,820]]);flow("pub",[[560,885],[600,880],[650,858]]);flow("fam",[[550,886],[640,890],[684,860]]);flow("med",[[552,780],[534,770]]);
+ flow("vip",[[640,806],[690,640],[722,620]],"pA");flow("vip",[[640,806],[800,640],[870,615]],"pA");flow("vip",[[640,806],[900,600],[990,545]],"pA");
+ flow("pub",[[676,846],[720,742],[727,720]],"pA");flow("pub",[[676,846],[820,735],[840,712]],"pA");flow("pub",[[676,846],[940,740],[955,716]],"pA");flow("pub",[[676,846],[1040,745],[1062,672]],"pA");
+ flow("fam",[[700,846],[900,842],[1150,820],[1230,790]],"pA");
+ flow("med",[[534,760],[560,700],[600,600],[612,556]],"pA");flow("med",[[640,552],[700,500],[720,470]],"pA");
+ flow("stf",[[350,780],[430,760],[560,700],[580,520],[700,470]],"pA");
+ flow("vip",[[640,806],[672,760],[700,720]],"pB");flow("pub",[[676,846],[700,800],[720,780]],"pB");flow("fam",[[700,846],[780,830],[820,800]],"pB");flow("med",[[534,760],[580,640],[660,520]],"pB");flow("stf",[[350,780],[430,760],[560,700],[580,520],[640,470]],"pB");
 }
-// ══════════ 燈光 ══════════
-{const lamp=(x,y,strong,cls="lit")=>el("circle",{cx:x,cy:y,r:strong?4.4:3,fill:strong?"#ffe14d":"#fff6c4",stroke:"#d89a00","stroke-width":strong?1.6:1.1,"stroke-dasharray":strong?"none":"2 1.5",class:cls});
- el("circle",{cx:1320,cy:1452,r:44,fill:"#ffe680",opacity:.34,class:"lit"});
- for(let i=0;i<8;i++){const a=i/8*2*Math.PI;lamp(1320+31*Math.cos(a),1452+31*Math.sin(a),true)}
- el("rect",{x:1402,y:1496,width:92,height:44,fill:"#ffe680",opacity:.34,class:"lit",transform:"rotate(22 1448 1518)"});
- for(let i=0;i<6;i++){const [x,y]=R(1448,1516,(i-2.5)*12,-12,22);lamp(x,y,true)}
- 
- [[1448,1458],[1480,1470],[1272,1442],[1376,1430],[1243,1424],[1409,1426],[1316,1566],[1366,1566]].forEach(([x,y])=>lamp(x,y,false));
- [[665,1166],[785,1222],[918,1275],[1040,1330],[1162,1380],[660,1622],[770,1604],[862,1612]].forEach(([x,y])=>lamp(x,y-22,false,"lit pA"));
- [[1175,1650],[1236,1650]].forEach(([x,y])=>lamp(x,y,false))}
-
-// 比例尺
-el("rect",{x:120,y:1730,width:134,height:7,fill:"#222"});label(187,1716,"約 20 m",18);
-el("path",{d:"M1700 900 L1712 945 L1700 935 L1688 945Z",fill:"#222"});label(1700,965,"N(約略)",12);
+// ══════════ 燈光(成果展示區 A、B 必設;其餘為建議)══════════
+{const lamp=(x,y,strong,cls="lit")=>el("circle",{cx:x,cy:y,r:strong?5:3.5,fill:strong?"#ffe14d":"#fff6c4",stroke:"#d89a00","stroke-width":strong?1.6:1.1,"stroke-dasharray":strong?"none":"2 1.5",class:cls});
+ halo(568,752,52);for(let i=0;i<8;i++){const a=i/8*2*Math.PI;lamp(568+40*Math.cos(a),752+40*Math.sin(a),true)}
+ halo(591,606,70);for(let i=0;i<6;i++)lamp(570,562+i*17,true);
+ [[636,548],[548,540],[570,775],[640,816],[664,852],[520,768]].forEach(([x,y])=>lamp(x,y,false));
+ FOOD.forEach(([x,y])=>lamp(x,y-24,false,"lit pA"));lamp(745,404,false,"lit pA");[[372,530],[311,812],[1246,912]].forEach(([x,y])=>lamp(x,y,false))}
+el("rect",{x:60,y:1040,width:186,height:7,fill:"#fff",stroke:"#000","stroke-width":1});label(153,1026,"約 20 m",16,{style:"fill:#fff;font-weight:700",stroke:"#000","stroke-width":.8});
 
 // ══════════ 資訊、統計、卡片 ══════════
 const SEATS=a=>a.reduce((q,t)=>q+(t.seats||10),0);
@@ -245,20 +208,19 @@ document.getElementById("stats").innerHTML=`<table>
 <tr><td>休閒用餐區</td><td>7 頂天幕帳 = ${seatT} 席(每帳 48;主辦圖標示 300 人)</td></tr>
 <tr><td>方案 A 最大座位</td><td><b>${MAXA}</b> 席(主辦計畫 ${PLAN} 人)</td></tr>
 <tr><td>方案 B 雨備</td><td>接龍帳 30×30 m(900 m²)・${tablesB.length} 桌 = <b>${seatB}</b> 席・6 區自助區</td></tr>
-<tr><td>BUFFET</td><td>8 組(北側 5、南側 3)</td></tr>
-<tr><td>舞台</td><td>8.1×7.2 m(約 58 m²)</td></tr>
-<tr><td>市集區</td><td>沿雲24 鄉道,27 攤(3×3 m)</td></tr></table>`;
+<tr><td>餐點站</td><td>8 站:葷食 6、素食 2</td></tr>
+<tr><td>舞台</td><td>8.1×7.2 m(約 58 m²),位於既有葉形廣場</td></tr>
+<tr><td>市集區</td><td>沿雲24 鄉道 20 攤(3×3 m)</td></tr>
+<tr><td>廁所</td><td>3 處(主辦圖);400 人以上建議 ≥ 8 間</td></tr></table>`;
 
-// 容量
 {const nD=tents.filter(t=>t.t==="D").length,nS=tents.length-nD,aD=SHAPE.D.area,aS=SHAPE.S.area,aT=nD*aD+nS*aS;
  document.getElementById("capTbl").innerHTML=`<tr><th>項目</th><th>數量</th><th>天幕面積(約)</th><th>簡報排法</th><th>商家規格</th></tr>
  <tr><td>雙峰天幕 15×8.3×4 m</td><td>${nD} 頂</td><td>${aD.toFixed(0)} m²/頂</td><td>48 席/頂 = ${nD*48}</td><td>30–40 人 = ${nD*30}–${nD*40}</td></tr>
  <tr><td>單峰大號 10×10×4 m</td><td>${nS} 頂</td><td>${aS.toFixed(0)} m²/頂</td><td>48 席/頂 = ${nS*48}</td><td>12–20 人 = ${nS*12}–${nS*20}</td></tr>
  <tr><td><b>合計</b></td><td>${tents.length} 頂</td><td>${aT.toFixed(0)} m²</td><td><b>${seatT} 席</b></td><td><b>${nD*30+nS*12}–${nD*40+nS*20} 人</b></td></tr>
  <tr><td>每席面積</td><td></td><td></td><td>${(aT/seatT).toFixed(2)} m²</td><td>${(aT/(nD*40+nS*20)).toFixed(2)}–${(aT/(nD*30+nS*12)).toFixed(2)} m²</td></tr>`;
- document.getElementById("capNote").innerHTML=`<b>怎麼看:</b>簡報把每頂帳篷排成 48 席(雙峰:4 組 × 2 張長桌 × 每組 12 席;單峰:1 張 7.2 m 中央長桌 24 席 + 4 張側桌 24 席),7 頂共 <b>${seatT}</b> 席,足以支撐主辦圖標示的休閒用餐區 300 人。<br><b>但要小心:</b>商家規格寫的可容納人數只有 ${nD*30+nS*12}–${nD*40+nS*20} 人,約是簡報的一半;簡報排法每席只有約 ${(aT/seatT).toFixed(1)} m²,幾乎沒有走道。建議向天幕廠商確認「坐滿 48 席」是否可行,否則休閒用餐區可能只有 ${nD*30+nS*12}–${nD*40+nS*20} 人,不到 300。`}
+ document.getElementById("capNote").innerHTML=`<b>怎麼看:</b>簡報把每頂帳篷排成 48 席(雙峰:4 組 × 2 張長桌 × 每組 12 席;單峰:1 張 7.2 m 中央長桌 24 席 + 4 張側桌 24 席),7 頂共 <b>${seatT}</b> 席,足以支撐主辦圖標示的休閒用餐區 300 人。<br><b>但要小心:</b>商家規格寫的可容納人數只有 ${nD*30+nS*12}–${nD*40+nS*20} 人,約是簡報的一半;簡報排法每席只有約 ${(aT/seatT).toFixed(1)} m²,幾乎沒有走道。建議向天幕廠商確認「坐滿 48 席」是否可行,否則休閒用餐區可能只有 ${nD*30+nS*12}–${nD*40+nS*20} 人,不到 300。<br><small>帳篷位置依新版主辦圖的相對位置換算到空拍圖;依實際尺寸畫出後,帳篷間距很小,請現場放樣時留意張力繩與走道。</small>`}
 
-// 邀請人數 vs 容量
 const INVITES=270,CENTRAL=50;
 {const rows=[["無人攜伴",INVITES],["一半攜伴",Math.round(INVITES*1.5)],["全部攜伴",INVITES*2]];
  document.getElementById("demTbl").innerHTML=`<tr><th>情境</th><th>邀請來賓</th><th>+中央長官</th><th>貴賓合計</th><th>需桌數</th><th>剩給集點民眾(以 ${PLAN} 席計)</th></tr>`+rows.map(([n,v])=>{const t=v+CENTRAL,left=PLAN-t;
@@ -269,27 +231,69 @@ const LIST=[["中央部會",30,"高"],["區域立委",2,"高"],["不分區立委
  document.getElementById("listTbl").innerHTML=`<tr><th>類別</th><th>人數</th><th>含攜伴上限</th><th>需桌數(上限)</th></tr>`+LIST.map(([n,v])=>`<tr><td>${n}</td><td>${v}</td><td>${v*2}</td><td>${Math.ceil(v*2/10)}</td></tr>`).join("")
   +`<tr><td><b>名單合計</b></td><td><b>${tot}</b></td><td><b>${tot*2}</b></td><td><b>${Math.ceil(tot*2/10)}</b></td></tr>`
   +`<tr><td>邀請卡 ${INVITES} 張 − 名單 ${tot}</td><td colspan="3"><b>${INVITES-tot}</b> 張不在這份名單內(用途待確認)</td></tr>`;
- document.getElementById("listNote").innerHTML=`<b>貴賓區需求(待主辦確認):</b>高層級類別 ${hi} 人(含攜伴最多 ${hi*2})+ 中央長官 ${CENTRAL} 席 = <b>${hi+CENTRAL}–${hi*2+CENTRAL}</b> 人。建議把 3 頂雙峰天幕(圖中金框,共 ${vs} 席)留給高層級貴賓:不攜伴(${hi+CENTRAL})可以坐下,攜伴(最多 ${hi*2+CENTRAL})就不夠。地方類別 ${lo} 人(含攜伴最多 ${lo*2})安排在單峰天幕(${SEATS(tentE.filter(t=>t.tt==="S"))} 席)與戶外用餐區(${seatO} 席)。`}
+ document.getElementById("listNote").innerHTML=`<b>貴賓區需求(待主辦確認):</b>高層級類別 ${hi} 人(含攜伴最多 ${hi*2})+ 中央長官 ${CENTRAL} 席 = <b>${hi+CENTRAL}–${hi*2+CENTRAL}</b> 人。建議把最靠近入口與舞台的 3 頂雙峰天幕(圖中金框,共 ${vs} 席)留給高層級貴賓:不攜伴(${hi+CENTRAL})可以坐下,攜伴(最多 ${hi*2+CENTRAL})就不夠。地方類別 ${lo} 人(含攜伴最多 ${lo*2})安排在單峰天幕(${SEATS(tentE.filter(t=>t.tt==="S"))} 席)與戶外用餐區(${seatO} 席)。`}
 
-// 貴賓回函
-document.getElementById("vipText").innerHTML=(VIP_FORM_URL?"貴賓請先填寫回函,主辦單位依回函結果安排桌位。":"貴賓回函 Google 表單尚未建立;建立後把網址填入程式碼最上方的 VIP_FORM_URL,這裡就會出現連結。")+"<br>建議欄位:姓名/單位、是否出席、<b>攜伴人數(0 或 1)</b>、飲食禁忌、聯絡電話。下方是建議的貴賓帳篷(3 頂雙峰,各 48 席)。";
+document.getElementById("vipText").innerHTML=(VIP_FORM_URL?"貴賓請先填寫回函,主辦單位依回函結果安排桌位。":"貴賓回函 Google 表單尚未建立;建立後把網址填入程式碼最上方的 VIP_FORM_URL,這裡就會出現連結。")+"<br>建議欄位:姓名/單位、是否出席、<b>攜伴人數(0 或 1)</b>、飲食禁忌(葷/素,餐點站分葷素)、聯絡電話。下方是建議的貴賓帳篷(3 頂雙峰,各 48 席)。";
 const lk=document.getElementById("vipLink");if(VIP_FORM_URL){lk.href=VIP_FORM_URL;lk.textContent="填寫貴賓回函"}else{lk.className="btn off";lk.textContent="回函連結尚未設定"}
 document.getElementById("vipTbl").innerHTML="<tr><th>帳篷</th><th>貴賓 / 單位</th><th>人數</th><th>備註</th></tr>"+vipE.map(t=>`<tr><td>${t.id}(雙峰)</td><td>(回函後填入)</td><td>— / ${t.seats}</td><td></td></tr>`).join("");
 
+{const MAXP=500,GRP=4,SEC=30,groups=Math.ceil(MAXP/GRP),perDesk=Math.floor(90*60/SEC),peak=Math.round(groups*.7),peakRate=(peak/30).toFixed(1);
+ document.getElementById("checkin").innerHTML=`<tr><th>類別</th><th>對象</th><th>櫃台與位置</th><th>去向</th><th>備註</th></tr>
+ <tr><td><span class="sw" style="background:#8a3a5a"></span>D 貴賓報到處</td><td>邀請來賓、中央長官 50 席</td><td>入口廣場東側(主辦圖 D)</td><td>專人帶位 → 雙峰帳篷 1、2、3(金框)</td><td>依回函預先備好名牌、桌號;免排隊</td></tr>
+ <tr><td><span class="sw" style="background:#8a3a5a"></span>E 民眾報到處</td><td>集點錄取者,每組最多 4 人</td><td>入口廣場東南(主辦圖 E),蛇行排隊</td><td>→ 單峰帳篷、戶外用餐區</td><td>電子票券 + 身分證驗票(企劃書)</td></tr>
+ <tr><td><span class="sw" style="background:#2e9a4a"></span>家庭(建議新增)</td><td>親子、三代同堂</td><td>民眾報到處旁,通道加寬(嬰兒車)</td><td>→ 池南戶外海灘桌椅區</td><td>主辦圖沒有此櫃台,為依需求新增</td></tr>
+ <tr><td><span class="sw" style="background:#7b3fb0"></span>媒體(建議新增)</td><td>採訪媒體</td><td>入口廣場西北</td><td>→ 媒體聯訪區(成果展示區 A 旁)→ 舞台前拍攝位</td><td>主辦圖沒有此櫃台,為依需求新增</td></tr>
+ <tr><td><span class="sw" style="background:#444"></span>工作人員・表演團體・攤商</td><td>後台、廚務、攤商</td><td>由西側貴賓停車場一側進入</td><td>→ 舞台後台(G 音控、H 表演團體)/ 市集</td><td>與賓客動線分開</td></tr>
+ <tr><td><span class="sw" style="background:#333"></span>F 集點樂服務台</td><td>客服、補件、遺失物</td><td>入口廣場東南(主辦圖 F)</td><td>—</td><td>企劃書:服務台人員 5 人</td></tr>
+ <tr><td><span class="sw" style="background:#333"></span>C 宣導攤位</td><td>政策宣導</td><td>入口兩側 3 處(主辦圖 C)</td><td>—</td><td></td></tr>`;
+ document.getElementById("checkNote").innerHTML=`<b>流量估算(假設值):</b>民眾名額最多 ${MAXP} 人、每組最多 ${GRP} 人 ≈ ${groups} 組。假設每組驗票 ${SEC} 秒,1 個櫃台 90 分鐘(16:00–17:30)可處理約 ${perDesk} 組;若 70%(${peak} 組)集中在最後 30 分鐘到場,約每分鐘 ${peakRate} 組,2 個民眾櫃台 + 1 個家庭櫃台足夠。主辦圖只標一個民眾報到處(E),建議視尖峰人數增開。<br><b>人力:</b>企劃書的服務台人員 5 人 + 引導機動人員 5 人 = 10 人,建議配置(待確認):貴賓 2、民眾 3、家庭 1、媒體 1、服務台 1、動線引導 2。<br><b>要確認:</b>「貴賓、民眾、家庭、媒體」之外還有哪些對象(例如得獎者、表演團體、攤商)要獨立報到?`}
+
+document.getElementById("agenda").innerHTML=`<tr><th>時間</th><th>項目</th><th>地點</th><th>企劃書原定</th></tr>
+<tr><td>16:00–17:30</td><td>賓客報到、帶位入席(輕音樂)</td><td>D / E / F 報到處、各用餐區</td><td>同左</td></tr>
+<tr><td>17:30–17:35</td><td><b>主持人開場</b></td><td>舞台</td><td>17:30–17:40 主持人開場</td></tr>
+<tr><td>17:35–17:45</td><td><b>致詞</b>(長官)</td><td>舞台;貴賓區就座</td><td>(新增)</td></tr>
+<tr><td>17:45–17:55</td><td><b>頒獎</b></td><td>舞台</td><td>(新增)</td></tr>
+<tr><td>17:55–18:00</td><td>宣布開席,餐點站開放</td><td>8 個餐點站(葷 6、素 2)</td><td>17:55–18:00 開席</td></tr>
+<tr><td>18:00–18:15</td><td><b>媒體聯訪</b>(長官、得獎者)</td><td>媒體聯訪區(背板,需補光)</td><td>(新增)</td></tr>
+<tr><td>18:00–20:00</td><td>音樂饗宴;表演團體 1(舞台劇)改在此段開頭</td><td>舞台</td><td>表演團體 1 原在 17:40–17:55</td></tr>
+<tr><td>20:00–21:00</td><td>逛市集、看成果、玩體驗(輕音樂)</td><td>市集區、成果展示區 A / B(需燈光)</td><td>同左</td></tr>`;
+document.getElementById("agendaNote").innerHTML=`<b>為什麼要調整:</b>企劃書的「開幕活動」只有 17:40–17:55 共 15 分鐘,而且已排了表演團體 1(舞台劇,10–20 分鐘);再加上致詞與頒獎就塞不下。我的草案把表演團體 1 移到開席後,18:00–20:00 的音樂饗宴本來就只排了約 60 分鐘節目,有空檔。<br><b>待確認:</b>致詞人數與每人時間、得獎者人數、媒體聯訪要不要與開席同時進行(長官離席時間)。12/5 日落約在 17:00 前後(請以氣象署當日資料為準),開席時天色已暗,舞台與各區都需要照明。`;
+
+document.getElementById("lighting").innerHTML=`<tr><th>位置</th><th>規格</th><th>等級</th><th>建議做法(非企劃書原文)</th></tr>
+<tr><td>成果展示區 A</td><td>truss,W10×H2.5 m</td><td><b>必設</b></td><td>展區內側 LED 條燈 + 外側投射燈照亮看板與展品</td></tr>
+<tr><td>成果展示區 B</td><td>直徑約 6 m × H2.5 m(直立式或隧道)</td><td><b>必設</b></td><td>環形燈排、內部照明,避免眩光</td></tr>
+<tr><td>媒體聯訪區背板</td><td>約 3 m 寬</td><td>建議</td><td>兩側補光(面光),避免逆光</td></tr>
+<tr><td>入口意象、報到處</td><td>W8×H3.5 m</td><td>建議</td><td>企劃書:入口意象結合燈飾;櫃台需足夠照度看清證件</td></tr>
+<tr><td>餐點站、帳篷區、廁所</td><td>—</td><td>企劃書已含</td><td>企劃書:含各帳篷區照明;廁所含內部照明</td></tr>`;
+document.getElementById("lightNote").innerHTML=`<b>電力:</b>企劃書規劃發電機 2 台(60 kW),含燈光音響、各帳篷區照明,另預留 20% 以上備用電力。請確認<b>成果展示區 A / B 的燈光是否已含在內</b>,並預留專用迴路。地圖上黃色亮點為必設燈光、淡黃虛線為建議照明,可用上方開關隱藏。`;
+
+document.getElementById("scaleTbl").innerHTML=`<tr><th>參考物</th><th>假設的真實尺寸</th><th>空拍圖量到</th><th>推算比例</th></tr>
+<tr><td>停車格(相鄰兩格中心距)</td><td>標準車格寬 2.5 m</td><td>約 22.5 px</td><td>約 9.0 px/m</td></tr>
+<tr><td>汽車</td><td>小客車長約 4.5 m</td><td>約 44 px</td><td>約 9.8 px/m</td></tr>
+<tr><td>生態池長度</td><td>約 63 m(Google 地圖比例尺量得)</td><td>約 590 px</td><td>約 9.4 px/m</td></tr>
+<tr><td><b>結論</b></td><td></td><td></td><td><b>約 9.3 px/m(8.8–9.8)</b></td></tr>`;
+document.getElementById("scaleNote").innerHTML=`<b>怎麼來的:</b>這張校正過的空拍圖(道路在下、入口在左下、生態池在右)與新版主辦圖方位一致。比例用圖中已知大小的物體交叉驗證,三種方法落在 9.0–9.8 px/m 之間,取 9.3(誤差約 ±5–8%)。<br><b>主辦圖到空拍圖的換算:</b>主辦圖是示意圖,和空拍圖約差 0.8 倍並有些扭曲。我以入口牌樓、舞台所在的葉形廣場、生態池步道三處為對應點做線性換算,設施位置因此是「相對位置正確、絕對位置約 ±5 m」。帳篷、舞台、桌椅等尺寸則依規格以實際大小繪製,不隨主辦圖縮放。<br><b>可信度:</b>車格、汽車的標準尺寸是假設;空拍圖若非正射影像,邊緣會變形。現場只要量一個距離(例如生態池長度),就能把整張圖的比例釘死。`;
+document.getElementById("fieldChk").innerHTML=`<tr><th>項目</th><th>說明</th></tr>
+<tr><td>入口牌樓與廣場</td><td>空拍圖可見入口廣場(半圓形鋪面,寬約 23 m)中央有既有牌樓/涼亭結構;主辦圖的入口意象(寬 8 m)、成果展示區 B(Ø6 m)、C、D、E、F 都集中在這裡,需現場確認可否與既有結構共存或移位</td></tr>
+<tr><td>入口北側的既有小建物</td><td>廣場北側步道旁有一棟約 11–12 m 長的既有小建物,主辦圖在此畫了廁所圖示,可能是既有廁所</td></tr>
+<tr><td>成果展示區 A 位置</td><td>主辦圖 A 在入口往舞台的步道旁,企劃書規格為 W10 m truss;步道寬約 3 m,建議放在步道東側草地,並避開動線</td></tr>
+<tr><td>帳篷間距</td><td>7 頂天幕依實際尺寸繪製後彼此很近(天幕尖角、拉繩要預留空間),請廠商現場放樣</td></tr>
+<tr><td>草地上的樹</td><td>草地散植整齊的小樹,海灘桌椅與天幕位置要避開;主辦圖未標樹位</td></tr>
+<tr><td>雲24 鄉道封閉</td><td>主辦圖把市集 20 攤與廁所畫在雲24 鄉道上,需確認是否封路及警政、公路單位核准</td></tr>
+<tr><td>貴賓停車場</td><td>主辦圖的 P 在園區西側既有小停車場(約 11 個車格);500 人以上活動的民眾停車需另覓場地與接駁</td></tr>
+<tr><td>雨備位置</td><td>接龍帳 30×30 m 畫在中央草地,舞台改到帳外頂端並接在既有葉形廣場上;實際是否放得下需現場確認</td></tr>`;
 document.getElementById("zones").innerHTML=`<tr><th>區域</th><th>說明</th></tr>
-<tr><td><span class="sw" style="background:#fff"></span>戶外用餐區</td><td>200 人。海灘桌椅 50 組(每組 4 人),分在池北、池南與西北草地,環繞生態池</td></tr>
-<tr><td><span class="sw" style="background:var(--tent)"></span>休閒用餐區</td><td>主辦圖 300 人。7 頂天幕帳(雙峰 × 3、單峰 × 4),簡報排法 336 席,靠近入口與舞台</td></tr>
-<tr><td><span class="sw" style="background:var(--buf)"></span>BUFFET</td><td>8 組自助長桌,分在步道北側(沿道路)與南側,縮短排隊距離</td></tr>
-<tr><td><span class="sw" style="background:var(--stage)"></span>舞台與後台</td><td>舞台 8.1×7.2 m 在南側步道旁;音控 ×2、醫護站、表演團體區 ×2 緊鄰東側</td></tr>
-<tr><td><span class="sw" style="background:#e07a1f"></span>入口</td><td>東側圓形廣場(入口意象 W8 m);貴賓報到區、服務台、成果展示區、場地圖、拍照打卡區在周邊</td></tr>
-<tr><td><span class="sw" style="background:var(--mkt)"></span>市集區</td><td>沿雲24 鄉道東北側,27 攤,與用餐區分開</td></tr>
-<tr><td><span class="sw" style="background:var(--prep)"></span>備餐區</td><td>東南角;餐點經南側步道送往各 BUFFET</td></tr>
-<tr><td><span class="sw" style="background:#e6e6ee"></span>雨備(方案 B)</td><td>拱型接龍帳 30×30 m 涵蓋舞台頂棚;圓桌方案 50 張 × 10 人 = 500 席,左右各 3 區自助區。簡報另有長桌方案:會議桌 168 張 × 3 人 = 504 席(未繪)</td></tr>
-<tr><td><span class="sw" style="background:var(--pond)"></span>生態池</td><td>既有,禁入;建議設護欄</td></tr>
-<tr><td>其他</td><td>停車場與救護車停放位置在西側道路外(企劃書示意);洗滌區、流動廁所在舞台東南側</td></tr>`;
+<tr><td><span class="sw" style="background:#fff"></span>戶外用餐區</td><td>200 人。海灘桌椅 50 組(每組 4 人);主辦圖只示意 5 組,其餘依池南與中央草地的空地排列</td></tr>
+<tr><td><span class="sw" style="background:var(--tent)"></span>休閒用餐區</td><td>主辦圖 300 人。7 頂天幕帳(雙峰 × 3、單峰 × 4)位於中央草地,簡報排法 336 席</td></tr>
+<tr><td><span class="sw" style="background:var(--meat)"></span>餐點站</td><td>8 站:葷食 6(紫)、素食 2(綠),分散在草地外圍步道旁</td></tr>
+<tr><td><span class="sw" style="background:var(--stage)"></span>舞台與後台</td><td>舞台 8.1×7.2 m 位於既有葉形廣場;G 音控、H 表演團體在舞台東側</td></tr>
+<tr><td><span class="sw" style="background:#e07a1f"></span>入口與報到</td><td>入口廣場:入口意象、C 宣導攤位、D 貴賓報到處、E 民眾報到處、F 集點樂服務台、醫護站;往舞台的步道旁為成果展示區 A、打卡區</td></tr>
+<tr><td><span class="sw" style="background:var(--mkt)"></span>市集區</td><td>沿雲24 鄉道 20 攤(新版主辦圖;企劃書為 27 攤)</td></tr>
+<tr><td><span class="sw" style="background:#e6e6ee"></span>雨備(方案 B)</td><td>拱型接龍帳 30×30 m 涵蓋舞台頂棚;圓桌 50 張 × 10 人 = 500 席,左右各 3 區自助區。簡報另有長桌方案:168 張 × 3 人 = 504 席(未繪)</td></tr>
+<tr><td><span class="sw" style="background:var(--pond)"></span>生態池</td><td>既有,禁入;建議設護欄</td></tr>`;
 document.getElementById("specs").innerHTML=`<tr><th>項目</th><th>規格(企劃書)</th></tr>
 <tr><td>入口意象</td><td>1 式,珍珠板或帆布,W8×H3.5×D1 m</td></tr>
-<tr><td>拍照打卡區</td><td>1 式,truss + 彩輸,W4×H2.5 m</td></tr>
+<tr><td>打卡區</td><td>1 式,truss + 彩輸,W4×H2.5 m</td></tr>
 <tr><td>成果展示區 A / B</td><td>A:truss,W10×H2.5 m;B:直徑約 6 m × H2.5 m</td></tr>
 <tr><td>場地圖看板</td><td>寬 150 × 高 150 cm</td></tr>
 <tr><td>指示說明牌</td><td>16 個(戶外告示牌、直立牌、說明牌、地貼紙引)</td></tr>
@@ -297,68 +301,17 @@ document.getElementById("specs").innerHTML=`<tr><th>項目</th><th>規格(企劃
 <tr><td>天幕</td><td>雙峰 15×8.3×4 m × 3、單峰大號 10×10×4 m × 4(900D 牛津布)</td></tr>
 <tr><td>桌椅</td><td>簡報:長桌 180×60 cm;企劃書:五尺圓桌 Ø150 cm、海灘桌椅組 50 組</td></tr>
 <tr><td>雨備接龍帳</td><td>30×30 m,6 區自助區,涵蓋舞台頂棚</td></tr>
-<tr><td>攤位</td><td>3×3 m 帳篷 27 頂(服務台、會議桌 2 張、塑膠椅 4 張)</td></tr>`;
+<tr><td>市集攤位</td><td>3×3 m 帳篷:企劃書 27 頂、新版主辦圖 20 攤(服務台、會議桌 2 張、塑膠椅 4 張)</td></tr>`;
+document.getElementById("legend").innerHTML=[["#fff","海灘桌椅組(4 人)"],["var(--tent)","天幕帳(48 席)"],["#d29a0a","建議貴賓帳篷"],["var(--meat)","葷食餐點站"],["var(--veg)","素食餐點站"],["var(--stage)","舞台"],["var(--mkt)","市集攤位"],["#555","廁所"],["#e07a1f","入口意象"],["#6b2a9a","成果展示區 B"],["#e9d8ff","成果展示區 A"],["#e6e6ee","雨備接龍帳"],["#ffe14d","燈光(A/B 必設)"],["#d29a0a","貴賓動線"],["#2a6bb5","民眾動線"],["#2e9a4a","家庭動線"],["#7b3fb0","媒體動線"],["#444","工作人員動線"]].map(([c,n])=>`<span><i class="sw" style="background:${c}"></i>${n}</span>`).join("");
 
-// 報到分流
-{const MAXP=500,GRP=4,SEC=30,groups=Math.ceil(MAXP/GRP),perDesk=Math.floor(90*60/SEC),peak=Math.round(groups*.7),peakRate=(peak/30).toFixed(1);
- document.getElementById("checkin").innerHTML=`<tr><th>類別</th><th>對象</th><th>櫃台與位置</th><th>去向</th><th>備註</th></tr>
- <tr><td><span class="sw" style="background:#d29a0a"></span>貴賓・中央長官</td><td>邀請來賓、中央長官 50 席</td><td>入口廣場西側專用櫃台</td><td>專人帶位 → 帳篷 1、4、6(金框)</td><td>依回函預先備好名牌、桌號;免排隊</td></tr>
- <tr><td><span class="sw" style="background:#2a6bb5"></span>民眾(集點報名)</td><td>集點錄取者,每組最多 4 人</td><td>東南草地 2 個櫃台,蛇行排隊</td><td>→ 單峰天幕、戶外用餐區</td><td>電子票券 + 身分證驗票(企劃書)</td></tr>
- <tr><td><span class="sw" style="background:#2e9a4a"></span>家庭</td><td>親子、三代同堂(每組最多 4 人)</td><td>東南草地 1 個專用櫃台,通道加寬(嬰兒車)</td><td>→ 戶外海灘桌椅區</td><td>桌位優先靠近廁所</td></tr>
- <tr><td><span class="sw" style="background:#7b3fb0"></span>媒體</td><td>採訪媒體</td><td>入口廣場東側專用櫃台</td><td>→ 媒體聯訪區(成果展示區 A 旁)→ 舞台前拍攝位</td><td>發採訪證;聯訪前由專人引導</td></tr>
- <tr><td><span class="sw" style="background:#666"></span>工作人員・表演團體・攤商</td><td>後台、廚務、攤商</td><td>備餐區側專用通道</td><td>→ 舞台後台 / 市集</td><td>與賓客動線完全分開</td></tr>
- <tr><td>服務台</td><td>客服、補件、遺失物</td><td>入口廣場東側</td><td>—</td><td>企劃書:服務台人員 5 人</td></tr>`;
- document.getElementById("checkNote").innerHTML=`<b>流量估算(假設值):</b>民眾名額最多 ${MAXP} 人、每組最多 ${GRP} 人 ≈ ${groups} 組。假設每組驗票 ${SEC} 秒,1 個櫃台 90 分鐘(16:00–17:30)可處理約 ${perDesk} 組;若 70%(${peak} 組)集中在最後 30 分鐘到場,約每分鐘 ${peakRate} 組,2 個民眾櫃台 + 1 個家庭櫃台足夠。<br><b>人力:</b>企劃書的服務台人員 5 人 + 引導機動人員 5 人 = 10 人,建議配置(待確認):貴賓 2、民眾 3、家庭 1、媒體 1、服務台 1、動線引導 2。<br><b>要確認:</b>「貴賓、民眾、家庭、媒體」之外還有哪些對象(例如得獎者、表演團體、攤商)要獨立報到?`}
-
-// 議程
-document.getElementById("agenda").innerHTML=`<tr><th>時間</th><th>項目</th><th>地點</th><th>企劃書原定</th></tr>
-<tr><td>16:00–17:30</td><td>賓客報到、帶位入席(輕音樂)</td><td>報到區分流、各用餐區</td><td>同左</td></tr>
-<tr><td>17:30–17:35</td><td><b>主持人開場</b></td><td>舞台</td><td>17:30–17:40 主持人開場</td></tr>
-<tr><td>17:35–17:45</td><td><b>致詞</b>(長官)</td><td>舞台;貴賓區就座</td><td>(新增)</td></tr>
-<tr><td>17:45–17:55</td><td><b>頒獎</b></td><td>舞台</td><td>(新增)</td></tr>
-<tr><td>17:55–18:00</td><td>宣布開席,BUFFET 開放</td><td>各自助區</td><td>17:55–18:00 開席</td></tr>
-<tr><td>18:00–18:15</td><td><b>媒體聯訪</b>(長官、得獎者)</td><td>媒體聯訪區(背板,需補光)</td><td>(新增)</td></tr>
-<tr><td>18:00–20:00</td><td>音樂饗宴;表演團體 1(舞台劇)改在此段開頭</td><td>舞台</td><td>表演團體 1 原在 17:40–17:55</td></tr>
-<tr><td>20:00–21:00</td><td>逛市集、看成果、玩體驗(輕音樂)</td><td>市集區、成果展示區 A / B(需燈光)</td><td>同左</td></tr>`;
-document.getElementById("agendaNote").innerHTML=`<b>為什麼要調整:</b>企劃書的「開幕活動」只有 17:40–17:55 共 15 分鐘,而且已排了表演團體 1(舞台劇,10–20 分鐘);再加上致詞與頒獎就塞不下。我的草案把表演團體 1 移到開席後,18:00–20:00 的音樂饗宴本來就只排了約 60 分鐘節目,有空檔。<br><b>待確認:</b>致詞人數與每人時間、得獎者人數、媒體聯訪要不要與開席同時進行(長官離席時間)。12/5 日落約在 17:00 前後(請以氣象署當日資料為準),開席時天色已暗,舞台與各區都需要照明。`
-
-// 燈光
-document.getElementById("lighting").innerHTML=`<tr><th>位置</th><th>規格</th><th>等級</th><th>建議做法(非企劃書原文)</th></tr>
-<tr><td>成果展示區 A</td><td>truss,W10×H2.5 m</td><td><b>必設</b></td><td>展區內側 LED 條燈 + 外側投射燈照亮看板與展品</td></tr>
-<tr><td>成果展示區 B</td><td>直徑約 6 m × H2.5 m(直立式或隧道)</td><td><b>必設</b></td><td>環形燈排、內部照明,避免眩光</td></tr>
-<tr><td>媒體聯訪區背板</td><td>約 3 m 寬</td><td>建議</td><td>兩側補光(面光),避免逆光</td></tr>
-<tr><td>入口意象、報到櫃台</td><td>W8×H3.5 m</td><td>建議</td><td>企劃書:入口意象結合燈飾;櫃台需足夠照度看清證件</td></tr>
-<tr><td>BUFFET、帳篷區、廁所</td><td>—</td><td>企劃書已含</td><td>企劃書:含各帳篷區照明;廁所含內部照明</td></tr>`;
-document.getElementById("lightNote").innerHTML=`<b>電力:</b>企劃書規劃發電機 2 台(60 kW),含燈光音響、各帳篷區照明,另預留 20% 以上備用電力。請確認<b>成果展示區 A / B 的燈光是否已含在內</b>,並預留專用迴路;兩區位置(A 待定位)確定後再放樣。地圖上黃色亮點為必設燈光、淡黃虛線為建議照明,可用上方開關隱藏。`;
-
-// 現場待確認
-document.getElementById("scaleTbl").innerHTML=`<tr><th>參考物</th><th>假設的真實尺寸</th><th>空拍圖量到</th><th>推算比例</th></tr>
-<tr><td>生態池長度</td><td>約 63 m(Google 地圖比例尺量得)</td><td>約 250 px</td><td>約 4.0 px/m</td></tr>
-<tr><td>停車格</td><td>標準車格寬 2.5 m</td><td>約 10 px/格</td><td>約 4.0 px/m</td></tr>
-<tr><td>汽車</td><td>小客車長約 4.5 m</td><td>約 16–17 px</td><td>約 3.7 px/m</td></tr>
-<tr><td>斑馬線寬度</td><td>約 3 m</td><td>約 11 px</td><td>約 3.8 px/m</td></tr>
-<tr><td><b>結論</b></td><td></td><td></td><td><b>約 3.9 px/m(3.6–4.2)</b></td></tr>`;
-document.getElementById("scaleNote").innerHTML=`<b>與本圖比對:</b>生態池長度本圖 63 m、空拍圖 64 m,吻合。步道環圈(沿道路 × 垂直)本圖約 152 × 78 m,空拍圖依 3.9 px/m 約 136 × 75 m(3.6 px/m 時 148 × 81 m),本圖在長邊方向偏大約 0–12%,這是因為主辦圖是示意圖、各處比例不一致。<br><b>以空拍圖量到的實體:</b>入口廣場圓形鋪面直徑約 21 m;廣場上的既有涼亭約 14 × 10 m,佔掉廣場大半;小停車場寬約 29 m(約 11 個車格);停車場北側另有兩棟約 11–12 m 長的既有小建物(用途待確認,可能是廁所或管理室)。<br><b>可信度:</b>參考物的標準尺寸(車格 2.5 m、汽車 4.5 m、斑馬線寬)是我的假設,且空拍圖若不是正射影像,邊緣會變形。要進一步確定,只需現場量一個距離(例如生態池長度或停車格寬),我就能把整張圖的比例釘死。`;
-document.getElementById("fieldChk").innerHTML=`<tr><th>項目</th><th>說明</th></tr>
-<tr><td>廣場中央的既有涼亭</td><td>空拍圖量得涼亭約 14 × 10 m、廣場直徑約 21 m;成果展示區 B(Ø6 m)與入口意象(寬 8 m)很可能與涼亭衝突,需現場確認可否移位</td></tr>
-<tr><td>停車場北側的既有小建物</td><td>兩棟約 11–12 m 長,用途不明(可能是廁所或管理室),若是廁所可減少流動廁所數量</td></tr>
-<tr><td>草地上的成排小樹</td><td>空拍圖顯示草地散植整齊的小樹;戶外海灘桌椅與天幕的位置要避開</td></tr>
-<tr><td>停車場容量</td><td>園區既有小停車場看起來只能停十餘輛(空拍圖估計);500 人以上需另覓停車場與接駁</td></tr>
-<tr><td>方位</td><td>空拍圖的方位與主辦圖相反(約旋轉 180 度),但涼亭、小停車場、入口在公園同一端,與本圖一致;本圖以主辦圖方位為準</td></tr>
-<tr><td>周邊</td><td>公園被樹林帶、堤防道路與農地環繞;車輛進出只有雲24 鄉道一側</td></tr>`;
-
+document.getElementById("tgImg").onchange=e=>svg.classList.toggle("noimg",!e.target.checked);
 document.getElementById("tgFlow").onchange=e=>svg.classList.toggle("noflow",!e.target.checked);
 document.getElementById("tgLit").onchange=e=>svg.classList.toggle("nolit",!e.target.checked);
-
-// 圖例
-document.getElementById("legend").innerHTML=[["#fff","海灘桌椅組(4 人)"],["var(--tent)","天幕帳(48 席)"],["#d29a0a","建議貴賓帳篷"],["var(--buf)","BUFFET"],["var(--stage)","舞台"],["var(--mkt)","市集攤位"],["var(--prep)","備餐區"],["#b9a5d6","廁所"],["#bfe0f5","洗滌區"],["var(--pond)","生態池(禁入)"],["#e6e6ee","雨備接龍帳"],["#ffe14d","燈光(A/B 必設)"],["#fff6c4","建議照明"],["#d29a0a","貴賓動線"],["#2a6bb5","民眾動線"],["#2e9a4a","家庭動線"],["#7b3fb0","媒體動線"],["#666","工作人員動線"]].map(([c,n])=>`<span><i class="sw" style="background:${c}"></i>${n}</span>`).join("");
-
-// 方案 / 視角切換
-const views={"全區":"60 830 1790 940","戶外用餐區":"200 1000 760 700","休閒用餐區(天幕帳)":"860 1300 440 380","舞台與後台":"900 1540 300 180","入口與市集":"1180 1280 660 440","報到區分流":"1190 1350 340 290"};
+const views={"全區":"0 0 1920 1080","入口與報到":"420 690 360 250","天幕與用餐區":"600 400 640 480","舞台與後台":"660 390 240 120","池南戶外桌椅":"1100 640 600 230","市集與廁所":"660 870 640 100"};
 const modeBar=document.getElementById("modes"),viewBar=document.getElementById("views");
 function setView(v,btn){svg.setAttribute("viewBox",v);[...viewBar.children].forEach(x=>x.className="");if(btn)btn.className="on"}
 [["方案 A・晴天(天幕帳 + 海灘桌椅)",false],["方案 B・雨備(接龍帳 + 圓桌)",true]].forEach(([n,rain],i)=>{const b=document.createElement("button");b.textContent=n;if(!i)b.className="on";
-  b.onclick=()=>{svg.classList.toggle("rain",rain);[...modeBar.children].forEach(x=>x.className="");b.className="on";rain?setView("860 1290 440 400",null):setView(views["全區"],viewBar.children[0])};modeBar.appendChild(b)});
+  b.onclick=()=>{svg.classList.toggle("rain",rain);[...modeBar.children].forEach(x=>x.className="");b.className="on";rain?setView("540 380 520 460",null):setView(views["全區"],viewBar.children[0])};modeBar.appendChild(b)});
 Object.entries(views).forEach(([n,v],i)=>{const b=document.createElement("button");b.textContent=n;if(!i)b.className="on";b.onclick=()=>setView(v,b);viewBar.appendChild(b)});
 </script>
 </body>

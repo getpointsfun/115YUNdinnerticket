@@ -36,7 +36,7 @@ function onOpen() {
       .addItem('關閉自動寄信', 'menuMailOff')
       .addItem('寄一封測試信給我自己', 'menuMailTest')
       .addSeparator()
-      .addItem('建立 / 更新「桌位」分頁(96 桌場配圖桌號)', 'menuTables')
+      .addItem('建立 / 更新「桌位」分頁(116 桌場配圖桌號)', 'menuTables')
       .addSeparator()
       .addItem('建立 / 重排桌位圖(圓桌)', 'menuLayout')
       .addItem('建立帳篷版桌位圖(7 頂帳篷、56 張長桌)', 'menuLayoutTents'))
@@ -614,16 +614,20 @@ function snapshot_() {
 }
 
 /* ───────────── 桌位(場配圖桌號,桌次的唯一來源) ─────────────
- * 沙灘桌 A1–A48(每桌 4 席);星芒帳 B01–B48(每桌 6 席,星芒1–3 各 8 桌、星芒4–7 各 6 桌)。共 96 桌 480 席。 */
+ * 沙灘桌(舞台前)A1-1~A4-12:4 排 × 12 桌,每桌 4 席;星芒帳 B1-01~B7-xx:星芒1–3 各 8 桌、星芒4–7 各 6 桌,每桌 6 席;
+ * 其他沙灘桌 C01–C20(每桌 4 席)。共 116 桌 560 席。 */
 function tableKey_(v) { return String(v == null ? '' : v).trim().toUpperCase(); }
 
 function tableRows_() {
-  var rows = [['桌次', '區域', '座位數']], i, k;
-  for (i = 1; i <= 48; i++) rows.push(['A' + i, '舞台前沙灘桌', 4]);
-  var tents = [[1, 8, '雙峰'], [2, 8, '雙峰'], [3, 8, '雙峰'], [4, 6, '單峰'], [5, 6, '單峰'], [6, 6, '單峰'], [7, 6, '單峰']], n = 0;
-  tents.forEach(function (t) {
-    for (i = 0; i < t[1]; i++) { n++; rows.push(['B' + (n < 10 ? '0' : '') + n, '星芒帳 ' + t[0] + '(' + t[2] + ')', 6]); }
-  });
+  var rows = [['桌次', '區域', '座位數', '位置說明']], r, c, t, i;
+  for (r = 1; r <= 4; r++) for (c = 1; c <= 12; c++) rows.push(['A' + r + '-' + c, '舞台前沙灘桌', 4, '第 ' + r + ' 排・由左至右第 ' + c + ' 桌']);
+  var dbl = ['中軸橫桌 1', '中軸橫桌 2', '中軸橫桌 3', '中軸橫桌 4', '四角直桌:左上', '四角直桌:左下', '四角直桌:右上', '四角直桌:右下'];
+  var sgl = ['上方直桌', '下方直桌', '左上橫桌', '左下橫桌', '右上橫桌', '右下橫桌'];
+  for (t = 1; t <= 7; t++) {
+    var d = t <= 3 ? dbl : sgl;
+    for (i = 0; i < d.length; i++) rows.push(['B' + t + '-' + (i < 9 ? '0' : '') + (i + 1), '星芒帳 ' + t + (t <= 3 ? '(雙峰)' : '(單峰)'), 6, '第 ' + (i + 1) + ' 桌:' + d[i]]);
+  }
+  for (i = 1; i <= 20; i++) rows.push(['C' + (i < 10 ? '0' : '') + i, '其他-沙灘桌', 4, '']);
   return rows;
 }
 
@@ -641,24 +645,24 @@ function readTables_() {
   return out;
 }
 
-/** 選單:建立 / 更新「桌位」分頁(96 列)+ 名單「桌次」欄的下拉驗證,桌次一律純文字 */
+/** 選單:建立 / 更新「桌位」分頁(116 列)+ 名單「桌次」欄的下拉驗證,桌次一律純文字 */
 function menuTables() {
   var ui = SpreadsheetApp.getUi(), ss = ss_(), sh = ss.getSheetByName(SHEET.TABLES);
   if (sh && sh.getLastRow() >= 2) {
-    var yn = ui.alert('「桌位」分頁已經有資料,要重新寫入標準的 96 桌嗎?(桌次、區域、座位數會被覆蓋)', ui.ButtonSet.YES_NO);
+    var yn = ui.alert('「桌位」分頁已經有資料,要重新寫入標準的 116 桌嗎?(桌次、區域、座位數、位置說明會被覆蓋)', ui.ButtonSet.YES_NO);
     if (yn !== ui.Button.YES) return;
   }
   var rows = tableRows_();
   if (!sh) sh = ss.insertSheet(SHEET.TABLES);
   sh.clear();
   sh.getRange(1, 1, rows.length, 1).setNumberFormat('@');
-  sh.getRange(1, 1, rows.length, 3).setValues(rows);
-  sh.getRange(1, 1, 1, 3).setFontWeight('bold').setBackground('#e8eaed');
+  sh.getRange(1, 1, rows.length, 4).setValues(rows);
+  sh.getRange(1, 1, 1, 4).setFontWeight('bold').setBackground('#e8eaed');
   sh.setFrozenRows(1);
   var g = ss.getSheetByName(SHEET.GUESTS);
   if (g) {
     var rule = SpreadsheetApp.newDataValidation().requireValueInRange(sh.getRange(2, 1, rows.length - 1, 1), true).setAllowInvalid(false)
-      .setHelpText('請從「桌位」分頁選桌次(A1–A48、B01–B48)').build();
+      .setHelpText('請從「桌位」分頁選桌次(A1-1…、B1-01…、C01…)').build();
     g.getRange(2, 5, Math.max(g.getMaxRows() - 1, 1), 1).setNumberFormat('@').setDataValidation(rule);
   }
   ui.alert('已建立「桌位」分頁(' + (rows.length - 1) + ' 桌),並在「名單」的桌次欄加上下拉選單。\n\n注意:「民眾」另一份試算表的桌次不能加下拉,請照「桌位」分頁的桌次填;對不上時報到畫面會顯示「桌次未對應場配圖」。');

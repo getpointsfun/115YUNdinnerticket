@@ -1,0 +1,919 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<style>
+  :root { --ok:#15803d; --okbg:#dcfce7; --warn:#a16207; --warnbg:#fef9c3; --bad:#b91c1c; --badbg:#fee2e2;
+          --ink:#111827; --mute:#6b7280; --line:#d1d5db; --bg:#f3f4f6; --pri:#1d4ed8; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family:-apple-system,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif; background:var(--bg); color:var(--ink); font-size:18px; }
+  .hidden { display:none !important; }
+  header { background:#fff; border-bottom:1px solid var(--line); padding:10px 12px; position:sticky; top:0; z-index:5; }
+  .desks { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .desks b { font-size:15px; color:var(--mute); }
+  .desk { border:2px solid var(--line); background:#fff; border-radius:10px; padding:8px 14px; font-size:18px; font-weight:700; }
+  .desk.on { background:var(--pri); border-color:var(--pri); color:#fff; }
+  .sync { font-size:15px; font-weight:700; margin-left:auto; padding:4px 10px; border-radius:999px; }
+  .sync.ok { background:var(--okbg); color:var(--ok); } .sync.warn { background:var(--warnbg); color:var(--warn); } .sync.bad { background:var(--badbg); color:var(--bad); }
+  .stats { margin-top:8px; font-size:16px; color:var(--mute); display:flex; gap:14px; flex-wrap:wrap; }
+  .stats b { color:var(--ink); }
+  main { padding:12px; max-width:760px; margin:0 auto; }
+  .bar { display:flex; gap:8px; }
+  .bar input { flex:1; min-width:0; font-size:22px; padding:14px; border:2px solid var(--line); border-radius:12px; }
+  button { font-family:inherit; cursor:pointer; }
+  .btn { border:0; border-radius:12px; padding:14px 18px; font-size:20px; font-weight:700; background:var(--pri); color:#fff; }
+  .btn.sec { background:#fff; color:var(--ink); border:2px solid var(--line); }
+  .btn:disabled { opacity:.4; cursor:not-allowed; }
+  .card { background:#fff; border-radius:14px; padding:14px; margin-top:12px; border:1px solid var(--line); }
+  .banner { margin-top:12px; border-radius:14px; padding:16px; font-size:22px; font-weight:800; }
+  .banner.ok { background:var(--okbg); color:var(--ok); }
+  .banner.warn { background:var(--warnbg); color:var(--warn); }
+  .banner.bad { background:var(--badbg); color:var(--bad); }
+  .banner small { display:block; font-weight:500; font-size:16px; margin-top:4px; }
+  .who { font-size:26px; font-weight:800; }
+  .org { color:var(--mute); font-size:17px; margin-top:2px; }
+  .chips { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+  .chip { background:#eef2ff; color:#3730a3; border-radius:999px; padding:6px 14px; font-weight:700; font-size:18px; }
+  .chip.gift { background:#fff7ed; color:#9a3412; }
+  .chip.bad { background:var(--warnbg); color:var(--warn); }
+  .t { display:flex; gap:12px; align-items:center; padding:12px 4px; border-top:1px solid var(--line); }
+  .t input[type=checkbox] { width:30px; height:30px; flex:none; }
+  .t .info { flex:1; min-width:0; }
+  .t .nm { font-weight:700; }
+  .t .st { font-size:15px; margin-top:2px; }
+  .st.done { color:var(--ok); } .st.part { color:var(--warn); } .st.none { color:var(--mute); }
+  .gf { background:#fde4ea !important; color:#9b2c4a; font-weight:700 !important; }
+  .dd { cursor:pointer; padding:6px 12px !important; font-size:15px !important; margin-left:8px !important; }
+  .dd.empty { background:var(--warnbg); color:var(--warn); font-weight:700; }
+  #dietDlg { position:fixed; inset:0; background:rgba(15,23,42,.55); z-index:40; display:flex; align-items:flex-end; justify-content:center; }
+  #dietDlg .box { background:#fff; width:100%; max-width:520px; border-radius:18px 18px 0 0; padding:18px 16px 22px; }
+  #dietDlg h3 { margin:0 0 12px; font-size:20px; }
+  #dietDlg .opts { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  #dietDlg .opts button { padding:16px; font-size:20px; font-weight:800; border-radius:12px; border:2px solid var(--line); background:#fff; }
+  #dietDlg .opts button.p { background:var(--pri); border-color:var(--pri); color:#fff; }
+  #dietDlg input { width:100%; font-size:20px; padding:12px; border:2px solid var(--line); border-radius:12px; margin-top:10px; }
+  #dietDlg .row { display:flex; gap:10px; margin-top:12px; }
+  #dietDlg .row button { flex:1; padding:13px; font-size:18px; border-radius:12px; border:2px solid var(--line); background:#fff; font-weight:700; }
+  .diet { font-size:14px; background:#f3f4f6; border-radius:6px; padding:1px 7px; margin-left:6px; font-weight:500; }
+  .undo { border:1px solid var(--line); background:#fff; border-radius:8px; padding:6px 10px; font-size:14px; color:var(--mute); }
+  .actions { display:grid; gap:10px; margin-top:14px; }
+  .actions .btn.main { font-size:24px; padding:18px; background:var(--ok); }
+  .list .row { display:flex; justify-content:space-between; align-items:center; padding:14px 6px; border-top:1px solid var(--line); cursor:pointer; }
+  .list .row:first-child { border-top:0; }
+  .dash .bn { font-size:46px; font-weight:900; line-height:1.1; }
+  .dash .bn small { font-size:17px; color:var(--mute); font-weight:600; }
+  .dash h4 { margin:18px 0 8px; font-size:15px; color:var(--mute); letter-spacing:.05em; }
+  .seg { display:flex; gap:6px; justify-content:flex-end; margin-bottom:8px; }
+  .seg button { border:1.5px solid var(--line); background:#fff; border-radius:999px; padding:5px 13px; font-size:14px; font-weight:700; color:var(--mute); }
+  .seg button.on { background:var(--pri); border-color:var(--pri); color:#fff; }
+  .ringbig { text-align:center; } .ringbig svg { max-width:100%; height:auto; }
+  .tiles3 { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:6px; }
+  .tiles3 div { background:#f3f4f6; border-radius:14px; padding:12px 6px; text-align:center; }
+  .tiles3 b { display:block; font-size:28px; } .tiles3 span { color:var(--mute); font-size:14px; }
+  .rings { display:grid; grid-template-columns:repeat(3,1fr); gap:12px 8px; }
+  .rg { text-align:center; } .rg svg { max-width:100%; height:auto; } .rg span { display:block; font-size:14px; margin-top:2px; }
+  .tg { display:grid; grid-template-columns:repeat(2,1fr); gap:10px; }
+  .t1 { background:#f3f4f6; border-radius:16px; padding:12px 14px; }
+  .t1.a { background:#dcfce7; }
+  .t1 span { display:block; font-size:14px; color:var(--mute); } .t1 b { display:block; font-size:34px; line-height:1.15; }
+  .t1 em { font-style:normal; font-size:17px; color:var(--mute); font-weight:600; } .t1 small { color:var(--mute); font-size:13px; }
+  .tbs { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; }
+  .tb { background:#f3f4f6; border-radius:14px; padding:9px 11px; cursor:pointer; }
+  .tb.full { background:#dcfce7; } .tb.open { grid-column:1/3; }
+  .tb .th { display:flex; justify-content:space-between; align-items:baseline; font-size:15px; } .tb .th span { color:var(--mute); font-size:14px; }
+  .tb .dots { margin:6px 0 0; gap:5px; } .tb .dots i { width:15px; height:15px; background:#d1d5db; } .tb .dots i.g { background:#16a34a; } .tb .dots i.b { background:#38bdf8; }
+  .tl { margin-top:8px; border-top:1px solid var(--line); } .tr { display:flex; justify-content:space-between; padding:6px 0; font-size:15px; }
+  .tr em { font-style:normal; font-size:13px; font-weight:700; padding:2px 9px; border-radius:99px; background:#e5e7eb; color:var(--mute); }
+  .tr em.g { background:var(--okbg); color:var(--ok); } .tr em.b { background:var(--warnbg); color:var(--warn); }
+  .dots { display:flex; flex-wrap:wrap; gap:4px; margin:10px 0 6px; }
+  .dots i, .lg i { display:inline-block; width:12px; height:12px; border-radius:50%; background:#e5e7eb; }
+  .dots i.g, .lg i.g { background:#16a34a; } .dots i.b, .lg i.b { background:#38bdf8; }
+  .mapw { overflow-x:auto; margin:4px -6px 0; padding:0 6px; } .mapw svg { display:block; width:100%; height:auto; }
+  .mt { cursor:pointer; } .mt.sel circle.tc { stroke:#2563eb; stroke-width:3.5; }
+  #tdet { margin-top:10px; } #tdet .tl { margin-top:4px; } #tdet h5 { margin:0 0 4px; font-size:16px; }
+  .lg { display:flex; gap:14px; flex-wrap:wrap; font-size:13px; color:var(--mute); } .lg i { margin-right:4px; vertical-align:-1px; }
+  .chipsd { display:flex; gap:8px; flex-wrap:wrap; } .cd { background:#f3f4f6; border-radius:999px; padding:6px 12px; font-size:15px; } .cd b { margin-left:4px; }
+  .dr { display:grid; grid-template-columns:1fr auto; gap:2px 10px; padding:7px 0; border-top:1px solid var(--line); align-items:center; }
+  .dr b { font-variant-numeric:tabular-nums; }
+  .dr.rc { grid-template-columns:auto 1fr auto; }
+  .dr .sm { color:var(--mute); font-size:14px; }
+  .dg { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-top:4px; }
+  .dg div { background:#f3f4f6; border-radius:12px; padding:10px 4px; text-align:center; }
+  .dg b { display:block; font-size:24px; } .dg span { font-size:13px; color:var(--mute); display:block; }
+  .fl { display:flex; gap:6px; flex-wrap:wrap; margin:10px 0; }
+  .fl button { border:2px solid var(--line); background:#fff; border-radius:999px; padding:6px 12px; font-size:15px; font-weight:700; color:var(--ink); }
+  .fl button.on { background:var(--pri); border-color:var(--pri); color:#fff; }
+  .rrow { display:flex; justify-content:space-between; gap:10px; align-items:center; padding:10px 2px; border-top:1px solid var(--line); cursor:pointer; }
+  .rrow .a { min-width:0; } .rrow .nm { font-weight:700; } .rrow .og { font-size:14px; color:var(--mute); }
+  .badge { flex:none; font-size:14px; font-weight:700; padding:4px 10px; border-radius:999px; }
+  .b-arrived { background:var(--okbg); color:var(--ok); } .b-partial { background:var(--warnbg); color:var(--warn); }
+  .b-waiting { background:#e0e7ff; color:#3730a3; } .b-noreply { background:#f3f4f6; color:var(--mute); } .b-declined { background:var(--badbg); color:var(--bad); }
+  #rq { width:100%; font-size:17px; padding:10px; border:2px solid var(--line); border-radius:10px; }
+  table { width:100%; border-collapse:collapse; font-size:16px; } td,th { padding:6px 4px; border-top:1px solid var(--line); text-align:left; }
+  .wi { width:100%; font-size:20px; padding:12px; margin-top:10px; border:2px solid var(--line); border-radius:12px; }
+  .link { background:none; border:0; color:var(--pri); font-size:16px; padding:8px 0; }
+  #toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:#111827; color:#fff; padding:12px 18px; border-radius:10px; font-size:17px; z-index:20; max-width:90vw; }
+</style>
+</head>
+<body>
+
+<div id="login" class="hidden"><main>
+  <div class="card">
+    <div class="who">工作人員登入</div>
+    <div class="org" id="loginMsg">請輸入工作人員密碼</div>
+    <div class="bar" style="margin-top:12px"><input id="pin" type="password" inputmode="numeric" placeholder="密碼"><button class="btn" id="pinGo">進入</button></div>
+  </div>
+</main></div>
+
+<div id="app" class="hidden">
+  <header>
+    <div class="desks"><b>我是</b>
+      <button class="desk" data-d="1">1</button><button class="desk" data-d="2">2</button>
+      <button class="desk" data-d="3">3</button><button class="desk" data-d="4">4</button><b>號報到處</b><span class="sync ok" id="sync">✔ 已同步</span>
+    </div>
+    <div class="stats" id="stats"></div>
+    <div id="syncErr" class="hidden" style="margin-top:6px;font-size:14px;color:var(--bad)"></div>
+  </header>
+  <main>
+    <div class="bar">
+      <input id="q" placeholder="掃描 QR 或輸入代號、姓名" autocomplete="off" autocapitalize="off">
+      <button class="btn" id="go">查詢</button>
+    </div>
+    <button class="link" id="autoBtn" style="margin:0 0 6px"></button>
+    <div id="alerts"></div>
+    <div id="banner"></div>
+    <div id="result"></div>
+    <button class="link" id="dashBtn">🏠 概況</button>
+    <button class="link" id="walkBtn">➕ 現場新增來賓(備用憑證/不在名單)</button>
+    <button class="link" id="rosterBtn">👥 名冊(誰到了、誰還沒到)</button>
+    <div id="roster" class="card hidden"></div>
+    <button class="link hidden" id="boardBtn">📊 看板(各報到處、禮品、葷素統計)</button>
+    <div id="board" class="card hidden"></div>
+  </main>
+</div>
+
+<div id="dietDlg" class="hidden">
+  <div class="box">
+    <h3 id="dietTitle">葷素?</h3>
+    <div class="opts">
+      <button id="dMeat">葷食</button><button id="dVeg">素食</button>
+      <button id="dOther">其他…</button><button id="dSkip">先不填</button>
+    </div>
+    <div id="dOtherBox" class="hidden"><input id="dOtherIn" placeholder="例如:不吃牛肉、海鮮過敏" autocomplete="off"><div class="row"><button id="dOtherOk" class="p" style="background:var(--pri);border-color:var(--pri);color:#fff">確定</button></div></div>
+    <div class="row"><button id="dCancel">取消</button></div>
+  </div>
+</div>
+
+<div id="toast" class="hidden"></div>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var store = {
+    get: function (k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } },
+    set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  };
+  var PIN = store.get('pin'), DESK = store.get('desk');
+  var AUTO = store.get('auto') !== 'off', lastAuto = {};   // 掃描後自動報到(預設開;每台裝置可自行切換)
+  var T = {};            // 本機名單:票號(小寫) -> 票
+  var Q = [];            // 待送出的操作(依序)
+  var conflicts = [];    // 事後發現的重複
+  var dashOn = false, lastErr = '', sending = false, online = true, started = false, cur = '', pulling = false;
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function norm(s) { return String(s == null ? '' : s).trim().toLowerCase(); }
+  function toast(msg) {
+    var t = $('toast'); t.textContent = msg; t.classList.remove('hidden');
+    clearTimeout(toast.h); toast.h = setTimeout(function () { t.classList.add('hidden'); }, 3500);
+  }
+  function nowStr() { var d = new Date(), p = function (n) { return (n < 10 ? '0' : '') + n; }; return p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds()); }
+  function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8) + 'd' + DESK; }
+  function extractCode(q) {
+    q = String(q == null ? '' : q).trim();
+    var m = q.match(/[?&]t=([^&\s#]+)/);
+    if (m) { try { return decodeURIComponent(m[1]); } catch (e) { return m[1]; } }
+    return q;
+  }
+  function suffix(t) { var m = t.code.match(/-(\d+)$/); return m ? parseInt(m[1], 10) : 0; }
+  function list() { return Object.keys(T).map(function (k) { return T[k]; }); }
+  function partyTickets(p) {
+    var k = norm(p);
+    return list().filter(function (t) { return norm(t.party) === k; }).sort(function (a, b) { return suffix(a) - suffix(b); });
+  }
+
+  /* ───── 本機暫存(斷網也能繼續) ───── */
+  function saveLocal() { store.set('snap', JSON.stringify(list())); store.set('queue', JSON.stringify(Q)); store.set('layout', JSON.stringify(L)); store.set('spare', JSON.stringify(SPARE)); store.set('tables', JSON.stringify(TB)); }
+  function restoreLocal() {
+    try {
+      JSON.parse(store.get('snap') || '[]').forEach(function (t) { T[norm(t.code)] = t; });
+      Q = JSON.parse(store.get('queue') || '[]');
+      var lo = JSON.parse(store.get('layout') || 'null'); if (lo && lo.items) L = lo;
+      SPARE = JSON.parse(store.get('spare') || 'null');
+      setTables(JSON.parse(store.get('tables') || '[]'));
+    } catch (e) {}
+  }
+
+  /* ───── 與試算表同步 ───── */
+  function renderSync() {
+    var el = $('sync');
+    var se = $('syncErr'); if (se) { se.textContent = lastErr ? '⚠ 同步失敗:' + lastErr : ''; se.classList.toggle('hidden', !lastErr); }
+    if (Q.length) { el.textContent = '⏳ 待同步 ' + Q.length + ' 筆'; el.className = 'sync warn'; }
+    else if (!online) { el.textContent = '⚠ 離線(用暫存資料)'; el.className = 'sync bad'; }
+    else { el.textContent = '✔ 已同步'; el.className = 'sync ok'; }
+  }
+  function pendingCodes() {
+    var s = {};
+    Q.forEach(function (op) { (op.codes || [op.code]).forEach(function (c) { s[norm(c)] = 1; }); });
+    return s;
+  }
+  function mergeSnapshot(arr, layout, spare, tables) {
+    if (layout && layout.items) L = layout;
+    if (spare !== undefined) SPARE = spare;
+    if (tables) setTables(tables);
+    var pend = pendingCodes(), n = {};
+    arr.forEach(function (t) { var k = norm(t.code); n[k] = (pend[k] && T[k]) ? T[k] : t; });
+    T = n; saveLocal(); renderStats();
+    if (dashOn) renderDash();
+    if (!$('roster').classList.contains('hidden')) renderRoster();
+  }
+  function pullSnapshot(cb) {
+    if (pulling) return; pulling = true;
+    google.script.run.withSuccessHandler(function (r) {
+      pulling = false;
+      if (r && r.auth === false) { showLogin(r.error); return; }
+      if (r && r.ok) { online = true; mergeSnapshot(r.tickets, r.layout, r.spare, r.tables); renderSync(); if (cb) cb(true); }
+      else { renderSync(); if (cb) cb(false); }
+    }).withFailureHandler(function () {
+      pulling = false; online = false; renderSync(); if (cb) cb(false);
+    }).api(PIN, 'snapshot', {});
+  }
+  function pump() {
+    if (sending || !Q.length) { renderSync(); return; }
+    sending = true;
+    var op = Q[0];
+    google.script.run.withSuccessHandler(function (r) {
+      sending = false;
+      if (r && r.auth === false) { showLogin(r.error); return; }
+      Q.shift(); saveLocal(); online = true; lastErr = '';
+      if (!r || r.ok === false) toast('⚠ 有一筆同步失敗:' + ((r && r.error) || '未知原因') + '。請通知管理員。');
+      else handleResults(r);
+      renderSync(); pump();
+    }).withFailureHandler(function (e) {
+      sending = false; online = false; lastErr = String((e && e.message) || e || '未知錯誤').slice(0, 160); renderSync();
+    }).api(PIN, op.kind, op);
+  }
+  function handleResults(r) {
+    (r.results || []).forEach(function (x) {
+      if (x.status === 'dup') {
+        var t = T[norm(x.code)];
+        if (t) { t.inAt = x.inAt; t.inDesk = x.inDesk; t.giftAt = x.giftAt; t.giftDesk = x.giftDesk; }
+        conflicts.push(x.code + ' 其實早已於 ' + x.inAt + ' 在第 ' + x.inDesk + ' 號報到處' + (x.giftAt ? '報到並領禮' : '報到') + '。這次是重複入場,請確認!');
+      } else if (x.status === 'notfound') {
+        conflicts.push('找不到 ' + x.code + '(名單可能已被更動)');
+      }
+    });
+    renderAlerts();
+  }
+  function renderAlerts() {
+    $('alerts').innerHTML = conflicts.map(function (c, i) {
+      return '<div class="banner bad">⚠ ' + esc(c) + ' <button class="undo" data-i="' + i + '">知道了</button></div>';
+    }).join('');
+    [].forEach.call($('alerts').querySelectorAll('button'), function (b) {
+      b.onclick = function () { conflicts.splice(+b.dataset.i, 1); renderAlerts(); };
+    });
+  }
+
+  /* 手機內建相機掃 QR 會開啟「網址?t=票號」,這裡讀出票號(不依賴伺服器端樣板) */
+  function getInitial(cb) {
+    try {
+      google.script.url.getLocation(function (loc) {
+        var t = loc && loc.parameter && loc.parameter.t;
+        cb(t ? String(Array.isArray(t) ? t[0] : t) : '');
+      });
+    } catch (e) { cb(''); }
+  }
+
+  /* ───── 登入 / 啟動 ───── */
+  function showLogin(msg) {
+    $('app').classList.add('hidden'); $('login').classList.remove('hidden');
+    $('loginMsg').textContent = msg || '請輸入工作人員密碼';
+    $('pin').value = ''; $('pin').focus();
+  }
+  $('pinGo').onclick = function () { PIN = $('pin').value.trim(); store.set('pin', PIN); boot(); };
+  $('pin').onkeydown = function (e) { if (e.key === 'Enter') $('pinGo').click(); };
+
+  function boot() {
+    if (!started) restoreLocal();
+    pullSnapshot(function (ok) {
+      if (!ok && !Object.keys(T).length) { showLogin('連線失敗,且這台裝置還沒有暫存名單。請確認網路後再試。'); return; }
+      $('login').classList.add('hidden'); $('app').classList.remove('hidden');
+      drawDesks(); renderStats(); renderSync(); pump();
+      if (!started) renderDash();
+      if (!ok) toast('目前離線,使用這台裝置上次載入的名單');
+      if (!started) {
+        started = true;
+        setInterval(function () { pullSnapshot(); }, 8000);
+        setInterval(pump, 4000);
+        getInitial(function (t) { if (t) search(t); else $('q').focus(); });
+      }
+    });
+  }
+
+  /* ───── 報到處 / 統計 ───── */
+  function drawDesks() {
+    [].forEach.call(document.querySelectorAll('.desk'), function (b) {
+      b.classList.toggle('on', b.dataset.d === DESK);
+      b.onclick = function () { DESK = b.dataset.d; store.set('desk', DESK); drawDesks(); $('q').focus(); };
+    });
+  }
+  function needDesk() { if (!DESK) { toast('請先在上方點選「你是幾號報到處」'); return true; } return false; }
+
+  function computeStats() {
+    var s = { total: 0, in: 0, gift: 0, byDesk: {}, gifts: {}, diets: {} };
+    s.declined = 0;
+    list().forEach(function (t) {
+      if (t.flag === '回函不出席' && !t.inAt) { s.declined++; return; }   // 回函不出席:不算預計人數;到了才算
+      if (t.type === '民眾' && !t.inAt && norm(t.code) === norm(t.party)) { s.pubIdle = (s.pubIdle || 0) + 1; return; }   // 民眾持證人:QR 發出去不一定來,到場才計入;同行者新增後就計入
+      s.total++;
+      var gt = t.gift || '(未設定)'; s.gifts[gt] = s.gifts[gt] || { total: 0, given: 0 }; s.gifts[gt].total++;
+      var dt = t.diet || '(未填)'; s.diets[dt] = (s.diets[dt] || 0) + 1;
+      if (t.inAt) { s.in++; (s.byDesk[t.inDesk] = s.byDesk[t.inDesk] || { in: 0, gift: 0 }).in++; }
+      if (t.giftAt) { s.gift++; s.gifts[gt].given++; (s.byDesk[t.giftDesk] = s.byDesk[t.giftDesk] || { in: 0, gift: 0 }).gift++; }
+    });
+    return s;
+  }
+  function renderStats() {
+    var s = computeStats();
+    $('stats').innerHTML = '已報到 <b>' + s.in + '</b> / ' + s.total + '　已領禮 <b>' + s.gift + '</b> / ' + s.total;
+    if (!$('board').classList.contains('hidden')) renderBoard(s);
+  }
+  function renderBoard(s) {
+    s = s || computeStats();
+    var h = '<b>各報到處</b><table><tr><th>處</th><th>報到</th><th>領禮</th></tr>';
+    Object.keys(s.byDesk).sort().forEach(function (k) { h += '<tr><td>' + esc(k) + '</td><td>' + s.byDesk[k].in + '</td><td>' + s.byDesk[k].gift + '</td></tr>'; });
+    h += '</table><br><b>報到禮(已發 / 總數)</b><table>';
+    Object.keys(s.gifts).forEach(function (k) { h += '<tr><td>' + esc(k) + '</td><td>' + s.gifts[k].given + ' / ' + s.gifts[k].total + '(剩 ' + (s.gifts[k].total - s.gifts[k].given) + ')</td></tr>'; });
+    h += '</table><br><b>葷素人數</b><table>';
+    Object.keys(s.diets).forEach(function (k) { h += '<tr><td>' + esc(k) + '</td><td>' + s.diets[k] + '</td></tr>'; });
+    $('board').innerHTML = h + '</table>';
+  }
+  $('boardBtn').onclick = function () { $('board').classList.toggle('hidden'); renderBoard(); };
+
+  /* ───── 概況(一打開就看到的數據看板;全部用手機上的資料即時計算) ───── */
+  var DASH_STYLES = [['map', '桌位圖'], ['ring', '圓環'], ['tile', '數字'], ['dots', '點陣']];
+  var dashStyle = store.get('dash2') || 'map';
+  var L = { items: [], seats: 10 }, selTable = '', selTent = '', SPARE = null, declAck = {}, curGate = false, TB = [], TBMAP = {};
+  function dashData() {
+    var l = list().filter(function (t) { return !(t.flag === '回函不出席' && !t.inAt); }), s = computeStats(), byType = {};
+    l.forEach(function (t) { var k = t.type || '未分類'; var o = byType[k] = byType[k] || { n: 0, i: 0, g: 0 }; o.n++; if (t.inAt) o.i++; if (t.giftAt) o.g++; });
+    var types = Object.keys(byType).sort(function (a, b) { return byType[b].n - byType[a].n; });
+    var recent = l.filter(function (t) { return t.inAt; }).sort(function (a, b) { return a.inAt < b.inAt ? 1 : a.inAt > b.inAt ? -1 : 0; }).slice(0, 6);
+    return { l: l, s: s, byType: byType, types: types, recent: recent };
+  }
+  function ringSvg(n, total, size, stroke, color, center, sub) {
+    var r = (size - stroke) / 2, c = 2 * Math.PI * r, p = total ? Math.min(1, n / total) : 0, m = size / 2, big = size > 120;
+    var fs = big ? 40 : (String(center).length > 5 ? 15 : 19);
+    return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 ' + size + ' ' + size + '" role="img">' +
+      '<circle cx="' + m + '" cy="' + m + '" r="' + r + '" fill="none" stroke="#e5e7eb" stroke-width="' + stroke + '"/>' +
+      (p > 0 ? '<circle cx="' + m + '" cy="' + m + '" r="' + r + '" fill="none" stroke="' + color + '" stroke-width="' + stroke + '" stroke-linecap="round" stroke-dasharray="' + (c * p).toFixed(1) + ' ' + c.toFixed(1) + '" transform="rotate(-90 ' + m + ' ' + m + ')"/>' : '') +
+      '<text x="' + m + '" y="' + (sub ? m + (big ? 4 : 2) : m + (big ? 14 : 7)) + '" text-anchor="middle" font-size="' + fs + '" font-weight="900" fill="#111827">' + center + '</text>' +
+      (sub ? '<text x="' + m + '" y="' + (m + (big ? 30 : 17)) + '" text-anchor="middle" font-size="' + (big ? 16 : 11) + '" fill="#6b7280">' + sub + '</text>' : '') + '</svg>';
+  }
+  function dashDesks(s) {
+    return '<h4>各報到處(報到 / 領禮)</h4><div class="dg">' + ['1', '2', '3', '4'].map(function (d) {
+      var o = s.byDesk[d] || { in: 0, gift: 0 }; return '<div><b>' + o.in + '</b><span>' + d + ' 號處</span><span>領禮 ' + o.gift + '</span></div>';
+    }).join('') + '</div>';
+  }
+  function dashDiets(s) {
+    return '<h4>葷素人數</h4><div class="chipsd">' + Object.keys(s.diets).map(function (k) {
+      return '<span class="cd">' + esc(k) + ' <b>' + s.diets[k] + '</b></span>';
+    }).join('') + '</div>';
+  }
+  function dashRecent(d) {
+    return '<h4>最近報到</h4>' + (d.recent.length ? d.recent.map(function (t) {
+      return '<div class="dr rc"><span class="sm">' + esc(String(t.inAt).slice(0, 5)) + '</span><span>' + esc(t.name || t.code) + ' <span class="sm">' + esc(t.code) + '</span></span><span class="sm">' + (t.table ? '第 ' + esc(t.table) + ' 桌' : '') + '</span></div>';
+    }).join('') : '<div class="dr"><span class="sm">還沒有人報到</span></div>');
+  }
+  function dashRing(d) {
+    var s = d.s, pct = Math.round(s.in * 100 / s.total);
+    return '<div class="ringbig">' + ringSvg(s.in, s.total, 200, 18, '#16a34a', pct + '%', s.in + ' / ' + s.total + ' 人') + '</div>' +
+      '<div class="tiles3"><div><b>' + s.in + '</b><span>已報到</span></div><div><b>' + (s.total - s.in) + '</b><span>還沒到</span></div><div><b>' + s.gift + '</b><span>已領禮</span></div></div>' +
+      '<h4>各類別(已到 / 預計)</h4><div class="rings">' + d.types.map(function (k) { var o = d.byType[k];
+        return '<div class="rg">' + ringSvg(o.i, o.n, 88, 9, '#2563eb', o.i + '/' + o.n) + '<span>' + esc(k) + '</span></div>'; }).join('') + '</div>' +
+      '<h4>報到禮(中間是剩餘份數)</h4><div class="rings">' + Object.keys(s.gifts).map(function (k) { var g = s.gifts[k];
+        return '<div class="rg">' + ringSvg(g.given, g.total, 88, 9, '#ec5b7e', String(g.total - g.given), '剩餘') + '<span>🎁 ' + esc(k) + '</span></div>'; }).join('') + '</div>';
+  }
+  function dashTile(d) {
+    var s = d.s, pct = Math.round(s.in * 100 / s.total);
+    return '<div class="tg"><div class="t1 a"><span>已報到</span><b>' + s.in + '</b><small>預計 ' + s.total + ' 人・' + pct + '%</small></div>' +
+      '<div class="t1"><span>還沒到</span><b>' + (s.total - s.in) + '</b><small>人</small></div>' +
+      '<div class="t1"><span>已領禮</span><b>' + s.gift + '</b><small>份</small></div>' +
+      '<div class="t1"><span>報到率</span><b>' + pct + '%</b><small>&nbsp;</small></div></div>' +
+      '<h4>各類別(已到 / 預計)</h4><div class="tg">' + d.types.map(function (k) { var o = d.byType[k];
+        return '<div class="t1"><span>' + esc(k) + '</span><b>' + o.i + '<em> / ' + o.n + '</em></b><small>' + Math.round(o.i * 100 / o.n) + '%</small></div>'; }).join('') + '</div>' +
+      '<h4>報到禮(剩餘 / 總數)</h4><div class="tg">' + Object.keys(s.gifts).map(function (k) { var g = s.gifts[k];
+        return '<div class="t1"><span>🎁 ' + esc(k) + '</span><b>' + (g.total - g.given) + '<em> / ' + g.total + '</em></b><small>已發 ' + g.given + '</small></div>'; }).join('') + '</div>';
+  }
+  function dashDots(d) {
+    var s = d.s, rank = function (t) { return t.inAt && t.giftAt ? 0 : (t.inAt ? 1 : 2); };
+    var groups = {};
+    d.l.forEach(function (t) { var k = t.table || ''; (groups[k] = groups[k] || []).push(t); });
+    var keys = Object.keys(groups).sort(function (a, b) {
+      if (a === '') return 1; if (b === '') return -1;
+      var na = parseFloat(a), nb = parseFloat(b); if (!isNaN(na) && !isNaN(nb)) return na - nb; return a < b ? -1 : a > b ? 1 : 0;
+    });
+    var tables = keys.map(function (k) {
+      var ts = groups[k].slice().sort(function (a, b) { return rank(a) - rank(b) || suffix(a) - suffix(b); });
+      var arrived = ts.filter(function (t) { return t.inAt; }).length, full = arrived === ts.length;
+      return '<div class="tb' + (full ? ' full' : '') + '" data-k="' + esc(k) + '"><div class="th"><b>' + (k ? '第 ' + esc(k) + ' 桌' : '尚未排桌') + '</b><span>' + arrived + '/' + ts.length + '</span></div>' +
+        '<div class="dots">' + ts.map(function (t) { return '<i class="' + ['g', 'b', 'n'][rank(t)] + '"></i>'; }).join('') + '</div>' +
+        '<div class="tl hidden">' + ts.map(function (t) {
+          return '<div class="tr"><span>' + esc(t.name || t.code) + '</span><em class="' + ['g', 'b', 'n'][rank(t)] + '">' + (t.inAt ? (t.giftAt ? '已報到' : '未領禮') : '未到') + '</em></div>';
+        }).join('') + '</div></div>';
+    }).join('');
+    return '<div class="bn" style="text-align:center">' + s.in + '<small> / ' + s.total + ' 人已報到</small></div>' +
+      '<div class="lg" style="justify-content:center;margin-top:6px"><span><i class="g"></i> 已報到並領禮</span><span><i class="b"></i> 已報到、未領禮</span><span><i class="n"></i> 還沒到</span></div>' +
+      '<h4>桌位(一個圓點一個人;點桌子看名單)</h4><div class="tbs">' + tables + '</div>' +
+      '<h4>各類別(已到 / 預計)</h4><div class="tg">' + d.types.map(function (k) { var o = d.byType[k];
+        return '<div class="t1"><span>' + esc(k) + '</span><b>' + o.i + '<em> / ' + o.n + '</em></b></div>'; }).join('') + '</div>' +
+      '<h4>報到禮(剩餘 / 總數)</h4><div class="tg">' + Object.keys(s.gifts).map(function (k) { var g = s.gifts[k];
+        return '<div class="t1"><span>🎁 ' + esc(k) + '</span><b>' + (g.total - g.given) + '<em> / ' + g.total + '</em></b></div>'; }).join('') + '</div>';
+  }
+
+
+  /* 帳篷版桌位圖:先看全場(帳篷顏色=到齊程度),點帳篷放大看每張長桌、每個座位 */
+  function dashFloor(d) {
+    var rank = function (t) { return t.inAt && t.giftAt ? 0 : (t.inAt ? 1 : 2); }, groups = {}, noTable = 0, pub = { n: 0, i: 0 };
+    d.l.forEach(function (t) {
+      if (t.type === '民眾') { pub.n++; if (t.inAt) pub.i++; }
+      var k = String(t.table || '').trim(); if (!k) { if (t.type !== '民眾') noTable++; return; } (groups[k] = groups[k] || []).push(t);
+    });
+    var its = L.items || [], tents = its.filter(function (i) { return i.kind === 'tent'; }), marks = its.filter(function (i) { return i.kind === 'mark'; }), longs = its.filter(function (i) { return i.kind === 'long'; });
+    var byZone = {}, known = {}; longs.forEach(function (it) { (byZone[it.zone] = byZone[it.zone] || []).push(it); known[it.k] = 1; });
+    var stat = function (z) { var o = { tot: 0, arr: 0, cap: 0 }; (byZone[z] || []).forEach(function (it) { var ts = groups[it.k] || []; o.tot += ts.length; o.arr += ts.filter(function (t) { return t.inAt; }).length; o.cap += it.seats || 6; }); return o; };
+    var lost = 0; Object.keys(groups).forEach(function (k) { if (!known[k]) lost += groups[k].length; });
+    var head = '<div class="bn" style="text-align:center">' + d.s.in + '<small> / ' + d.s.total + ' 人已入座</small></div>' +
+      '<div class="lg" style="justify-content:center;margin-top:6px"><span><i class="g"></i> 已報到並領禮</span><span><i class="b"></i> 已報到、未領禮</span><span><i style="background:#cbd5e1"></i> 還沒到</span><span><i style="background:#fff;border:1.5px solid #d1d5db;width:9px;height:9px"></i> 空位</span></div>';
+    var tail = (lost ? '<div class="org" style="margin-top:6px">有 ' + lost + ' 人的桌次不在桌位圖上(桌號對不上),請檢查「桌位」分頁或賓客桌次。</div>' : '') +
+      (noTable ? '<div class="org" style="margin-top:6px">還有 ' + noTable + ' 位貴賓尚未排桌,不會出現在圖上。</div>' : '');
+    var svg, title;
+    if (selTent) {
+      var z = selTent, ts0 = byZone[z] || [], K = 5, minX = 1e9, minY = 1e9, maxX = -1e9, maxY = -1e9;
+      ts0.forEach(function (it) { var cx = it.x * K, cy = it.y * K; minX = Math.min(minX, cx - 75); maxX = Math.max(maxX, cx + 75); minY = Math.min(minY, cy - 75); maxY = Math.max(maxY, cy + 75); });
+      if (!ts0.length) { minX = minY = -100; maxX = maxY = 100; }
+      var inner = '';
+      ts0.forEach(function (it) {
+        var ts = (groups[it.k] || []).slice().sort(function (a, b) { return rank(a) - rank(b) || suffix(a) - suffix(b); });
+        var arrived = ts.filter(function (t) { return t.inAt; }).length, full = ts.length > 0 && arrived === ts.length, cap = Math.max(it.seats || 6, ts.length);
+        var top = Math.ceil(cap / 2), bot = cap - top, seats = '', cx = it.x * K, cy = it.y * K;
+        for (var i = 0; i < cap; i++) {
+          var row = i < top ? 0 : 1, n = row ? bot : top, j = row ? i - top : i, sx = (j - (n - 1) / 2) * 30, sy = row ? 28 : -28, t = ts[i];
+          var fill = t ? ['#16a34a', '#38bdf8', '#cbd5e1'][rank(t)] : '#fff';
+          seats += '<circle cx="' + sx + '" cy="' + sy + '" r="10" fill="' + fill + '" stroke="' + (t ? fill : '#d1d5db') + '" stroke-width="1.5"/>';
+        }
+        inner += '<g class="mt' + (selTable === it.k ? ' sel' : '') + '" data-k="' + esc(it.k) + '"><g transform="translate(' + cx + ' ' + cy + ') rotate(' + (it.rot || 0) + ')">' +
+          '<rect class="tc" x="-47" y="-18" width="94" height="36" rx="6" fill="' + (full ? '#dcfce7' : '#f1f5f9') + '" stroke="' + (full ? '#16a34a' : '#94a3b8') + '" stroke-width="2"/>' + seats + '</g>' +
+          '<text x="' + cx + '" y="' + (cy + 1) + '" text-anchor="middle" font-size="17" font-weight="900" fill="#111827">' + esc(it.k) + '</text>' +
+          '<text x="' + cx + '" y="' + (cy + 14) + '" text-anchor="middle" font-size="11" fill="#6b7280">' + arrived + '/' + ts.length + '</text></g>';
+      });
+      var st = stat(z), tinfo = tents.filter(function (t) { return t.k === z; })[0];
+      svg = '<svg viewBox="' + (minX - 10) + ' ' + (minY - 10) + ' ' + (maxX - minX + 20) + ' ' + (maxY - minY + 20) + '" role="img" aria-label="' + esc(z) + ' 帳篷">' + inner + '</svg>';
+      title = '<div style="display:flex;justify-content:space-between;align-items:center;margin:14px 0 6px"><button class="link" id="floorBack">← 回全場</button><b>' + esc(z) + ' 帳篷' + (tinfo && tinfo.note ? '(' + esc(tinfo.note) + ')' : '') + '・已到 ' + st.arr + ' / ' + st.tot + '</b></div>';
+    } else {
+      var x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+      tents.concat(marks).forEach(function (it) { x0 = Math.min(x0, it.x - it.w / 2); x1 = Math.max(x1, it.x + it.w / 2); y0 = Math.min(y0, it.y - it.h / 2); y1 = Math.max(y1, it.y + it.h / 2); });
+      var parts = '';
+      marks.forEach(function (it) {
+        var isPub = it.note === '民眾', label = esc(it.k) + (isPub ? '  ' + pub.i + ' / ' + pub.n + ' 人' : ''), tall = it.h > it.w * 1.5, rx = it.x - it.w / 2, ry = it.y - it.h / 2;
+        parts += '<rect x="' + rx + '" y="' + ry + '" width="' + it.w + '" height="' + it.h + '" rx="12" fill="' + (isPub ? '#e0f2fe' : '#ede9fe') + '" stroke="' + (isPub ? '#7dd3fc' : '#c4b5fd') + '"/>';
+        if (tall) { var chars = Array.from(String(it.k)), step = Math.min(30, (it.h - 20) / chars.length), sy = it.y - (chars.length - 1) * step / 2 + 8;
+          parts += chars.map(function (c, i) { return '<text x="' + it.x + '" y="' + (sy + i * step) + '" text-anchor="middle" font-size="24" font-weight="700" fill="#6d28d9">' + esc(c) + '</text>'; }).join(''); }
+        else parts += '<text x="' + it.x + '" y="' + (it.y + 9) + '" text-anchor="middle" font-size="26" font-weight="700" fill="' + (isPub ? '#0369a1' : '#6d28d9') + '">' + label + '</text>';
+      });
+      tents.forEach(function (it) {
+        var st = stat(it.k), ratio = st.tot ? st.arr / st.tot : 0, pts = [];
+        for (var i = 0; i < 16; i++) { var a = i * Math.PI / 8 - Math.PI / 2, f = i % 2 ? 0.74 : 1; pts.push((it.x + (it.w / 2) * f * Math.cos(a)).toFixed(1) + ',' + (it.y + (it.h / 2) * f * Math.sin(a)).toFixed(1)); }
+        var col = 'rgb(' + Math.round(254 + (134 - 254) * ratio) + ',' + Math.round(243 + (239 - 243) * ratio) + ',' + Math.round(199 + (172 - 199) * ratio) + ')';
+        parts += '<g class="tentg" data-z="' + esc(it.k) + '" style="cursor:pointer"><polygon points="' + pts.join(' ') + '" fill="' + col + '" stroke="#d97706" stroke-width="3"/>' +
+          '<text x="' + it.x + '" y="' + (it.y - 6) + '" text-anchor="middle" font-size="44" font-weight="900" fill="#111827">' + esc(it.k) + '</text>' +
+          '<text x="' + it.x + '" y="' + (it.y + 30) + '" text-anchor="middle" font-size="26" font-weight="700" fill="#374151">' + st.arr + '/' + st.tot + '</text>' +
+          '<text x="' + it.x + '" y="' + (it.y + 56) + '" text-anchor="middle" font-size="17" fill="#6b7280">' + esc(it.note || '') + '</text></g>';
+      });
+      svg = '<svg viewBox="' + (x0 - 20) + ' ' + (y0 - 20) + ' ' + (x1 - x0 + 40) + ' ' + (y1 - y0 + 40) + '" role="img" aria-label="場地全圖">' + parts + '</svg>';
+      title = '<h4>場地全圖(點帳篷放大看每張桌;顏色越綠代表越多人到)</h4>';
+    }
+    return head + title + '<div class="mapw">' + svg + '</div><div id="tdet"></div>' + tail;
+  }
+  function dashMap(d) {
+    if ((L.items || []).some(function (i) { return i.kind === 'tent'; })) return dashFloor(d);
+    var s = d.s, rank = function (t) { return t.inAt && t.giftAt ? 0 : (t.inAt ? 1 : 2); }, CELL = 120;
+    var groups = {}, noTable = 0;
+    d.l.forEach(function (t) { var k = String(t.table || '').trim(); if (!k) { noTable++; return; } (groups[k] = groups[k] || []).push(t); });
+    var keys = Object.keys(groups).sort(function (a, b) { var na = parseFloat(a), nb = parseFloat(b); return (!isNaN(na) && !isNaN(nb)) ? na - nb : (a < b ? -1 : a > b ? 1 : 0); });
+    var items = (L.items || []).map(function (x) { return x; }), placed = {}, maxX = 1, maxY = 1;
+    items.forEach(function (it) { if (!it.special) placed[it.k] = 1; maxX = Math.max(maxX, it.x + (it.special ? it.w : 1) - 1); maxY = Math.max(maxY, it.y + (it.special ? it.h : 1) - 1); });
+    var cols;
+    if (!items.length) {                                   // 還沒建立「桌位」分頁:自動排成格子,上方放舞台
+      cols = Math.max(3, Math.ceil(Math.sqrt(keys.length * 1.3)));
+      items.push({ k: '舞台', special: true, x: 1, y: 1, w: cols, h: 1 });
+      keys.forEach(function (k, i) { items.push({ k: k, x: i % cols + 1, y: Math.floor(i / cols) + 2, seats: 0 }); });
+      maxX = cols; maxY = Math.floor((keys.length - 1) / cols) + 2;
+    } else {                                               // 有票但版面沒列到的桌:排在最下面
+      cols = Math.max(maxX, 4);
+      keys.filter(function (k) { return !placed[k]; }).forEach(function (k, i) { items.push({ k: k, x: i % cols + 1, y: maxY + 1 + Math.floor(i / cols), seats: 0 }); });
+      items.forEach(function (it) { maxY = Math.max(maxY, it.y + (it.special ? it.h : 1) - 1); });
+    }
+    var svg = '<svg viewBox="0 0 ' + (cols * CELL) + ' ' + (maxY * CELL) + '" style="min-width:' + Math.max(280, cols * 44) + 'px" role="img" aria-label="場地桌位圖">';
+    items.forEach(function (it) {
+      var x0 = (it.x - 1) * CELL, y0 = (it.y - 1) * CELL;
+      if (it.special) {
+        var w = it.w * CELL - 16, h = it.h > 1 ? it.h * CELL - 16 : 48, yy = it.h > 1 ? y0 + 8 : y0 + (CELL - 48) / 2;
+        svg += '<rect x="' + (x0 + 8) + '" y="' + yy + '" width="' + w + '" height="' + h + '" rx="10" fill="#ede9fe" stroke="#c4b5fd"/>' +
+          '<text x="' + (x0 + 8 + w / 2) + '" y="' + (yy + h / 2 + 6) + '" text-anchor="middle" font-size="19" font-weight="700" fill="#6d28d9">' + esc(it.k) + '</text>';
+        return;
+      }
+      var ts = (groups[it.k] || []).slice().sort(function (a, b) { return rank(a) - rank(b) || suffix(a) - suffix(b); });
+      var arrived = ts.filter(function (t) { return t.inAt; }).length, full = ts.length > 0 && arrived === ts.length;
+      var cap = Math.max(it.seats || L.seats || 10, ts.length), cx = x0 + CELL / 2, cy = y0 + CELL / 2;
+      var sr = cap > 12 ? 5.5 : 7.5, rr = 40 + (cap > 12 ? (cap - 12) * 1.3 : 0);
+      var seats = '';
+      for (var i = 0; i < cap; i++) {
+        var a = (i / cap) * 2 * Math.PI - Math.PI / 2, px = cx + rr * Math.cos(a), py = cy + rr * Math.sin(a), t = ts[i];
+        var fill = t ? ['#16a34a', '#38bdf8', '#cbd5e1'][rank(t)] : '#fff';
+        seats += '<circle cx="' + px.toFixed(1) + '" cy="' + py.toFixed(1) + '" r="' + sr + '" fill="' + fill + '" stroke="' + (t ? fill : '#d1d5db') + '" stroke-width="1.5"/>';
+      }
+      var label = String(it.k), fs = label.length > 3 ? 15 : 24;
+      svg += '<g class="mt' + (selTable === it.k ? ' sel' : '') + '" data-k="' + esc(it.k) + '">' +
+        '<circle class="tc" cx="' + cx + '" cy="' + cy + '" r="29" fill="' + (full ? '#dcfce7' : '#f3f4f6') + '" stroke="' + (full ? '#16a34a' : '#d1d5db') + '" stroke-width="2"/>' + seats +
+        '<text x="' + cx + '" y="' + (cy + 1) + '" text-anchor="middle" font-size="' + fs + '" font-weight="900" fill="#111827">' + esc(label) + '</text>' +
+        '<text x="' + cx + '" y="' + (cy + 16) + '" text-anchor="middle" font-size="12" fill="#6b7280">' + arrived + '/' + ts.length + '</text></g>';
+    });
+    svg += '</svg>';
+    return '<div class="bn" style="text-align:center">' + s.in + '<small> / ' + s.total + ' 人已入座</small></div>' +
+      '<div class="lg" style="justify-content:center;margin-top:6px"><span><i class="g"></i> 已報到並領禮</span><span><i class="b"></i> 已報到、未領禮</span><span><i style="background:#cbd5e1"></i> 還沒到</span><span><i style="background:#fff;border:1.5px solid #d1d5db;width:9px;height:9px"></i> 空位</span></div>' +
+      '<h4>場地桌位圖(點桌子看名單)</h4><div class="mapw">' + svg + '</div><div id="tdet"></div>' +
+      (noTable ? '<div class="org" style="margin-top:6px">還有 ' + noTable + ' 人尚未排桌,不會出現在圖上。</div>' : '') +
+      '<h4>各類別(已到 / 預計)</h4><div class="tg">' + d.types.map(function (k) { var o = d.byType[k];
+        return '<div class="t1"><span>' + esc(k) + '</span><b>' + o.i + '<em> / ' + o.n + '</em></b></div>'; }).join('') + '</div>';
+  }
+  function tableDetail(k, d) {
+    var rank = function (t) { return t.inAt && t.giftAt ? 0 : (t.inAt ? 1 : 2); };
+    var ts = d.l.filter(function (t) { return String(t.table || '').trim() === k; }).sort(function (a, b) { return rank(a) - rank(b) || suffix(a) - suffix(b); });
+    return '<div class="tb open" style="cursor:default"><div class="th"><b>第 ' + esc(k) + ' 桌</b><span>' + ts.filter(function (t) { return t.inAt; }).length + '/' + ts.length + ' 已到</span></div><div class="tl">' +
+      (ts.length ? ts.map(function (t) { return '<div class="tr"><span>' + esc(t.name || t.code) + '</span><em class="' + ['g', 'b', 'n'][rank(t)] + '">' + (t.inAt ? (t.giftAt ? '已報到' : '未領禮') : '未到') + '</em></div>'; }).join('') : '<div class="tr"><span>這桌還沒有人</span></div>') + '</div></div>';
+  }
+  function renderDash() {
+    dashOn = true; cur = ''; $('banner').innerHTML = '';
+    var s = computeStats();
+    if (!s.total) {
+      $('result').innerHTML = '<div class="card dash"><div class="who">目前沒有任何報到名額</div><div class="org" style="margin-top:6px">請先在試算表按選單「④ 由回函產生票券」,或確認網路連線。</div></div>';
+      return;
+    }
+    var d = dashData();
+    var body = dashStyle === 'map' ? dashMap(d) : (dashStyle === 'tile' ? dashTile(d) : (dashStyle === 'dots' ? dashDots(d) : dashRing(d)));
+    $('result').innerHTML = '<div class="card dash"><div class="seg">' + DASH_STYLES.map(function (x) {
+      return '<button data-s="' + x[0] + '" class="' + (dashStyle === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>' +
+      body + dashDesks(s) + dashSeats(d) + dashDiets(s) + dashRecent(d) + '<button class="link" id="dRoster">👥 查看誰還沒到(名冊)</button></div>';
+    [].forEach.call($('result').querySelectorAll('.tentg'), function (g) { g.onclick = function () { selTent = g.dataset.z; selTable = ''; renderDash(); window.scrollTo(0, 0); }; });
+    if ($('floorBack')) $('floorBack').onclick = function () { selTent = ''; selTable = ''; renderDash(); };
+    [].forEach.call($('result').querySelectorAll('.mt'), function (g) {
+      g.onclick = function () { selTable = (selTable === g.dataset.k ? '' : g.dataset.k); renderDash(); };
+    });
+    if (dashStyle === 'map' && selTable && $('tdet')) $('tdet').innerHTML = tableDetail(selTable, d);
+    [].forEach.call($('result').querySelectorAll('.tb:not(.open)'), function (c) { c.onclick = function () { c.querySelector('.tl').classList.toggle('hidden'); c.classList.toggle('open'); }; });
+    [].forEach.call($('result').querySelectorAll('.seg button'), function (b) { b.onclick = function () { dashStyle = b.dataset.s; store.set('dash2', dashStyle); renderDash(); }; });
+    $('dRoster').onclick = function () {
+      rFilter = 'waiting';
+      if ($('roster').classList.contains('hidden')) $('rosterBtn').click(); else renderRoster();
+      $('roster').scrollIntoView();
+    };
+  }
+  $('dashBtn').onclick = function () { renderDash(); window.scrollTo(0, 0); $('q').focus(); };
+
+  /* ───── 桌位(場配圖桌號):桌次對照與每桌人數 ───── */
+  function tkey(v) { return String(v == null ? '' : v).trim().toUpperCase(); }
+  function setTables(a) {
+    TB = Array.isArray(a) ? a : []; TBMAP = {};
+    TB.forEach(function (t) { TBMAP[t.k] = t; });
+  }
+  /* 「桌位」分頁沒資料時(TB 空)不做對照,避免全部誤報 */
+  function tableOk(v) { return !TB.length || !!TBMAP[tkey(v)]; }
+  function tableChip(v) {
+    if (!String(v == null ? '' : v).trim()) return '<span class="chip">桌次 未排</span>';
+    return tableOk(v) ? '<span class="chip">桌次 ' + esc(v) + '</span>'
+      : '<span class="chip bad">桌次 ' + esc(v) + '(桌次未對應場配圖)</span>';
+  }
+  /* 每桌已安排人數 / 座位數;超過座位數標紅 */
+  function dashSeats(d) {
+    if (!TB.length) return '';
+    var cnt = {}, unk = {};
+    d.l.forEach(function (t) {
+      if (t.type === '民眾' && !t.inAt && norm(t.code) === norm(t.party)) return;   // 還沒到的民眾持證人不算
+      var raw = String(t.table || '').trim(); if (!raw) return;
+      var k = tkey(raw);
+      if (TBMAP[k]) cnt[k] = (cnt[k] || 0) + 1; else unk[raw] = (unk[raw] || 0) + 1;
+    });
+    var used = TB.filter(function (t) { return cnt[t.k]; }), over = used.filter(function (t) { return cnt[t.k] > t.seats; });
+    var asg = 0, cap = 0; TB.forEach(function (t) { asg += cnt[t.k] || 0; cap += t.seats; });
+    var h = '<h4>每桌安排人數 / 座位數</h4><div class="chipsd"><span class="cd">已安排 <b>' + asg + '</b> / 座位 <b>' + cap + '</b></span>' +
+      '<span class="cd"' + (over.length ? ' style="color:var(--bad);font-weight:700"' : '') + '>超過座位 <b>' + over.length + '</b> 桌</span></div>';
+    over.forEach(function (t) {
+      h += '<div class="dr" style="color:var(--bad)"><span>⚠ ' + esc(t.k) + ' <span class="sm">' + esc(t.zone) + '</span></span><b>' + cnt[t.k] + ' / ' + t.seats + '(超過 ' + (cnt[t.k] - t.seats) + ')</b></div>';
+    });
+    Object.keys(unk).forEach(function (k) {
+      h += '<div class="dr" style="color:var(--warn)"><span>⚠ ' + esc(k) + ' <span class="sm">桌次未對應場配圖</span></span><b>' + unk[k] + ' 人</b></div>';
+    });
+    if (used.length) h += '<details style="margin-top:8px"><summary class="sm">全部有安排的桌(' + used.length + ' 桌)</summary><div class="chipsd" style="margin-top:6px">' +
+      used.map(function (t) { return '<span class="cd"' + (cnt[t.k] > t.seats ? ' style="color:var(--bad);font-weight:700"' : '') + '>' + esc(t.k) + ' <b>' + cnt[t.k] + '/' + t.seats + '</b></span>'; }).join('') + '</div></details>';
+    return h;
+  }
+
+  /* ───── 本機搜尋(瞬間完成) ───── */
+  function banner(kind, title, sub) {
+    $('banner').innerHTML = '<div class="banner ' + kind + '">' + title + (sub ? '<small>' + sub + '</small>' : '') + '</div>';
+  }
+  /* 備用憑證 / 不在名單的來賓:現場新增並報到(需連線) */
+  function isSpare(code) {
+    if (!SPARE) return false;
+    var m = String(code).trim().toUpperCase().match(/^([A-Z]*)(\d+)$/);
+    return !!m && m[1] === SPARE.prefix && m[2].length === SPARE.width && +m[2] >= SPARE.from && +m[2] <= SPARE.to;
+  }
+  function walkinCard(code) {
+    dashOn = false; cur = ''; $('banner').innerHTML = '';
+    $('result').innerHTML = '<div class="card"><div class="who">' + (code ? '備用貴賓憑證 ' + esc(code) : '現場新增來賓') + '</div>' +
+      '<div class="org">' + (code ? '這張卡尚未登記,可以直接入場。' : '這位不在名單上。') + '姓名、單位可以先空白,建議詢問後填寫。</div>' +
+      '<input class="wi" id="wName" placeholder="姓名(可空白)" autocomplete="off"><input class="wi" id="wOrg" placeholder="單位 / 職稱(可空白)" autocomplete="off">' +
+      '<div class="actions"><button class="btn main" id="wGo">✅ 報到並發禮</button><button class="link" id="wCancel">取消</button></div></div>';
+    $('wName').focus();
+    $('wCancel').onclick = function () { $('result').innerHTML = ''; $('q').focus(); };
+    $('wGo').onclick = function () {
+      if (needDesk()) return;
+      var btn = $('wGo'); btn.disabled = true;
+      google.script.run.withSuccessHandler(function (r) {
+        if (r && r.auth === false) { showLogin(r.error); return; }
+        if (!r || !r.ok) { btn.disabled = false; toast('⚠ ' + ((r && r.error) || '新增失敗')); return; }
+        pulling = false;
+        pullSnapshot(function () {
+          if (partyTickets(r.code).length) showParty(r.code, '', '<div class="banner ok">✔ 已新增並報到<small>' + esc(r.code) + '・請引導入座</small></div>');
+          toast('已新增 ' + r.code);
+        });
+      }).withFailureHandler(function () { btn.disabled = false; toast('⚠ 目前離線,無法新增。請恢復連線後再試。'); })
+        .api(PIN, 'addGuest', { code: code || '', name: $('wName').value, org: $('wOrg').value, desk: DESK, opId: uid() });
+    };
+  }
+  $('walkBtn').onclick = function () { walkinCard(''); window.scrollTo(0, 0); };
+
+  function search(text) {
+    text = String(text || '').trim(); if (!text) return;
+    $('q').value = ''; $('banner').innerHTML = ''; dashOn = false;
+    var q = extractCode(text), key = norm(q), l = list();
+    var exact = l.filter(function (t) { return norm(t.code) === key; })[0];
+    if (exact) {
+      var pid0 = exact.party, ts0 = partyTickets(pid0), t0 = lastAuto[norm(pid0)];
+      if (t0 && Date.now() - t0 < 10000) {   // 同一台剛自動報到完又被重複掃到:溫和提示,不當成異常
+        showParty(pid0, '', '<div class="banner ok">✔ 剛剛已完成報到<small>重複掃描,沒有重複記錄</small></div>');
+      } else if (AUTO && ts0.length && !ts0.some(function (t) { return t.inAt; }) && !needDesk()) {
+        showParty(pid0, ''); lastAuto[norm(pid0)] = Date.now(); run('both', true);   // 全組未到、非警示:直接報到並發禮
+      } else showParty(pid0, exact.code);
+      $('q').focus(); return;
+    }
+    var parties = {};
+    l.forEach(function (t) {
+      if (norm(t.code).indexOf(key) >= 0 || norm(t.name).indexOf(key) >= 0 || norm(t.org).indexOf(key) >= 0 || norm(t.party) === key) parties[norm(t.party)] = t.party;
+    });
+    var ks = Object.keys(parties);
+    if (!ks.length && isSpare(q)) { walkinCard(String(q).trim().toUpperCase()); return; }
+    if (!ks.length) { $('result').innerHTML = ''; banner('bad', '❌ 查無此人:' + esc(text), '請改用姓名或單位搜尋,或請賓客出示邀請函'); }
+    else if (ks.length === 1) showParty(parties[ks[0]], '');
+    else renderList(ks.slice(0, 30).map(function (k) { return parties[k]; }));
+    $('q').focus();
+  }
+  function drawAuto() {
+    $('autoBtn').textContent = AUTO ? '⚡ 掃描後自動報到:開(點此改為手動確認)' : '✋ 手動確認模式(點此改為掃描後自動報到)';
+  }
+  $('autoBtn').onclick = function () { AUTO = !AUTO; store.set('auto', AUTO ? 'on' : 'off'); drawAuto(); $('q').focus(); };
+  drawAuto();
+  $('go').onclick = function () { search($('q').value); };
+  $('q').onkeydown = function (e) { if (e.key === 'Enter') search($('q').value); };
+
+  function renderList(ids) {
+    $('result').innerHTML = '<div class="card list"><b>找到多組,請點選:</b>' + ids.map(function (id) {
+      var ts = partyTickets(id), h = ts[0], done = ts.filter(function (t) { return t.inAt; }).length;
+      return '<div class="row" data-id="' + esc(id) + '"><div><b>' + esc(h.name || id) + '</b> <span class="org">' + esc(h.org) + '</span></div><div>' + done + '/' + ts.length + ' 人已到</div></div>';
+    }).join('') + '</div>';
+    [].forEach.call(document.querySelectorAll('.list .row'), function (r) { r.onclick = function () { showParty(r.dataset.id, ''); }; });
+  }
+
+  function stText(t) {
+    if (t.inAt && t.giftAt) return '<span class="st done">✔ 已報到 ' + esc(t.inAt) + '(' + esc(t.inDesk) + '號處)・已領禮</span>';
+    if (t.inAt) return '<span class="st part">已報到 ' + esc(t.inAt) + '(' + esc(t.inDesk) + '號處)・尚未領禮</span>';
+    return '<span class="st none">尚未報到</span>';
+  }
+  function showParty(pid, focus, preBanner) {
+    cur = pid; dashOn = false;
+    var ts = partyTickets(pid); if (!ts.length) return;
+    var p = ts[0];
+    var h = '<div class="card"><div class="who">' + esc(p.name || pid) + '</div><div class="org">' + esc(p.org) + (p.type ? '・' + esc(p.type) : '') + '・代號 ' + esc(pid) + '</div>' +
+      '<div class="chips">' + tableChip(p.table) + '<span class="chip gift">🎁 ' + esc(giftSummary(ts)) + '</span>' + (p.flag === '現場來賓' ? '<span class="chip">現場來賓</span>' : '') + '</div>';
+    curGate = false;   // 出示 QR 或報上姓名即可放行:不再擋關,只留提示
+    if (p.flag === '回函不出席' && !ts.some(function (t) { return t.inAt; })) h += '<div class="banner warn">ℹ 此貴賓回函曾填「不出席」<small>仍可正常報到,資料已標記。</small></div>';
+    ts.forEach(function (t) {
+      var done = t.inAt && t.giftAt;
+      h += '<div class="t"><input type="checkbox" data-c="' + esc(t.code) + '"' + (done ? '' : ' checked') + '>' +
+        '<div class="info"><div class="nm">' + esc(t.name || t.code) + '<span class="diet dd' + (t.diet ? '' : ' empty') + '" data-dd="' + esc(t.code) + '">' + (t.diet ? esc(t.diet) : '＋填葷素') + '</span>' + (t.gift ? '<span class="diet gf">🎁 ' + esc(t.gift) + '</span>' : '') + '</div>' +
+        '<div class="st">' + esc(t.code) + '・' + stText(t) + '</div></div>' +
+        (t.inAt ? '<button class="undo" data-u="' + esc(t.code) + '" data-w="' + (t.giftAt ? 'gift' : 'in') + '">' + (t.giftAt ? '撤銷領禮' : '撤銷報到') + '</button>' : '') + '</div>';
+    });
+    h += '<div class="actions"><button class="btn main" id="doBoth"></button><button class="btn sec" id="doIn"></button>' +
+      (p.type === '民眾' && ts.length >= 2 ? '<div class="org" style="margin-top:6px">民眾最多帶 1 位同行者(已滿)</div>' : '<button class="link" id="addM">＋ ' + (p.type === '民眾' ? '新增 1 位同行者(領 B禮)' : '臨時多一位同行者') + '(需連線)</button>') + '</div></div>';
+    $('result').innerHTML = h;
+    if (preBanner) $('banner').innerHTML = preBanner;
+    else if (focus) {
+      var f = T[norm(focus)];
+      if (f && f.inAt && f.giftAt) banner('bad', '⚠ ' + esc(f.code) + ' 已報到並領禮過', esc(f.inAt) + ',' + esc(f.inDesk) + ' 號報到處。請確認是否為重複入場。');
+      else if (f && f.inAt) banner('warn', esc(f.code) + ' 已報到,但尚未領禮', '點下方綠色按鈕補發禮品');
+    }
+    [].forEach.call(document.querySelectorAll('.t input'), function (c) { c.onchange = updBtns; });
+    [].forEach.call(document.querySelectorAll('.undo'), function (b) {
+      b.onclick = function () {
+        if (needDesk() || !confirm(b.textContent + ':' + b.dataset.u + ' ?')) return;
+        var t = T[norm(b.dataset.u)]; delete lastAuto[norm(pid)];
+        if (b.dataset.w === 'gift') { t.giftAt = ''; t.giftDesk = ''; } else { t.inAt = t.inDesk = t.giftAt = t.giftDesk = ''; }
+        Q.push({ kind: 'undo', opId: uid(), code: t.code, what: b.dataset.w, desk: DESK });
+        saveLocal(); renderStats(); renderSync(); pump(); showParty(pid, '');
+      };
+    });
+    [].forEach.call(document.querySelectorAll('.dd'), function (b) {
+      b.onclick = function () {
+        if (needDesk()) return;
+        var code = b.dataset.dd;
+        askDiet(code + ' 的葷素', false, function (d) { setDiet(code, d, pid); });
+      };
+    });
+    $('doBoth').onclick = function () { run('both'); };
+    $('doIn').onclick = function () { run('in'); };
+    if ($('addM')) $('addM').onclick = function () {
+      if (needDesk()) return;
+      askDiet('臨時新增 ' + pid + ' 的同行者:葷素?', true, function (diet) {
+        google.script.run.withSuccessHandler(function (r) {
+          if (r && r.auth === false) { showLogin(r.error); return; }
+          if (!r || !r.ok) { toast('⚠ ' + ((r && r.error) || '新增失敗')); return; }
+          pulling = false;
+          pullSnapshot(function () {
+            showParty(pid, r.code); toast('已新增 ' + r.code);
+            var nt = T[norm(r.code)];
+            if (AUTO && p.type === '民眾' && nt && !nt.inAt) run('both', true);   // 民眾同行者:自動報到並領 B禮
+          });
+        }).withFailureHandler(function () { toast('⚠ 目前離線,無法新增。請恢復連線後再試。'); }).api(PIN, 'addMember', { party: pid, desk: DESK, diet: diet });
+      });
+    };
+    updBtns();
+  }
+  /* 葷素選擇視窗:cb(字串);'' 代表「先不填」;取消不會呼叫 cb */
+  var dietCb = null;
+  function askDiet(title, allowSkip, cb) {
+    dietCb = cb; $('dietTitle').textContent = title;
+    $('dOtherBox').classList.add('hidden'); $('dOtherIn').value = '';
+    $('dSkip').classList.toggle('hidden', !allowSkip);
+    $('dietDlg').classList.remove('hidden');
+  }
+  function dietDone(v) { $('dietDlg').classList.add('hidden'); var f = dietCb; dietCb = null; if (f && v !== null) f(v); }
+  $('dMeat').onclick = function () { dietDone('葷食'); };
+  $('dVeg').onclick = function () { dietDone('素食'); };
+  $('dSkip').onclick = function () { dietDone(''); };
+  $('dCancel').onclick = function () { dietDone(null); };
+  $('dOther').onclick = function () { $('dOtherBox').classList.remove('hidden'); $('dOtherIn').focus(); };
+  $('dOtherOk').onclick = function () { var v = $('dOtherIn').value.trim(); if (v) dietDone('其他:' + v); };
+  $('dOtherIn').onkeydown = function (e) { if (e.key === 'Enter') $('dOtherOk').click(); };
+  function setDiet(code, diet, pid) {
+    var t = T[norm(code)]; if (!t) return;
+    t.diet = diet;
+    Q.push({ kind: 'setDiet', opId: uid(), code: t.code, diet: diet, desk: DESK });
+    saveLocal(); renderStats(); renderSync(); pump(); showParty(pid, '');
+  }
+  /* 一組人可能有兩種禮(本人 A禮、同行者 B禮):彙總成「A禮 × 1、B禮 × 2」 */
+  function giftSummary(arr) {
+    var c = {}, order = [];
+    arr.forEach(function (t) { var g = t.gift || '報到禮'; if (!(g in c)) { c[g] = 0; order.push(g); } c[g]++; });
+    return order.map(function (g) { return g + ' × ' + c[g]; }).join('、');
+  }
+  function picked() { return [].filter.call(document.querySelectorAll('.t input'), function (c) { return c.checked; }).map(function (c) { return c.dataset.c; }); }
+  function updBtns() {
+    var n = picked().length;
+    $('doBoth').textContent = '✅ 報到並發禮(' + n + ' 人)';
+    $('doIn').textContent = '只報到,禮品稍後再發(' + n + ' 人)';
+    $('doBoth').disabled = $('doIn').disabled = n === 0 || curGate;
+  }
+
+  /* 按下去立刻生效(先改本機),再排隊送到試算表 */
+  function run(mode, auto) {
+    if (needDesk()) return;
+    var codes = picked(); if (!codes.length) return;
+    var pid = cur, p = partyTickets(pid)[0], changed = [], ok = 0, dup = [], gifted = [];
+    if (p && p.type === '民眾') {   // 民眾同行者須與持證人一同報到
+      var hold = T[norm(pid)];
+      if (hold && !hold.inAt && codes.some(function (c) { return norm(c) !== norm(pid); }) && !codes.some(function (c) { return norm(c) === norm(pid); })) { toast('民眾的同行者須與持證人一同報到,請同時勾選持證人'); return; }
+    }
+    codes.forEach(function (c) {
+      var t = T[norm(c)]; if (!t) return;
+      var did = false;
+      if (!t.inAt) { t.inAt = nowStr(); t.inDesk = DESK; did = true; }
+      if (mode === 'both' && !t.giftAt) { t.giftAt = nowStr(); t.giftDesk = DESK; did = true; gifted.push(t); }
+      if (did) { changed.push(t.code); ok++; } else dup.push(t);
+    });
+    if (changed.length) Q.push({ kind: 'process', opId: uid(), codes: changed, mode: mode, desk: DESK });
+    saveLocal(); renderStats(); renderSync(); pump();
+    var b = '';
+    if (ok) b += '<div class="banner ok">' + (auto ? '⚡ 已自動報到 ' : '✔ 完成 ') + ok + ' 人' + (mode === 'both' && gifted.length ? '・請發放 ' + esc(giftSummary(gifted)) : '') + '<small>請引導至「第 ' + esc(p.table || '?') + ' 桌」' + (auto ? '。人數不對?在下方點該人的「撤銷報到」' : '') + '</small></div>';
+    if (dup.length) b += '<div class="banner bad">⚠ ' + dup.length + ' 人先前已處理過:' + dup.map(function (d) { return esc(d.code); }).join('、') + '<small>' + esc(dup[0].inAt) + ',' + esc(dup[0].inDesk) + ' 號報到處。這次沒有重複記錄。</small></div>';
+    showParty(pid, '', b);
+    $('q').focus();
+  }
+
+  /* 掃描器等於「自動打字」:不管游標在哪(例如剛點過勾選框),只要有字打進來,
+     就自動移到輸入框,避免掃描的字被吃掉或誤按到按鈕。 */
+  document.addEventListener('keydown', function (e) {
+    if ($('app').classList.contains('hidden')) return;
+    var a = document.activeElement;
+    if (a && (a.tagName === 'TEXTAREA' || (a.tagName === 'INPUT' && a.type !== 'checkbox' && a.type !== 'radio'))) return;  // 正在文字框打字(輸入框、名冊搜尋、葷素)就不要搶
+    if (e.ctrlKey || e.metaKey || e.altKey || e.key.length !== 1) return;
+    $('q').focus();
+  }, true);
+  /* 點空白處也回到輸入框,保持隨時可掃 */
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    if ($('app').classList.contains('hidden')) return;
+    if (t.closest && t.closest('button, input, a, .row, #dietDlg, #roster')) return;
+    $('q').focus();
+  });
+
+  /* ───── 名冊:每位貴賓到了沒有 ───── */
+  var ROSTER = null, rFilter = 'waiting', rQuery = '';
+  var STATUS = { arrived: '已到', partial: '部分到', waiting: '尚未到', noreply: '未回函', declined: '不克出席' };
+  var FILTERS = [['waiting', '尚未到(已回函)'], ['partial', '部分到'], ['arrived', '已到'], ['noreply', '未回函'], ['declined', '不克出席'], ['all', '全部']];
+  function rStatus(g) {
+    var ts = partyTickets(g.code), inN = ts.filter(function (t) { return t.inAt; }).length;
+    if (inN) return inN === ts.length ? 'arrived' : 'partial';
+    if (g.rsvp === 'no') return 'declined';
+    if (g.rsvp === 'yes') return 'waiting';
+    return 'noreply';
+  }
+  function loadRoster() {
+    $('roster').innerHTML = '<div class="org">讀取名冊中…</div>';
+    google.script.run.withSuccessHandler(function (r) {
+      if (r && r.auth === false) { showLogin(r.error); return; }
+      if (!r || r.ok === false) { $('roster').innerHTML = '<div class="org">名冊讀取失敗:' + esc((r && r.error) || '未知原因') + '</div>'; return; }
+      ROSTER = r; renderRoster();
+    }).withFailureHandler(function (e) {
+      $('roster').innerHTML = '<div class="org">名冊讀取失敗(請檢查網路):' + esc((e && e.message) || e || '') + '</div>';
+    }).api(PIN, 'roster', {});
+  }
+  function renderRoster() {
+    if (!ROSTER) return;
+    var rows = ROSTER.rows.map(function (g) { var ts = partyTickets(g.code); g._s = rStatus(g); g._in = ts.filter(function (t) { return t.inAt; }).length; g._n = ts.length; return g; });
+    var cnt = { all: rows.length }; rows.forEach(function (g) { cnt[g._s] = (cnt[g._s] || 0) + 1; });
+    var q = norm(rQuery);
+    var shown = rows.filter(function (g) {
+      return (rFilter === 'all' || g._s === rFilter) && (!q || norm(g.name).indexOf(q) >= 0 || norm(g.org).indexOf(q) >= 0 || norm(g.code).indexOf(q) >= 0 || norm(g.type).indexOf(q) >= 0);
+    });
+    var h = '<div class="fl">' + FILTERS.map(function (f) {
+      return '<button data-f="' + f[0] + '" class="' + (rFilter === f[0] ? 'on' : '') + '">' + f[1] + ' ' + (cnt[f[0]] || 0) + '</button>';
+    }).join('') + '</div><input id="rq" placeholder="搜尋姓名、單位、類別、代號" value="' + esc(rQuery) + '" autocomplete="off">';
+    if (ROSTER.rsvpError) h += '<div class="org" style="color:var(--bad);margin-top:8px">⚠ 讀不到回函資料(' + esc(ROSTER.rsvpError) + '),「未回函/不克出席」可能不準。</div>';
+    h += '<div class="org" style="margin:8px 0">顯示 ' + shown.length + ' 位' + (shown.length > 300 ? '(只列前 300 位,請用搜尋縮小範圍)' : '') + '</div>';
+    h += shown.slice(0, 300).map(function (g) {
+      var extra = g._n > 1 ? '(' + g._in + '/' + g._n + ' 人)' : '';
+      return '<div class="rrow" data-c="' + esc(g.code) + '"><div class="a"><div class="nm">' + esc(g.name) + ' <span class="og">' + esc(g.code) + '</span></div>' +
+        '<div class="og">' + esc(g.org) + (g.table ? '・第 ' + esc(g.table) + ' 桌' : '') + '</div></div>' +
+        '<span class="badge b-' + g._s + '">' + STATUS[g._s] + extra + '</span></div>';
+    }).join('');
+    h += '<button class="link" id="rReload">↻ 重新讀取名冊(同步最新回函)</button>';
+    var keepFocus = document.activeElement && document.activeElement.id === 'rq', pos = keepFocus ? document.activeElement.selectionStart : 0;
+    $('roster').innerHTML = h;
+    [].forEach.call($('roster').querySelectorAll('.fl button'), function (b) { b.onclick = function () { rFilter = b.dataset.f; renderRoster(); }; });
+    $('rq').oninput = function () { rQuery = this.value; renderRoster(); };
+    if (keepFocus) { $('rq').focus(); try { $('rq').setSelectionRange(pos, pos); } catch (e) {} }
+    $('rReload').onclick = loadRoster;
+    [].forEach.call($('roster').querySelectorAll('.rrow'), function (r) {
+      r.onclick = function () {
+        if (!partyTickets(r.dataset.c).length) { toast('這位貴賓目前沒有報到名額(不克出席,或還沒按選單④)'); return; }
+        window.scrollTo(0, 0); search(r.dataset.c);
+      };
+    });
+  }
+  $('rosterBtn').onclick = function () {
+    var open = $('roster').classList.toggle('hidden') === false;
+    if (open) { if (ROSTER) renderRoster(); loadRoster(); }
+  };
+
+  window.addEventListener('online', function () { pump(); pullSnapshot(); });
+  if (PIN) boot(); else showLogin();
+})();
+</script>
+</body>
+</html>

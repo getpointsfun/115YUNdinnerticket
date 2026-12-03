@@ -9,7 +9,7 @@
  *   紀錄  — 每次報到/領禮/撤銷的流水帳
  */
 
-var SHEET = { GUESTS: '名單', PUBLIC: '民眾', RSVP: '回函', TICKETS: '票券', SETTINGS: '設定', LOG: '紀錄', MAIL: '寄信紀錄', LAYOUT: '桌位圖版面', TABLES: '桌位' };
+var SHEET = { GUESTS: '名單', PUBLIC: '民眾', RSVP: '回函', TICKETS: '票券', SETTINGS: '設定', LOG: '紀錄', MAIL: '寄信紀錄', LAYOUT: '桌位圖版面', TABLES: '桌位', SEATREC: '排位紀錄' };
 var MAX_PARTY = 4; // 本人 + 最多 3 位攜伴
 var COLS = 15;
 var DECLINED_FLAG = '回函不出席';
@@ -604,7 +604,68 @@ function readTickets_() {
   return { sh: sh, list: list };
 }
 
+/* ───────────── 排位紀錄 → 票券(自動) ─────────────
+ * 排位頁(座位排位)把「桌號/桌位ID/席次/姓名/單位」寫進「排位紀錄」分頁,每席固定一列。
+ * 這裡每次更新快照時檢查:有姓名、但還沒有票券的席位,就自動建一張票券(代號 S001、S002…,寫回「排位紀錄」F 欄)。
+ * 之後改姓名/單位/桌號會同步到票券;姓名被清空且尚未報到 → 標記「回函不出席」(現場掃到會提醒),重新填入就取消標記。
+ * 已報到的人若席位被改成別人,會替新的人另建一張票,不改動已報到那張的姓名。 */
+function seatRecState_(vals, byCode) {
+  var todo = false;
+  vals.forEach(function (r) {
+    var name = String(r[3]).trim(), org = String(r[4]).trim(), table = String(r[0]).trim(), code = String(r[5]).trim();
+    var t = code ? byCode[norm_(code)] : null;
+    if (!t) { if (name) todo = true; return; }
+    if (name) {
+      if (String(t.name).trim() !== name || String(t.org).trim() !== org || String(t.table).trim() !== table || t.flag === DECLINED_FLAG) todo = true;
+    } else if (!t.inAt && t.flag !== DECLINED_FLAG) todo = true;
+  });
+  return todo;
+}
+function syncSeatRecords_() {
+  var ss = ss_(), rec = ss.getSheetByName(SHEET.SEATREC);
+  if (!rec || rec.getLastRow() < 2) return 0;
+  var n = rec.getLastRow() - 1;
+  var peek = rec.getRange(2, 1, n, 6).getValues();
+  var d0 = readTickets_(), by0 = {};
+  d0.list.forEach(function (t) { by0[norm_(t.code)] = t; });
+  if (!seatRecState_(peek, by0)) return 0;
+  return withLock_(function () {
+    var vals = rec.getRange(2, 1, n, 6).getValues();
+    var d = readTickets_(), byCode = {}, used = {};
+    d.list.forEach(function (t) { byCode[norm_(t.code)] = t; used[norm_(t.code)] = true; });
+    var gs = readGuests_(); Object.keys(gs.byCode).forEach(function (k) { used[k] = true; });
+    var seq = 1, nextCode = function () { var c; do { c = 'S' + (seq < 10 ? '00' : seq < 100 ? '0' : '') + seq; seq++; } while (used[norm_(c)]); used[norm_(c)] = true; return c; };
+    var gift = getSetting_('備用貴賓報到禮') || 'A禮', last = Math.max(d.sh.getLastRow(), 1), rows = [], changed = 0;
+    var codes = vals.map(function (r) { return [String(r[5]).trim()]; });
+    vals.forEach(function (r, i) {
+      var name = String(r[3]).trim(), org = String(r[4]).trim(), table = String(r[0]).trim(), code = codes[i][0];
+      var t = code ? byCode[norm_(code)] : null;
+      if (t && name && t.inAt && String(t.name).trim() !== name) { t = null; code = ''; }   // 已報到的席位換了人:另建新票
+      if (!t) {
+        if (!name) { codes[i][0] = code; return; }
+        code = nextCode(); codes[i][0] = code;
+        rows.push(ticketRow_(code, code, 0, last + 1 + rows.length, '', '', { ext: true, name: name, org: org, type: '來賓', table: table, gift: gift }));
+        changed++; return;
+      }
+      if (name) {
+        if (String(t.name).trim() !== name || String(t.org).trim() !== org) { d.sh.getRange(t.row, 3, 1, 2).setValues([[name, org]]); changed++; }
+        if (String(t.table).trim() !== table) { d.sh.getRange(t.row, 7).setNumberFormat('@').setValue(table); changed++; }
+        if (t.flag === DECLINED_FLAG) { d.sh.getRange(t.row, 15).setValue(''); changed++; }
+      } else if (!t.inAt && t.flag !== DECLINED_FLAG) { d.sh.getRange(t.row, 15).setValue(DECLINED_FLAG); changed++; }
+    });
+    if (rows.length) {
+      d.sh.getRange(last + 1, 7, rows.length, 1).setNumberFormat('@');
+      d.sh.getRange(last + 1, 1, rows.length, COLS).setValues(rows);
+    }
+    rec.getRange(1, 6).setValue('代號');
+    rec.getRange(2, 6, n, 1).setNumberFormat('@').setValues(codes);
+    SpreadsheetApp.flush();
+    return changed;
+  });
+}
+
 function snapshot_() {
+  try { syncSeatRecords_(); } catch (e) {}
   var list = readTickets_().list.map(function (t) { delete t.row; return t; });
   var layout = { items: [], seats: 10 };
   try { layout = readLayout_(); } catch (e) {}

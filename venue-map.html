@@ -9,11 +9,11 @@
 @media (prefers-color-scheme:dark){:root{--bg:#1c201a;--fg:#ecebe4;--card:#272c25;--line:#444a3f;--mut:#a6ab98;--acc:#7fc3a0;--warn:#f0a070;--ok:#6fcf9a;--chip:#323830}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 -apple-system,"Noto Sans TC","PingFang TC",sans-serif}
-main{max-width:1500px;margin:0 auto;padding:14px 16px 40px}
+main{max-width:1900px;margin:0 auto;padding:14px 16px 40px}
 h1{font-size:22px;margin:4px 0 0;letter-spacing:.02em}
 .sub{font-size:13px;color:var(--mut);margin:2px 0 10px}
 .note{background:var(--card);border-left:4px solid var(--warn);padding:9px 13px;border-radius:8px;margin:8px 0 12px;font-size:13px}
-.layout{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:14px;align-items:start}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:14px;align-items:start}
 @media(max-width:1100px){.layout{grid-template-columns:1fr}}
 .mapcard{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px;position:relative}
 .tools{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:0 0 8px}
@@ -24,9 +24,9 @@ h1{font-size:22px;margin:4px 0 0;letter-spacing:.02em}
 .tools label{font-size:13px;margin-left:8px;cursor:pointer}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px}
 .chips button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
-#mapwrap{border-radius:10px;overflow:hidden;background:#e5e7e1;touch-action:none;cursor:grab}
+#mapwrap{height:68vh;min-height:380px;max-height:900px;border-radius:10px;overflow:hidden;background:#e5e7e1;touch-action:none;cursor:grab}
 #mapwrap.drag{cursor:grabbing}
-svg#map{width:100%;height:auto;display:block;user-select:none;-webkit-user-select:none}
+svg#map{width:100%;height:100%;display:block;user-select:none;-webkit-user-select:none}
 .hint{font-size:12px;color:var(--mut);margin:6px 2px 0}
 .legend{display:flex;flex-wrap:wrap;gap:5px 14px;font-size:12px;margin:8px 2px 0}
 .legend span{white-space:nowrap}
@@ -73,6 +73,7 @@ input.no{width:46px;border:1px solid var(--line);border-radius:5px;padding:3px 2
 svg.nolit .lit{display:none}
 .it{cursor:pointer}.it:hover .hl{stroke:#e0722a;stroke-width:2.6}
 #edBar{background:var(--chip);border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:0 0 8px;display:grid;gap:6px;font-size:13px}#edBar[hidden]{display:none}.edrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.edrow input[type=number]{width:70px}svg.edit .tb{pointer-events:none}svg.edit .edg{cursor:move}#tgEdit.on{background:var(--acc);color:#fff}
+#mapwrap.full{position:fixed;inset:0;z-index:60;height:100vh;max-height:none;border-radius:0}#fsBar,#fsInfo{display:none}body.fs #fsBar{display:flex;position:fixed;top:10px;right:10px;z-index:61;gap:6px}body.fs #fsInfo{display:block;position:fixed;left:10px;bottom:10px;z-index:61;max-width:min(360px,70vw);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:13px}body.fs #fsInfo:empty{display:none}#fsBar button{font-size:15px;padding:6px 12px}
 </style>
 </head>
 <body>
@@ -84,7 +85,7 @@ svg.nolit .lit{display:none}
  <div class="mapcard">
   <div class="tools">
    <button class="zi" id="zin" title="放大">＋</button><button class="zi" id="zout" title="縮小">－</button><span class="zlab" id="zlab">100%</span>
-   <label><input type="checkbox" id="tgLit" checked> 燈光</label><button id="tgEdit">✏️ 編輯版面</button>
+   <label><input type="checkbox" id="tgLit" checked> 燈光</label><button id="tgFull" title="全螢幕看地圖">⛶ 放大地圖</button><button id="tgEdit">✏️ 編輯版面</button>
   </div>
   <div id="edBar" hidden>
    <div><b id="edSel">拖曳地圖上的物件來移動(帳篷、舞台、取餐點、報到攤位、成果展、打卡區、廁所、入口…)</b></div>
@@ -94,6 +95,7 @@ svg.nolit .lit{display:none}
    <div id="edBox" hidden><textarea id="edTa" rows="6" style="width:100%"></textarea><button id="edApply">套用貼上的版面</button> <span id="edMsg" class="sum"></span></div>
    <div class="sum">改動會自動存在這個瀏覽器。要讓報到系統/排位頁同步新位置,請按「顯示 seatmap.json」複製後貼給我,或把「版面 JSON」貼給我。</div>
   </div>
+  <div id="fsBar"><button id="fsIn">＋</button><button id="fsOut">－</button><button id="fsAll">全區</button><button id="fsX">✕ 縮小</button></div><div id="fsInfo"></div>
   <div class="chips" id="chips"></div>
   <div id="mapwrap"><svg id="map" viewBox="0 0 2000 888" role="img" aria-label="場地配置圖"></svg></div>
   <div class="hint">滾輪或雙指縮放 ・ 拖曳平移 ・ 點選項目看資訊 ・ 右側清單可點「定位」飛到該項目</div>
@@ -378,14 +380,17 @@ function pick(o){const I=$("info");let h="";
 // ═════════════ 縮放與平移 ═════════════
 const VB0={x:0,y:0,w:2000,h:888};let vb={...VB0};
 const wrap=$("mapwrap");
-function clampVB(){vb.w=Math.max(70,Math.min(VB0.w,vb.w));vb.h=vb.w*VB0.h/VB0.w;vb.x=Math.max(VB0.x-30,Math.min(VB0.x+VB0.w-vb.w+30,vb.x));vb.y=Math.max(VB0.y-30,Math.min(VB0.y+VB0.h-vb.h+30,vb.y))}
+const ratio=()=>{const w=wrap.clientWidth||1,h=wrap.clientHeight||1;return h/w};
+const maxW=()=>Math.max(VB0.w,VB0.h/ratio());
+function clampVB(){const r=ratio();vb.w=Math.max(70,Math.min(maxW(),vb.w));vb.h=vb.w*r;
+ vb.x=vb.w>=VB0.w?(VB0.w-vb.w)/2:Math.max(VB0.x-30,Math.min(VB0.x+VB0.w-vb.w+30,vb.x));vb.y=vb.h>=VB0.h?(VB0.h-vb.h)/2:Math.max(VB0.y-30,Math.min(VB0.y+VB0.h-vb.h+30,vb.y))}
 function applyVB(){clampVB();svg.setAttribute("viewBox",`${vb.x} ${vb.y} ${vb.w} ${vb.h}`);const z=VB0.w/vb.w;$("zlab").textContent=Math.round(z*100)+"%";svg.classList.toggle("z1",z>=1.7);svg.classList.toggle("z2",z>=3.4);svg.classList.toggle("z3",z>=3.0);
  [...$("chips").children].forEach(b=>b.classList.remove("on"))}
 function toSvg(cx,cy){const r=svg.getBoundingClientRect();return{x:vb.x+(cx-r.left)/r.width*vb.w,y:vb.y+(cy-r.top)/r.height*vb.h}}
-function zoomAt(px,py,f){const nw=Math.max(70,Math.min(VB0.w,vb.w*f));const k=nw/vb.w;vb.x=px-(px-vb.x)*k;vb.y=py-(py-vb.y)*k;vb.w=nw;applyVB()}
+function zoomAt(px,py,f){const nw=Math.max(70,Math.min(maxW(),vb.w*f));const k=nw/vb.w;vb.x=px-(px-vb.x)*k;vb.y=py-(py-vb.y)*k;vb.w=nw;applyVB()}
 function zoomBtn(f){zoomAt(vb.x+vb.w/2,vb.y+vb.h/2,f)}
-function focusOn(x,y,w=440){vb.w=w;vb.h=w*VB0.h/VB0.w;vb.x=x-vb.w/2;vb.y=y-vb.h/2;applyVB()}
-function fit(){vb={...VB0};applyVB()}
+function focusOn(x,y,w=440){vb.w=w;vb.h=w*ratio();vb.x=x-vb.w/2;vb.y=y-vb.h/2;applyVB()}
+function fit(){const r=ratio(),w=Math.max(1300,Math.min(2000,VB0.h/r));vb={x:(w>=2000?1000:1150)-w/2,y:444-w*r/2,w,h:w*r};applyVB()}
 wrap.addEventListener("wheel",e=>{e.preventDefault();const p=toSvg(e.clientX,e.clientY);zoomAt(p.x,p.y,e.deltaY<0?.85:1.18)},{passive:false});
 const ptr=new Map();let last=null,dist0=0,moved=false;
 wrap.addEventListener("pointerdown",e=>{ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});moved=false;last={x:e.clientX,y:e.clientY};if(ptr.size===2){const [a,b]=[...ptr.values()];dist0=Math.hypot(a.x-b.x,a.y-b.y)}});
@@ -574,7 +579,11 @@ $("edApply").onclick=()=>{try{applyLayout($("edTa").value);$("edMsg").textConten
 $("edReset").onclick=()=>{if(!confirm("所有物件位置回到預設?(桌號、確認勾選不受影響)"))return;const d=defaults();CFG.tents.forEach((t,i)=>{t.x=d.tents[i].x;t.y=d.tents[i].y;t.th=d.tents[i].th});CFG.food.forEach((f,i)=>{f.x=d.food[i].x;f.y=d.food[i].y});CFG.admin.forEach((a,i)=>{a.x=d.admin[i].x;a.y=d.admin[i].y});CFG.pos=d.pos;CFG.market.gap=d.market.gap;save();SEL=null;renderMap();showSel()};
 $("edDl").onclick=()=>{const j=JSON.stringify(seatmapJSON(),null,1);$("edBox").hidden=false;$("edTa").value=j;$("edTa").select();$("edMsg").textContent="請複製上面的內容貼給我(或存成 seatmap.json)。"};
 
-drawBase();renderMap();applyVB();
+{const pick0=pick;pick=function(o){pick0(o);$("fsInfo").innerHTML=$("info").innerHTML}}
+function setFull(on){wrap.classList.toggle("full",on);document.body.classList.toggle("fs",on);document.body.style.overflow=on?"hidden":"";requestAnimationFrame(()=>{fit()})}
+$("tgFull").onclick=()=>setFull(true);$("fsX").onclick=()=>setFull(false);$("fsIn").onclick=()=>zoomBtn(.7);$("fsOut").onclick=()=>zoomBtn(1.4);$("fsAll").onclick=fit;
+window.addEventListener("keydown",e=>{if(e.key==="Escape"&&wrap.classList.contains("full"))setFull(false)});
+drawBase();renderMap();fit();window.addEventListener("resize",applyVB);
 </script>
 </body>
 </html>

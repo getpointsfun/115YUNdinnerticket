@@ -148,20 +148,20 @@ function defaults(){
   tents:[mk("星芒帳 1","D",1250,398,0,DC[0]),mk("星芒帳 2","D",1395,388,-8,DC[1]),mk("星芒帳 3","D",1495,290,90,DC[2]),
          mk("星芒帳 4","S",1210,543,0,DC[3]),mk("星芒帳 5","S",1358,535,0,DC[4]),mk("星芒帳 6","S",1512,538,0,DC[5]),mk("星芒帳 7","S",1652,542,0,DC[6])],
   beach:{rows:4,perRow:12,per:4,ok:false},
-  food:[{name:"葷食取餐區 1",kind:"葷",x:1128,y:325,ok:false},{name:"葷食取餐區 2",kind:"葷",x:1437,y:655,ok:false},{name:"葷食取餐區 3",kind:"葷",x:1848,y:641,ok:false},{name:"葷食取餐區 4",kind:"葷",x:1425,y:212,ok:false},
+  food:[{name:"葷食取餐區 1",kind:"葷",x:1075,y:330,ok:false},{name:"葷食取餐區 2",kind:"葷",x:1437,y:655,ok:false},{name:"葷食取餐區 3",kind:"葷",x:1848,y:641,ok:false},{name:"葷食取餐區 4",kind:"葷",x:1425,y:212,ok:false},
         {name:"甜點飲料區",kind:"葷",x:1214,y:654,ok:false},{name:"素食取餐區 1",kind:"素",x:1058,y:422,ok:false},{name:"素食取餐區 2",kind:"素",x:1705,y:407,ok:false}],
   admin:[{name:"醫護站",k:"med",x:912,y:722,ok:false},{name:"音控區",k:"G",x:1322,y:198,ok:false},{name:"表演團體休息區",k:"H",x:1347,y:196,ok:false},
          {name:"機車定檢與補助",k:"C",x:950,y:560,l:[-16,0,"end"],ok:false},{name:"植感生活・綠意配對趣",k:"C",x:950,y:590,l:[-16,0,"end"],ok:false},{name:"GTA6暨居家檢測",k:"C",x:1050,y:552,l:[16,-2,"start"],ok:false},
          {name:"貴賓報到處",k:"D",x:1092,y:605,l:[16,0,"start"],ok:false},{name:"民眾報到處",k:"E",x:1128,y:688,l:[16,0,"start"],ok:false},{name:"集點樂 - 抽獎區",k:"F",x:1143,y:732,l:[16,0,"start"],ok:false}],
   market:{gap:2.8,ok:false,names:["互動式體驗活動","小熊麻麻手作雞蛋糕","晴-水果糖葫蘆","Li家燒烤","美食小吃","撫子甜甜圈","興達丸家","安記美食","承鴻食品","一順手工香腸","黑妞黑糖糕","正義車輪餅","干嘛喝茶","愛思咖啡","芳如油飯","阿國師雲蒸薑母鴨","饅享受","第一鰻波","海男子紀家水產","金燕子奶茶西螺店"],oks:Array(20).fill(false)},
-  pos:{stage:{x:1232,y:215,rot:-14},gate:{x:1035,y:686},exA:{x:962,y:468,rot:0},exB:{x:1018,y:602},cam:{x:932,y:440,rot:0},wc0:{x:678,y:702},wc1:{x:1857,y:823},P:{x:455,y:618}},
+  pos:{stage:{x:1232,y:215,rot:0},gate:{x:1035,y:686},exA:{x:962,y:468,rot:0},exB:{x:1018,y:602},cam:{x:932,y:440,rot:0},wc0:{x:678,y:702},wc1:{x:1857,y:823},P:{x:455,y:618}},
   tableNo:defaultNos()
  };
 }
 const KEY="venueCfgV7",OLD="_none1",OLD2="_none2";
 let CFG=defaults();
 try{let s=localStorage.getItem(KEY),mig=false;if(!s){s=localStorage.getItem(OLD)||localStorage.getItem(OLD2);mig=!!s}if(s){const o=JSON.parse(s);if(o&&o.tents&&o.market){if(mig){delete o.beach;delete o.tableNo;o.tents.forEach((t,i)=>{if(TENT_COUNTS[i]!=null)t.tables=TENT_COUNTS[i]})}CFG=Object.assign(defaults(),o);CFG.tableNo=CFG.tableNo||{}}}}catch(e){}
-{const dp=defaults().pos;CFG.pos=CFG.pos||{};for(const k in dp)CFG.pos[k]=Object.assign({},dp[k],CFG.pos[k])}
+{const dp=defaults().pos;CFG.pos=CFG.pos||{};for(const k in dp)CFG.pos[k]=Object.assign({},dp[k],CFG.pos[k]);if(CFG.pos.stage.rot===-14)CFG.pos.stage.rot=0}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(CFG))}catch(e){}}
 
 // ═════════════ 底圖(自行繪製)═════════════
@@ -340,7 +340,7 @@ function renderMap(skip){
  {const g=grp({class:"it"});cur=g;icon(PK[0],PK[1],"P",18);T(PK[0],PK[1]+32,"貴賓停車場",13,"halo");cur=gDyn;g.addEventListener("click",()=>pick({type:"P"}));D(g,CFG.pos.P,"貴賓停車場")}
  // 沙灘桌(主辦圖 3 個圓形區)
  {const B=CFG.beach;
-  {const f=beachFrame(),[lx,ly]=R(f.cx,f.cy,0,BD-(B.rows*BPY)/2-13,f.th);T(lx,ly,`沙灘桌 ${B.rows*B.perRow} 桌`,13,"halo")}
+  {const f=beachFrame(),[lx,ly]=R(f.cx,f.cy,(11*BPX/2)+52,BD,f.th);T(lx,ly,`沙灘桌 ${B.rows*B.perRow} 桌`,13,"halo")}
   beachTables().forEach(tb=>{const no=CFG.tableNo[tb.id],f=!!no,g=grp({class:"it tb"});cur=g;
    for(let i=0;i<4;i++){const a=i*Math.PI/2+Math.PI/4;el("circle",{cx:tb.x+5.6*Math.cos(a),cy:tb.y+5.6*Math.sin(a),r:2.1,fill:"#f1f1ee",stroke:"#7b7f86","stroke-width":.7})}
    el("circle",{cx:tb.x,cy:tb.y,r:3.7,fill:f?"#eaf7ef":"#fff",stroke:f?"#2f8f5b":"#7f8793","stroke-width":1.1,"stroke-dasharray":f?"none":"2 1.5",class:"hl"});
@@ -352,8 +352,7 @@ function renderMap(skip){
  CFG.tents.forEach((t,i)=>{drawTent(t,i);ITEMS.push({kind:"tent",i,x:t.x,y:t.y})});
  // 燈光(成果展示區 A / B 必設)
  {cur=grp({class:"lit"});const lamp=(x,y,v)=>el("circle",{cx:x,cy:y,r:v?3.6:3,fill:v?"#ffe14d":"#fff6c4",stroke:"#d89a00","stroke-width":v?1.6:1.1});
-  {const[x,y]=EXA,th=(CFG.pos.exA.rot||0)*Math.PI/180;[-1,1].forEach(k=>lamp(x-k*14*Math.sin(th),y+k*14*Math.cos(th),true))}   // A:直式看板,上下各一盞,不畫光環
-  {const[x,y]=EXB;el("circle",{cx:x,cy:y,r:28,fill:"#ffe680",opacity:.34});for(let i=0;i<6;i++){const a=i/6*2*Math.PI;lamp(x+17*Math.cos(a),y+17*Math.sin(a),true)}}
+    {const[x,y]=EXB;el("circle",{cx:x,cy:y,r:28,fill:"#ffe680",opacity:.34});for(let i=0;i<6;i++){const a=i/6*2*Math.PI;lamp(x+17*Math.cos(a),y+17*Math.sin(a),true)}}
   cur=gDyn}
  if(EDIT&&SEL){cur=gDyn;el("circle",{cx:SEL.ref[SEL.kx||"x"],cy:SEL.ref.y,r:30,fill:"none",stroke:"#e0422a","stroke-width":2.5,"stroke-dasharray":"6 4"})}
  if(!skip)renderPanel();renderCards();

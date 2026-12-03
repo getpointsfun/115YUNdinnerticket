@@ -72,6 +72,7 @@ input.no{width:46px;border:1px solid var(--line);border-radius:5px;padding:3px 2
 .tools2{display:grid;gap:6px;margin:6px 0}.tools2 .g{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:12px}.tools2 input[type=text],.tools2 input[type=number],.tools2 select,.tools2 textarea{border:1px solid var(--line);border-radius:6px;padding:3px 6px;font:inherit;font-size:12px;background:var(--bg);color:var(--fg)}.tools2 textarea{width:100%;height:64px}
 svg.nolit .lit{display:none}
 .it{cursor:pointer}.it:hover .hl{stroke:#e0722a;stroke-width:2.6}
+#edBar{background:var(--chip);border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:0 0 8px;display:grid;gap:6px;font-size:13px}#edBar[hidden]{display:none}.edrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.edrow input[type=number]{width:70px}svg.edit .tb{pointer-events:none}svg.edit .edg{cursor:move}#tgEdit.on{background:var(--acc);color:#fff}
 </style>
 </head>
 <body>
@@ -83,7 +84,15 @@ svg.nolit .lit{display:none}
  <div class="mapcard">
   <div class="tools">
    <button class="zi" id="zin" title="放大">＋</button><button class="zi" id="zout" title="縮小">－</button><span class="zlab" id="zlab">100%</span>
-   <label><input type="checkbox" id="tgLit" checked> 燈光</label>
+   <label><input type="checkbox" id="tgLit" checked> 燈光</label><button id="tgEdit">✏️ 編輯版面</button>
+  </div>
+  <div id="edBar" hidden>
+   <div><b id="edSel">拖曳地圖上的物件來移動(帳篷、舞台、取餐點、報到攤位、成果展、打卡區、廁所、入口…)</b></div>
+   <div class="edrow"><label>X <input id="edX" type="number" step="1"></label><label>Y <input id="edY" type="number" step="1"></label>
+    <span id="edRot"><button id="edL" title="逆時針 15°">⟲</button><label><input id="edA" type="number" step="1"> °</label><button id="edR" title="順時針 15°">⟳</button></span></div>
+   <div class="edrow"><button id="edReset">復原預設位置</button><button id="edLay">版面 JSON(複製/貼上套用)</button><button id="edDl">下載 seatmap.json</button></div>
+   <div id="edBox" hidden><textarea id="edTa" rows="6" style="width:100%"></textarea><button id="edApply">套用貼上的版面</button> <span id="edMsg" class="sum"></span></div>
+   <div class="sum">改動會自動存在這個瀏覽器。要讓報到系統/排位頁同步新位置,請按「下載 seatmap.json」交給我,或把「版面 JSON」貼給我。</div>
   </div>
   <div class="chips" id="chips"></div>
   <div id="mapwrap"><svg id="map" viewBox="0 0 2000 888" role="img" aria-label="場地配置圖"></svg></div>
@@ -145,12 +154,14 @@ function defaults(){
          {name:"機車定檢與補助",k:"C",x:950,y:560,l:[-16,0,"end"],ok:false},{name:"植感生活・綠意配對趣",k:"C",x:950,y:590,l:[-16,0,"end"],ok:false},{name:"GTA6暨居家檢測",k:"C",x:1050,y:552,l:[16,-2,"start"],ok:false},
          {name:"貴賓報到處",k:"D",x:1092,y:605,l:[16,0,"start"],ok:false},{name:"民眾報到處",k:"E",x:1128,y:688,l:[16,0,"start"],ok:false},{name:"集點樂 - 抽獎區",k:"F",x:1143,y:732,l:[16,0,"start"],ok:false}],
   market:{gap:2.8,ok:false,names:["互動式體驗活動","小熊麻麻手作雞蛋糕","晴-水果糖葫蘆","Li家燒烤","美食小吃","撫子甜甜圈","興達丸家","安記美食","承鴻食品","一順手工香腸","黑妞黑糖糕","正義車輪餅","干嘛喝茶","愛思咖啡","芳如油飯","阿國師雲蒸薑母鴨","饅享受","第一鰻波","海男子紀家水產","金燕子奶茶西螺店"],oks:Array(20).fill(false)},
+  pos:{stage:{x:1232,y:215,rot:-14},gate:{x:1035,y:686},exA:{x:962,y:468,rot:0},exB:{x:1018,y:602},cam:{x:932,y:440,rot:0},wc0:{x:678,y:702},wc1:{x:1857,y:823},P:{x:455,y:618}},
   tableNo:defaultNos()
  };
 }
 const KEY="venueCfgV7",OLD="_none1",OLD2="_none2";
 let CFG=defaults();
 try{let s=localStorage.getItem(KEY),mig=false;if(!s){s=localStorage.getItem(OLD)||localStorage.getItem(OLD2);mig=!!s}if(s){const o=JSON.parse(s);if(o&&o.tents&&o.market){if(mig){delete o.beach;delete o.tableNo;o.tents.forEach((t,i)=>{if(TENT_COUNTS[i]!=null)t.tables=TENT_COUNTS[i]})}CFG=Object.assign(defaults(),o);CFG.tableNo=CFG.tableNo||{}}}}catch(e){}
+{const dp=defaults().pos;CFG.pos=CFG.pos||{};for(const k in dp)CFG.pos[k]=Object.assign({},dp[k],CFG.pos[k])}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(CFG))}catch(e){}}
 
 // ═════════════ 底圖(自行繪製)═════════════
@@ -266,7 +277,7 @@ function drawTent(t,i){
  el("path",{class:"hl",d,fill:"url(#gTent)",stroke:"#d4a22a","stroke-width":2.2,"vector-effect":"non-scaling-stroke","stroke-linejoin":"round",filter:"url(#sh2)"},null,g);
  const ridge=isD?[[-7.5,0,7.5,0],[0,-4.15,0,4.15],[-4.8,-4.15,-2.3,0],[4.8,-4.15,2.3,0],[-4.8,4.15,-2.3,0],[4.8,4.15,2.3,0]]:shapeS.map(p=>[p[0],p[1],0,0]);
  ridge.forEach(([a,b,c,e])=>el("line",{x1:a,y1:b,x2:c,y2:e,stroke:"#b9a56a","stroke-width":.05,opacity:.8},null,g));
- g.addEventListener("click",()=>pick({type:"tent",ref:t}));
+ g.addEventListener("click",()=>pick({type:"tent",ref:t}));D(g,t,t.name,"th");
  tentTables(t,i).forEach(tb=>drawTable(tb));
  const top=t.y-(isD?(Math.abs(Math.sin(t.th*Math.PI/180))>.7?72:48):54)-6;
  T(t.x,top,t.name,15,"halo");T(t.x,top+14,`${t.tables}桌×${t.per}人=${t.tables*t.per}`,10.5,"halo",{class:"halo sm"});
@@ -283,9 +294,10 @@ const BX0=1146,BPX=19,BY0=280,BPY=17;   // 舞台前沙灘桌:4 排 × 12 桌
 function beachPos(b){const out=[];
  for(let r=0;r<b.rows;r++)for(let c=0;c<b.perRow;c++)out.push({r:r+1,c:c+1,x:BX0+c*BPX,y:BY0+r*BPY});
  return out}
-const STG={x:1232,y:215,w:92,h:54,rot:-14},GATE=[1035,686],EXA=[962,468],EXB=[1018,602],CAM=[932,440],WCS=[[678,702],[1857,823]],PK=[455,618],MK={x0:1190,w:27,y:838};
+let STG,GATE,EXA,EXB,CAM,WCS,PK;const MK={x0:1190,w:27,y:838};
+function syncPos(){const p=CFG.pos;STG={...p.stage,w:92,h:54};GATE=[p.gate.x,p.gate.y];EXA=[p.exA.x,p.exA.y];EXB=[p.exB.x,p.exB.y];CAM=[p.cam.x,p.cam.y];WCS=[[p.wc0.x,p.wc0.y],[p.wc1.x,p.wc1.y]];PK=[p.P.x,p.P.y]}
 function renderMap(skip){
- cur=gDyn;while(gDyn.firstChild)gDyn.removeChild(gDyn.firstChild);ITEMS.length=0;
+ syncPos();cur=gDyn;while(gDyn.firstChild)gDyn.removeChild(gDyn.firstChild);ITEMS.length=0;
  const C=CFG;
  // 市集 20 攤(沿雲24 鄉道)
  {const w=MK.w,x0=MK.x0,gap=+C.market.gap||0;
@@ -301,11 +313,12 @@ function renderMap(skip){
  // 取餐區
  C.food.forEach((f,i)=>{const g=grp({class:"it"});cur=g;const v=f.kind==="素",no=(f.name.match(/\d+$/)||[""])[0];
   badge(f.x,f.y,50,18,v?"#1f6b3d":"#bf6fb7",no,12);T(f.x,f.y-18,f.name,12,"halo",{class:"halo sm"});
-  g.addEventListener("click",()=>pick({type:"food",ref:f}));cur=gDyn;ITEMS.push({kind:"food",i,x:f.x,y:f.y})});
+  g.addEventListener("click",()=>pick({type:"food",ref:f}));D(g,f,f.name);cur=gDyn;ITEMS.push({kind:"food",i,x:f.x,y:f.y})});
  // 舞台(既有橢圓廣場)
- {const g=grp({class:"it",transform:`rotate(${STG.rot} ${STG.x} ${STG.y})`});cur=g;el("rect",{x:STG.x-STG.w/2,y:STG.y-STG.h/2,width:STG.w,height:STG.h,rx:8,fill:"url(#gStage)",stroke:"#0b5f8f","stroke-width":1.8,filter:"url(#sh2)",class:"hl"});T(STG.x,STG.y,"舞台",24,"",{fill:"#fff",style:"font-weight:700"});cur=gDyn;g.addEventListener("click",()=>pick({type:"stage"}));ITEMS.push({kind:"stage",x:STG.x,y:STG.y})}
+ {const g=grp({class:"it",transform:`rotate(${STG.rot} ${STG.x} ${STG.y})`});cur=g;el("rect",{x:STG.x-STG.w/2,y:STG.y-STG.h/2,width:STG.w,height:STG.h,rx:8,fill:"url(#gStage)",stroke:"#0b5f8f","stroke-width":1.8,filter:"url(#sh2)",class:"hl"});T(STG.x,STG.y,"舞台",24,"",{fill:"#fff",style:"font-weight:700"});cur=gDyn;g.addEventListener("click",()=>pick({type:"stage"}));D(g,CFG.pos.stage,"舞台","rot");ITEMS.push({kind:"stage",x:STG.x,y:STG.y})}
  // 入口拱門
- el("path",{d:`M${GATE[0]-20} ${GATE[1]} A20 20 0 0 1 ${GATE[0]+20} ${GATE[1]}`,fill:"none",stroke:"#e0731e","stroke-width":8,"stroke-linecap":"butt",filter:"url(#sh)"});T(GATE[0],GATE[1]-30,"入口",15,"halo");T(GATE[0],GATE[1]+14,"入口意象 495×295 cm",10,"halow");
+ {const g=grp({class:"it"});cur=g;el("rect",{x:GATE[0]-30,y:GATE[1]-34,width:60,height:62,fill:"transparent"});
+  el("path",{d:`M${GATE[0]-20} ${GATE[1]} A20 20 0 0 1 ${GATE[0]+20} ${GATE[1]}`,fill:"none",stroke:"#e0731e","stroke-width":8,"stroke-linecap":"butt",filter:"url(#sh)"});T(GATE[0],GATE[1]-30,"入口",15,"halo");T(GATE[0],GATE[1]+14,"入口意象 495×295 cm",10,"halow");cur=gDyn;D(g,CFG.pos.gate,"入口")}
  // 行政區
  C.admin.forEach((a,i)=>{const g=grp({class:"it"});cur=g;
   if(a.k==="med")icon(a.x,a.y,"med",11);
@@ -316,14 +329,14 @@ function renderMap(skip){
   else if(a.k==="G")T(a.x-4,a.y-20,a.name,12,"halo");
   else if(a.k==="H")T(a.x+18,a.y+24,a.name,12,"halo");
   else T(a.x+16,a.y,a.name,12,"halo",{anchor:"start"});
-  g.addEventListener("click",()=>pick({type:"admin",ref:a}));cur=gDyn;ITEMS.push({kind:"admin",i,x:a.x,y:a.y})});
+  g.addEventListener("click",()=>pick({type:"admin",ref:a}));D(g,a,a.name);cur=gDyn;ITEMS.push({kind:"admin",i,x:a.x,y:a.y})});
  // 成果展示區 A / B、打卡區、廁所、停車場
  // 成果展示區:A = 1.8×1.8 m 帆布+木作(方形),B = 直徑約 2.3 m 圓形(TRUSS+彩輸)
- {const g=grp({class:"it"});cur=g;const[x,y]=EXA;el("circle",{cx:x,cy:y,r:18,fill:"transparent"});el("rect",{x:x-7.4,y:y-7.4,width:14.8,height:14.8,rx:1.5,fill:"#6a2fa3",stroke:"#fff","stroke-width":1.4,filter:"url(#sh)",class:"hl"});T(x,y,"A",10,"",{fill:"#fff",style:"font-weight:700"});T(x+16,y+4,"成果展示區 A(1.8×1.8 m)",12,"halo",{anchor:"start"});g.addEventListener("click",()=>pick({type:"exh",k:"A"}));cur=gDyn;ITEMS.push({kind:"exh",k:"A",x,y})}
- {const g=grp({class:"it"});cur=g;const[x,y]=EXB;el("circle",{cx:x,cy:y,r:18,fill:"transparent"});el("circle",{cx:x,cy:y,r:9.4,fill:"#6a2fa3",stroke:"#fff","stroke-width":1.4,filter:"url(#sh)",class:"hl"});T(x,y,"B",11,"",{fill:"#fff",style:"font-weight:700"});T(x,y+25,"成果展示區 B(Ø2.0 m)",12,"halo");g.addEventListener("click",()=>pick({type:"exh",k:"B"}));cur=gDyn;ITEMS.push({kind:"exh",k:"B",x,y})}
- {const g=grp({class:"it"});cur=g;const[x,y]=CAM;el("rect",{x:x-16,y:y-4.5,width:32,height:9,rx:1.5,fill:"#1f7fd6",stroke:"#fff","stroke-width":1.2,filter:"url(#sh)",class:"hl"});el("circle",{cx:x,cy:y,r:2.4,fill:"#fff"});T(x-20,y-1,"打卡區(W4 m)",12,"halo",{anchor:"end"});cur=gDyn;g.addEventListener("click",()=>pick({type:"cam"}))}
- WCS.forEach(([x,y],i)=>{const g=grp({class:"it"});cur=g;el("rect",{x:x-12,y:y-10,width:24,height:20,rx:3,fill:"#5c6168",stroke:"#fff","stroke-width":1.2,filter:"url(#sh)",class:"hl"});T(x,y,"WC",9,"",{fill:"#fff",style:"font-weight:700"});T(x,y+19,"廁所",11,"halo");cur=gDyn;g.addEventListener("click",()=>pick({type:"wc",i}))});
- {const g=grp({class:"it"});cur=g;icon(PK[0],PK[1],"P",18);T(PK[0],PK[1]+32,"貴賓停車場",13,"halo");cur=gDyn;g.addEventListener("click",()=>pick({type:"P"}))}
+ {const g=grp({class:"it"});cur=g;const[x,y]=EXA;el("circle",{cx:x,cy:y,r:18,fill:"transparent"});el("rect",{x:x-5,y:y-8.5,width:10,height:17,transform:`rotate(${CFG.pos.exA.rot||0} ${x} ${y})`,rx:1.5,fill:"#6a2fa3",stroke:"#fff","stroke-width":1.4,filter:"url(#sh)",class:"hl"});T(x,y,"A",10,"",{fill:"#fff",style:"font-weight:700"});T(x+16,y+4,"成果展示區 A(直式看板)",12,"halo",{anchor:"start"});g.addEventListener("click",()=>pick({type:"exh",k:"A"}));D(g,CFG.pos.exA,"成果展示區 A(直式看板)","rot");cur=gDyn;ITEMS.push({kind:"exh",k:"A",x,y})}
+ {const g=grp({class:"it"});cur=g;const[x,y]=EXB;el("circle",{cx:x,cy:y,r:18,fill:"transparent"});el("circle",{cx:x,cy:y,r:9.4,fill:"#6a2fa3",stroke:"#fff","stroke-width":1.4,filter:"url(#sh)",class:"hl"});T(x,y,"B",11,"",{fill:"#fff",style:"font-weight:700"});T(x,y+25,"成果展示區 B(Ø2.0 m)",12,"halo");g.addEventListener("click",()=>pick({type:"exh",k:"B"}));D(g,CFG.pos.exB,"成果展示區 B");cur=gDyn;ITEMS.push({kind:"exh",k:"B",x,y})}
+ {const g=grp({class:"it"});cur=g;const[x,y]=CAM;el("rect",{x:x-16,y:y-4.5,width:32,height:9,transform:`rotate(${CFG.pos.cam.rot||0} ${x} ${y})`,rx:1.5,fill:"#1f7fd6",stroke:"#fff","stroke-width":1.2,filter:"url(#sh)",class:"hl"});el("circle",{cx:x,cy:y,r:2.4,fill:"#fff"});T(x-20,y-1,"打卡區(W4 m)",12,"halo",{anchor:"end"});cur=gDyn;g.addEventListener("click",()=>pick({type:"cam"}));D(g,CFG.pos.cam,"打卡區","rot")}
+ WCS.forEach(([x,y],i)=>{const g=grp({class:"it"});cur=g;el("rect",{x:x-12,y:y-10,width:24,height:20,rx:3,fill:"#5c6168",stroke:"#fff","stroke-width":1.2,filter:"url(#sh)",class:"hl"});T(x,y,"WC",9,"",{fill:"#fff",style:"font-weight:700"});T(x,y+19,"廁所",11,"halo");cur=gDyn;g.addEventListener("click",()=>pick({type:"wc",i}));D(g,CFG.pos["wc"+i],"廁所 "+(i+1))});
+ {const g=grp({class:"it"});cur=g;icon(PK[0],PK[1],"P",18);T(PK[0],PK[1]+32,"貴賓停車場",13,"halo");cur=gDyn;g.addEventListener("click",()=>pick({type:"P"}));D(g,CFG.pos.P,"貴賓停車場")}
  // 沙灘桌(主辦圖 3 個圓形區)
  {const B=CFG.beach;
   T(BX0+5.5*BPX,BY0-20,`沙灘桌 ${B.rows*B.perRow} 桌`,13,"halo");
@@ -340,6 +353,7 @@ function renderMap(skip){
  {cur=grp({class:"lit"});const lamp=(x,y,v)=>el("circle",{cx:x,cy:y,r:v?3.6:3,fill:v?"#ffe14d":"#fff6c4",stroke:"#d89a00","stroke-width":v?1.6:1.1});
   [EXA,EXB].forEach(([x,y])=>{el("circle",{cx:x,cy:y,r:28,fill:"#ffe680",opacity:.34});for(let i=0;i<6;i++){const a=i/6*2*Math.PI;lamp(x+17*Math.cos(a),y+17*Math.sin(a),true)}});
   cur=gDyn}
+ if(EDIT&&SEL){cur=gDyn;el("circle",{cx:SEL.ref[SEL.kx||"x"],cy:SEL.ref.y,r:30,fill:"none",stroke:"#e0422a","stroke-width":2.5,"stroke-dasharray":"6 4"})}
  if(!skip)renderPanel();renderCards();
 }
 
@@ -353,7 +367,7 @@ function pick(o){const I=$("info");let h="";
  else if(o.type==="admin")h=`<b>${o.ref.name}</b><br>行政區(主辦圖標示 ${o.ref.k==="med"?"醫護站":o.ref.k})`;
  else if(o.type==="spare")h="<b>取餐點(待確認)</b><br>主辦圖有 8 個取餐點,你提供的名單只有 7 個;這一個尚未命名";
  else if(o.type==="stage")h="<b>舞台</b><br>寬 9 × 深 5.4 × 高 0.6 m(行前會議簡報),200 吋 LED 電視牆;位於既有橢圓形廣場";
- else if(o.type==="exh")h=`<b>成果展示區 ${o.k}</b><br>${o.k==="A"?"W1.8×H1.8 m,帆布+木作,含設計輸出與施工":"直徑約 2.0–2.3 m × H2.5 m 圓形展區(已製作 90×250 cm 帆布 ×7 條,周長約 6.3 m),TRUSS+彩輸"};需燈光`;
+ else if(o.type==="exh")h=`<b>成果展示區 ${o.k}</b><br>${o.k==="A"?"直式看板(帆布+木作,含設計輸出與施工;尺寸待確認)":"直徑約 2.0–2.3 m × H2.5 m 圓形展區(已製作 90×250 cm 帆布 ×7 條,周長約 6.3 m),TRUSS+彩輸"};需燈光`;
  else if(o.type==="cam")h="<b>打卡區</b><br>truss + 彩輸,W4×H2.5 m";
  else if(o.type==="wc")h="<b>廁所</b><br>主辦圖 2 處";
  else if(o.type==="P")h="<b>貴賓停車場</b><br>園區西側既有小停車場";
@@ -423,7 +437,7 @@ function numbersSection(d){
  q("bImpGo").onclick=()=>{try{const j=JSON.parse(q("bImp").value),m={};(j.tables||[]).forEach(t=>{if(t&&t.id&&t.number)m[t.id]=String(t.number)});let k=0;Object.entries(m).forEach(([id,v])=>{CFG.tableNo[id]=v;k++});save();renderPanel();renderMap(true);msg(`已匯入 ${k} 個桌號。`)}catch(e){msg("JSON 格式錯誤,無法匯入。")}};
  refreshProg();
 }
-function seatmapJSON(){const A=allTables();
+function seatmapJSON(){syncPos();const A=allTables();
  return {schema:"seatmap/1",event:"風沙退場・雲林好食宴",venue:"西螺森活武樹園區",date:"2026-12-05",updated:new Date().toISOString(),
   canvas:{viewBox:[0,0,2000,888],note:"座標為主辦「場配圖 v2」(空拍底圖)像素;星芒帳以 8.2 px = 1 m 繪製;x,y 為桌子中心,rot 為旋轉角(度)"},
   totals:{tables:A.length,seats:A.reduce((q,t)=>q+t.seats,0),numbered:A.filter(t=>CFG.tableNo[t.id]).length,placedTables:A.filter(t=>!t.unplaced).length,unplacedTables:A.filter(t=>t.unplaced).length},
@@ -433,7 +447,7 @@ function seatmapJSON(){const A=allTables();
   stalls:CFG.market.names.map((nm,i)=>({no:String(i+1).padStart(2,"0"),name:nm,x:+(MK.x0+i*MK.w+(i>=8?(+CFG.market.gap||0)*MK.w:0)+MK.w/2).toFixed(1),y:MK.y})),
   food:CFG.food.map(f=>({name:f.name,kind:f.kind,x:f.x,y:f.y})),
   admin:CFG.admin.map(a=>({name:a.name,key:a.k,x:a.x,y:a.y,...(a.l?{l:a.l}:{})})),
-  landmarks:[{key:"stage",name:"舞台",x:STG.x,y:STG.y,w:STG.w,h:STG.h,rot:STG.rot},{key:"exhA",name:"成果展示區 A",x:EXA[0],y:EXA[1]},{key:"exhB",name:"成果展示區 B",x:EXB[0],y:EXB[1]},{key:"cam",name:"打卡區",x:CAM[0],y:CAM[1]},{key:"wc",name:"廁所",x:WCS[0][0],y:WCS[0][1]},{key:"wc",name:"廁所",x:WCS[1][0],y:WCS[1][1]},{key:"P",name:"貴賓停車場",x:PK[0],y:PK[1]},{key:"gate",name:"入口",x:GATE[0],y:GATE[1]}]}}
+  landmarks:[{key:"stage",name:"舞台",x:STG.x,y:STG.y,w:STG.w,h:STG.h,rot:STG.rot},{key:"exhA",name:"成果展示區 A",x:EXA[0],y:EXA[1],rot:CFG.pos.exA.rot||0},{key:"exhB",name:"成果展示區 B",x:EXB[0],y:EXB[1]},{key:"cam",name:"打卡區",x:CAM[0],y:CAM[1],rot:CFG.pos.cam.rot||0},{key:"wc",name:"廁所",x:WCS[0][0],y:WCS[0][1]},{key:"wc",name:"廁所",x:WCS[1][0],y:WCS[1][1]},{key:"P",name:"貴賓停車場",x:PK[0],y:PK[1]},{key:"gate",name:"入口",x:GATE[0],y:GATE[1]}]}}
 window.seatmapJSON=seatmapJSON;
 
 // ═════════════ 配置確認面板 ═════════════
@@ -534,6 +548,29 @@ function renderCards(){
  $("specs").innerHTML=`<tr><th>項目</th><th>規格</th></tr><tr><td>星芒帳</td><td>雙峰 15×8.3×4 m、單峰大號 10×10×4 m(900D 牛津布)</td></tr><tr><td>桌椅</td><td>星芒帳內長桌 180×60 cm(每桌 6 人);沙灘桌(每桌 4 人)</td></tr><tr><td>舞台</td><td>寬 9 × 深 5.4 × 高 0.6 m,200 吋 LED 電視牆</td></tr><tr><td>成果展示區</td><td>A:W1.8×H1.8 m(帆布+木作);B:直徑約 2.3 m × H2.5 m(TRUSS+彩輸)</td></tr><tr><td>打卡區</td><td>truss + 彩輸 W4×H2.5 m</td></tr><tr><td>入口意象</td><td>W8×H3.5×D1 m</td></tr><tr><td>市集攤位</td><td>3×3 m 帳篷(會議桌 2 張、塑膠椅 4 張)</td></tr>`;
  $("legend").innerHTML=[["#fff","沙灘桌(4 人)"],["#f6ecd0","星芒帳"],["#bf6fb7","葷食取餐區"],["#1f6b3d","素食取餐區"],["#721259","舞台"],["#2a8a4d","市集攤位"],["#5c6168","廁所"],["#6a2fa3","成果展示區 A / B"],["#e0731e","入口"],["#ffe14d","燈光(A/B 必設)"]].map(([c,n])=>`<span><i class="sw" style="background:${c}"></i>${n}</span>`).join("");
 }
+
+// ═════════════ 編輯版面(拖曳)═════════════
+let EDIT=false,SEL=null,dragSt=null,raf=0;
+function D(g,ref,label,kr){g.__d={ref,label,kr};if(EDIT)g.classList.add("edg")}
+function showSel(){const b=$("edBar");if(!SEL){$("edSel").textContent="拖曳地圖上的物件來移動(帳篷、舞台、取餐點、報到攤位、成果展、打卡區、廁所、入口…)";return}
+ $("edSel").textContent="已選:"+SEL.label;$("edX").value=Math.round(SEL.ref.x);$("edY").value=Math.round(SEL.ref.y);$("edRot").style.display=SEL.kr?"":"none";if(SEL.kr)$("edA").value=Math.round(SEL.ref[SEL.kr]||0)}
+function edChanged(){save();renderMap(true);showSel()}
+$("tgEdit").onclick=()=>{EDIT=!EDIT;$("tgEdit").classList.toggle("on",EDIT);$("edBar").hidden=!EDIT;svg.classList.toggle("edit",EDIT);if(!EDIT)SEL=null;renderMap(true);showSel()};
+svg.addEventListener("pointerdown",e=>{if(!EDIT)return;const g=e.target.closest&&e.target.closest(".it");if(!g||!g.__d)return;e.stopPropagation();e.preventDefault();SEL=g.__d;const p=toSvg(e.clientX,e.clientY);dragSt={dx:SEL.ref.x-p.x,dy:SEL.ref.y-p.y};showSel();renderMap(true)},true);
+window.addEventListener("pointermove",e=>{if(!dragSt||!SEL)return;const p=toSvg(e.clientX,e.clientY);SEL.ref.x=Math.round(p.x+dragSt.dx);SEL.ref.y=Math.round(p.y+dragSt.dy);if(!raf)raf=requestAnimationFrame(()=>{raf=0;renderMap(true);showSel()})});
+window.addEventListener("pointerup",()=>{if(!dragSt)return;dragSt=null;save();renderMap()});
+$("edX").onchange=e=>{if(SEL){SEL.ref.x=+e.target.value||0;edChanged()}};$("edY").onchange=e=>{if(SEL){SEL.ref.y=+e.target.value||0;edChanged()}};
+$("edA").onchange=e=>{if(SEL&&SEL.kr){SEL.ref[SEL.kr]=+e.target.value||0;edChanged()}};
+$("edL").onclick=()=>{if(SEL&&SEL.kr){SEL.ref[SEL.kr]=(SEL.ref[SEL.kr]||0)-15;edChanged()}};$("edR").onclick=()=>{if(SEL&&SEL.kr){SEL.ref[SEL.kr]=(SEL.ref[SEL.kr]||0)+15;edChanged()}};
+function layoutJSON(){return JSON.stringify({layout:"venue/1",tents:CFG.tents.map(t=>({x:t.x,y:t.y,th:t.th})),food:CFG.food.map(f=>({x:f.x,y:f.y})),admin:CFG.admin.map(a=>({x:a.x,y:a.y})),pos:CFG.pos,marketGap:CFG.market.gap})}
+function applyLayout(j){const d=typeof j==="string"?JSON.parse(j):j;
+ (d.tents||[]).forEach((o,i)=>{if(CFG.tents[i]&&o){["x","y","th"].forEach(k=>{if(typeof o[k]==="number")CFG.tents[i][k]=o[k]})}});
+ (d.food||[]).forEach((o,i)=>{if(CFG.food[i]&&o){CFG.food[i].x=o.x;CFG.food[i].y=o.y}});(d.admin||[]).forEach((o,i)=>{if(CFG.admin[i]&&o){CFG.admin[i].x=o.x;CFG.admin[i].y=o.y}});
+ if(d.pos)for(const k in d.pos)if(CFG.pos[k])Object.assign(CFG.pos[k],d.pos[k]);if(typeof d.marketGap==="number")CFG.market.gap=d.marketGap;save();SEL=null;renderMap();showSel()}
+$("edLay").onclick=()=>{$("edBox").hidden=false;$("edTa").value=layoutJSON();$("edTa").select()};
+$("edApply").onclick=()=>{try{applyLayout($("edTa").value);$("edMsg").textContent="已套用。"}catch(err){$("edMsg").textContent="格式不對:"+err.message}};
+$("edReset").onclick=()=>{if(!confirm("所有物件位置回到預設?(桌號、確認勾選不受影響)"))return;const d=defaults();CFG.tents.forEach((t,i)=>{t.x=d.tents[i].x;t.y=d.tents[i].y;t.th=d.tents[i].th});CFG.food.forEach((f,i)=>{f.x=d.food[i].x;f.y=d.food[i].y});CFG.admin.forEach((a,i)=>{a.x=d.admin[i].x;a.y=d.admin[i].y});CFG.pos=d.pos;CFG.market.gap=d.market.gap;save();SEL=null;renderMap();showSel()};
+$("edDl").onclick=()=>{const j=JSON.stringify(seatmapJSON(),null,1);try{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([j],{type:"application/json"}));a.download="seatmap.json";document.body.appendChild(a);a.click();a.remove()}catch(err){}$("edBox").hidden=false;$("edTa").value=j;$("edMsg").textContent="若沒有自動下載,請複製上面的內容。"};
 
 drawBase();renderMap();applyVB();
 </script>

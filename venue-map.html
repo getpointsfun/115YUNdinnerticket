@@ -290,7 +290,7 @@ function drawTable(tb){
  if(f)T(tb.x,tb.y,no,3.5,"halo2 tn",{});
  if(HL===tb.id)el("circle",{cx:tb.x,cy:tb.y,r:12,class:"pulse"});
 }
-const BX0=1146,BPX=19,BY0=280,BPY=17;   // 舞台前沙灘桌:4 排 × 12 桌
+const BX0=1168,BPX=18,BY0=264,BPY=17;   // 舞台前沙灘桌:4 排 × 12 桌
 function beachPos(b){const out=[];
  for(let r=0;r<b.rows;r++)for(let c=0;c<b.perRow;c++)out.push({r:r+1,c:c+1,x:BX0+c*BPX+(r%2?BPX/2:0),y:BY0+r*BPY});
  return out}

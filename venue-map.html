@@ -279,7 +279,7 @@ function drawTent(t,i){
  ridge.forEach(([a,b,c,e])=>el("line",{x1:a,y1:b,x2:c,y2:e,stroke:"#b9a56a","stroke-width":.05,opacity:.8},null,g));
  g.addEventListener("click",()=>pick({type:"tent",ref:t}));D(g,t,t.name,"th");
  tentTables(t,i).forEach(tb=>drawTable(tb));
- const top=t.y-(isD?(Math.abs(Math.sin(t.th*Math.PI/180))>.7?72:48):54)-6;
+ const vert=isD&&Math.abs(Math.sin(t.th*Math.PI/180))>.7,below=isD&&!vert&&t.y<420,top=below?t.y+52:t.y-(isD?(vert?72:48):54)-6;
  T(t.x,top,t.name,15,"halo");T(t.x,top+14,`${t.tables}桌×${t.per}人=${t.tables*t.per}`,10.5,"halo",{class:"halo sm"});
 }
 function drawTable(tb){
@@ -290,7 +290,7 @@ function drawTable(tb){
  if(f)T(tb.x,tb.y,no,3.5,"halo2 tn",{});
  if(HL===tb.id)el("circle",{cx:tb.x,cy:tb.y,r:12,class:"pulse"});
 }
-const BPX=16,BPY=17,BD=70;   // 沙灘桌:4 排 × 12 桌,整區正對舞台(跟著舞台的位置與角度),奇偶排交錯
+const BPX=16,BPY=17,BD=100;   // 沙灘桌:4 排 × 12 桌,整區正對舞台(跟著舞台的位置與角度),奇偶排交錯
 function beachFrame(){const st=CFG.pos.stage;return{cx:st.x,cy:st.y,th:st.rot||0}}
 function beachPos(b){const out=[],f=beachFrame(),n=b.perRow;
  for(let r=0;r<b.rows;r++)for(let c=0;c<n;c++){const u=(c-(n-1)/2)*BPX+((r%2)?BPX/2:0)-BPX/4,v=BD+(r-(b.rows-1)/2)*BPY,[x,y]=R(f.cx,f.cy,u,v,f.th);out.push({r:r+1,c:c+1,x,y})}

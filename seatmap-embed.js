@@ -99,7 +99,6 @@ function venueBaseDraw(svg,pfx){
  el("polygon",{points:pts([[360,522],[490,480],[497,547],[375,592]]),fill:"#c9a98a",stroke:"#9a7c60","stroke-width":2},f);
  el("polygon",{points:pts([[750,330],[925,325],[916,368],[758,392]]),fill:"#d9d6cc",stroke:"#aaa597","stroke-width":2},f);
  el("polygon",{points:pts([[762,298],[918,278],[925,330],[770,345]]),fill:`url(#${pfx}Bld)`,stroke:"#55595e","stroke-width":2},f);
- el("rect",{x:1135,y:352,width:30,height:30,rx:3,fill:"#6aa37a",stroke:"#4d8060","stroke-width":2},f);
  el("rect",{x:1822,y:5,width:32,height:34,rx:3,fill:"#5f9c6c"},f);el("rect",{x:1826,y:46,width:28,height:30,rx:3,fill:"#5f9c6c"},f);
  // 南側綠籬 + 樹
  el("polygon",{points:pts([[1100,742],[2000,730],[2000,772],[1100,776]]),fill:"#5a8c52",opacity:.9},f);
@@ -168,6 +167,7 @@ function venueBaseDraw(svg,pfx){
         else if (m.key === "gate") { el("path", { d: "M" + (m.x - 20) + " " + m.y + " A20 20 0 0 1 " + (m.x + 20) + " " + m.y, fill: "none", stroke: "#e0731e", "stroke-width": 8 }, null, gItems); text(gItems, m.x, m.y - 30, "入口", 15, "sm-halo"); }
         else if (m.key === "wc") { el("rect", { x: m.x - 12, y: m.y - 10, width: 24, height: 20, rx: 3, fill: "#5c6168", stroke: "#fff", "stroke-width": 1.2 }, null, gItems); el("text", { x: m.x, y: m.y + 3, "text-anchor": "middle", "font-size": 8.5, fill: "#fff", "font-weight": 700 }, "WC", gItems); }
         else if (m.key === "P") { el("rect", { x: m.x - 18, y: m.y - 18, width: 36, height: 36, rx: 6, fill: "#1f3b5c", stroke: "#fff", "stroke-width": 1.5 }, null, gItems); el("text", { x: m.x, y: m.y + 7, "text-anchor": "middle", "font-size": 18, fill: "#fff", "font-weight": 700 }, "P", gItems); }
+        else if (m.key === "art") { el("rect", { x: m.x - 15, y: m.y - 15, width: 30, height: 30, rx: 4, fill: "#6aa37a", stroke: "#3f7a56", "stroke-width": 2 }, null, gItems); text(gItems, m.x, m.y + 27, "裝置藝術", 12, "sm-halo sm-fine"); }
         else if (m.key === "cam") { el("rect", { x: m.x - 16, y: m.y - 4.5, width: 32, height: 9, transform: "rotate(" + (m.rot || 0) + " " + m.x + " " + m.y + ")", rx: 1.5, fill: "#1f7fd6", stroke: "#fff", "stroke-width": 1.2 }, null, gItems); }
       });
       (D.zones || []).forEach(function (z) { el("circle", { cx: z.x, cy: z.y, r: z.r, fill: "#ffd27a", opacity: .35, stroke: "#e0a63a", "stroke-width": 1.5, "stroke-dasharray": "5 4" }, null, gItems); });

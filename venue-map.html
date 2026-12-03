@@ -154,7 +154,7 @@ function defaults(){
          {name:"機車定檢與補助",k:"C",x:950,y:560,l:[-16,0,"end"],ok:false},{name:"植感生活・綠意配對趣",k:"C",x:950,y:590,l:[-16,0,"end"],ok:false},{name:"GTA6暨居家檢測",k:"C",x:1050,y:552,l:[16,-2,"start"],ok:false},
          {name:"貴賓報到處",k:"D",x:1092,y:605,l:[16,0,"start"],ok:false},{name:"民眾報到處",k:"E",x:1128,y:688,l:[16,0,"start"],ok:false},{name:"集點樂 - 抽獎區",k:"F",x:1143,y:732,l:[16,0,"start"],ok:false}],
   market:{gap:2.8,ok:false,names:["互動式體驗活動","小熊麻麻手作雞蛋糕","晴-水果糖葫蘆","Li家燒烤","美食小吃","撫子甜甜圈","興達丸家","安記美食","承鴻食品","一順手工香腸","黑妞黑糖糕","正義車輪餅","干嘛喝茶","愛思咖啡","芳如油飯","阿國師雲蒸薑母鴨","饅享受","第一鰻波","海男子紀家水產","金燕子奶茶西螺店"],oks:Array(20).fill(false)},
-  pos:{stage:{x:1232,y:215,rot:0},gate:{x:1035,y:686},exA:{x:962,y:468,rot:0},exB:{x:1018,y:602},cam:{x:932,y:440,rot:0},wc0:{x:678,y:702},wc1:{x:1857,y:823},P:{x:455,y:618}},
+  pos:{stage:{x:1232,y:215,rot:0},gate:{x:1035,y:686},exA:{x:962,y:468,rot:0},exB:{x:1018,y:602},cam:{x:932,y:440,rot:0},wc0:{x:678,y:702},wc1:{x:1857,y:823},P:{x:455,y:618},art:{x:1150,y:367}},
   tableNo:defaultNos()
  };
 }
@@ -223,7 +223,6 @@ function venueBaseDraw(svg,pfx){
  el("polygon",{points:pts([[360,522],[490,480],[497,547],[375,592]]),fill:"#c9a98a",stroke:"#9a7c60","stroke-width":2},f);
  el("polygon",{points:pts([[750,330],[925,325],[916,368],[758,392]]),fill:"#d9d6cc",stroke:"#aaa597","stroke-width":2},f);
  el("polygon",{points:pts([[762,298],[918,278],[925,330],[770,345]]),fill:`url(#${pfx}Bld)`,stroke:"#55595e","stroke-width":2},f);
- el("rect",{x:1135,y:352,width:30,height:30,rx:3,fill:"#6aa37a",stroke:"#4d8060","stroke-width":2},f);
  el("rect",{x:1822,y:5,width:32,height:34,rx:3,fill:"#5f9c6c"},f);el("rect",{x:1826,y:46,width:28,height:30,rx:3,fill:"#5f9c6c"},f);
  // 南側綠籬 + 樹
  el("polygon",{points:pts([[1100,742],[2000,730],[2000,772],[1100,776]]),fill:"#5a8c52",opacity:.9},f);
@@ -337,6 +336,7 @@ function renderMap(skip){
  {const g=grp({class:"it"});cur=g;const[x,y]=EXB;el("circle",{cx:x,cy:y,r:18,fill:"transparent"});el("circle",{cx:x,cy:y,r:9.4,fill:"#6a2fa3",stroke:"#fff","stroke-width":1.4,filter:"url(#sh)",class:"hl"});T(x,y,"B",11,"",{fill:"#fff",style:"font-weight:700"});T(x,y+25,"成果展示區 B(Ø2.0 m)",12,"halo");g.addEventListener("click",()=>pick({type:"exh",k:"B"}));D(g,CFG.pos.exB,"成果展示區 B");cur=gDyn;ITEMS.push({kind:"exh",k:"B",x,y})}
  {const g=grp({class:"it"});cur=g;const[x,y]=CAM;el("rect",{x:x-16,y:y-4.5,width:32,height:9,transform:`rotate(${CFG.pos.cam.rot||0} ${x} ${y})`,rx:1.5,fill:"#1f7fd6",stroke:"#fff","stroke-width":1.2,filter:"url(#sh)",class:"hl"});el("circle",{cx:x,cy:y,r:2.4,fill:"#fff"});T(x-20,y-1,"打卡區(W4 m)",12,"halo",{anchor:"end"});cur=gDyn;g.addEventListener("click",()=>pick({type:"cam"}));D(g,CFG.pos.cam,"打卡區","rot")}
  WCS.forEach(([x,y],i)=>{const g=grp({class:"it"});cur=g;el("rect",{x:x-12,y:y-10,width:24,height:20,rx:3,fill:"#5c6168",stroke:"#fff","stroke-width":1.2,filter:"url(#sh)",class:"hl"});T(x,y,"WC",9,"",{fill:"#fff",style:"font-weight:700"});T(x,y+19,"廁所",11,"halo");cur=gDyn;g.addEventListener("click",()=>pick({type:"wc",i}));D(g,CFG.pos["wc"+i],"廁所 "+(i+1))});
+ {const g=grp({class:"it"});cur=g;const[x,y]=[CFG.pos.art.x,CFG.pos.art.y];el("rect",{x:x-15,y:y-15,width:30,height:30,rx:4,fill:"#6aa37a",stroke:"#3f7a56","stroke-width":2,filter:"url(#sh)",class:"hl"});T(x,y,"藝",13,"",{fill:"#fff",style:"font-weight:700"});T(x,y+27,"裝置藝術",12,"halo");cur=gDyn;g.addEventListener("click",()=>pick({type:"art"}));D(g,CFG.pos.art,"裝置藝術")}
  {const g=grp({class:"it"});cur=g;icon(PK[0],PK[1],"P",18);T(PK[0],PK[1]+32,"貴賓停車場",13,"halo");cur=gDyn;g.addEventListener("click",()=>pick({type:"P"}));D(g,CFG.pos.P,"貴賓停車場")}
  // 沙灘桌(主辦圖 3 個圓形區)
  {const B=CFG.beach;
@@ -371,6 +371,7 @@ function pick(o){const I=$("info");let h="";
  else if(o.type==="exh")h=`<b>成果展示區 ${o.k}</b><br>${o.k==="A"?"直式看板(帆布+木作,含設計輸出與施工;尺寸待確認)":"直徑約 2.0–2.3 m × H2.5 m 圓形展區(已製作 90×250 cm 帆布 ×7 條,周長約 6.3 m),TRUSS+彩輸"};需燈光`;
  else if(o.type==="cam")h="<b>打卡區</b><br>truss + 彩輸,W4×H2.5 m";
  else if(o.type==="wc")h="<b>廁所</b><br>主辦圖 2 處";
+ else if(o.type==="art")h="<b>裝置藝術</b><br>園區既有的裝置藝術,位於草坪中間;布置時要避開";
  else if(o.type==="P")h="<b>貴賓停車場</b><br>園區西側既有小停車場";
  I.innerHTML=h}
 
@@ -448,7 +449,7 @@ function seatmapJSON(){syncPos();const A=allTables();
   stalls:CFG.market.names.map((nm,i)=>({no:String(i+1).padStart(2,"0"),name:nm,x:+(MK.x0+i*MK.w+(i>=8?(+CFG.market.gap||0)*MK.w:0)+MK.w/2).toFixed(1),y:MK.y})),
   food:CFG.food.map(f=>({name:f.name,kind:f.kind,x:f.x,y:f.y})),
   admin:CFG.admin.map(a=>({name:a.name,key:a.k,x:a.x,y:a.y,...(a.l?{l:a.l}:{})})),
-  landmarks:[{key:"stage",name:"舞台",x:STG.x,y:STG.y,w:STG.w,h:STG.h,rot:STG.rot},{key:"exhA",name:"成果展示區 A",x:EXA[0],y:EXA[1],rot:CFG.pos.exA.rot||0},{key:"exhB",name:"成果展示區 B",x:EXB[0],y:EXB[1]},{key:"cam",name:"打卡區",x:CAM[0],y:CAM[1],rot:CFG.pos.cam.rot||0},{key:"wc",name:"廁所",x:WCS[0][0],y:WCS[0][1]},{key:"wc",name:"廁所",x:WCS[1][0],y:WCS[1][1]},{key:"P",name:"貴賓停車場",x:PK[0],y:PK[1]},{key:"gate",name:"入口",x:GATE[0],y:GATE[1]}]}}
+  landmarks:[{key:"stage",name:"舞台",x:STG.x,y:STG.y,w:STG.w,h:STG.h,rot:STG.rot},{key:"exhA",name:"成果展示區 A",x:EXA[0],y:EXA[1],rot:CFG.pos.exA.rot||0},{key:"exhB",name:"成果展示區 B",x:EXB[0],y:EXB[1]},{key:"cam",name:"打卡區",x:CAM[0],y:CAM[1],rot:CFG.pos.cam.rot||0},{key:"wc",name:"廁所",x:WCS[0][0],y:WCS[0][1]},{key:"wc",name:"廁所",x:WCS[1][0],y:WCS[1][1]},{key:"P",name:"貴賓停車場",x:PK[0],y:PK[1]},{key:"gate",name:"入口",x:GATE[0],y:GATE[1]},{key:"art",name:"裝置藝術",x:CFG.pos.art.x,y:CFG.pos.art.y}]}}
 window.seatmapJSON=seatmapJSON;
 
 // ═════════════ 配置確認面板 ═════════════

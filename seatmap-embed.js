@@ -170,7 +170,7 @@ function venueBaseDraw(svg,pfx){
         else if (m.key === "P") { el("rect", { x: m.x - 18, y: m.y - 18, width: 36, height: 36, rx: 6, fill: "#1f3b5c", stroke: "#fff", "stroke-width": 1.5 }, null, gItems); el("text", { x: m.x, y: m.y + 7, "text-anchor": "middle", "font-size": 18, fill: "#fff", "font-weight": 700 }, "P", gItems); }
         else if (m.key === "cam") { el("rect", { x: m.x - 16, y: m.y - 4.5, width: 32, height: 9, rx: 1.5, fill: "#1f7fd6", stroke: "#fff", "stroke-width": 1.2 }, null, gItems); }
       });
-      (D.zones || []).forEach(function (z) { el("circle", { cx: z.x, cy: z.y, r: z.r, fill: "#ffd27a", opacity: .55, stroke: "#e0a63a", "stroke-width": 1.5 }, null, gItems); });
+      (D.zones || []).forEach(function (z) { el("circle", { cx: z.x, cy: z.y, r: z.r, fill: "#ffd27a", opacity: .35, stroke: "#e0a63a", "stroke-width": 1.5, "stroke-dasharray": "5 4" }, null, gItems); });
       // 星芒帳
       (D.tents || []).forEach(function (t) { drawTent(gItems, t); });
       // 桌子

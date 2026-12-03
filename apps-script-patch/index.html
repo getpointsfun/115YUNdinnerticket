@@ -90,6 +90,8 @@
   .dots i, .lg i { display:inline-block; width:12px; height:12px; border-radius:50%; background:#e5e7eb; }
   .dots i.g, .lg i.g { background:#16a34a; } .dots i.b, .lg i.b { background:#38bdf8; }
   .mapw { overflow-x:auto; margin:4px -6px 0; padding:0 6px; } .mapw svg { display:block; width:100%; height:auto; }
+  #vmap { width:100%; aspect-ratio:2000/888; min-height:200px; border:1px solid #e5e7eb; border-radius:12px; overflow:hidden; background:#eef2e6; }
+  .cbtns { display:flex; gap:6px; flex-wrap:wrap; margin:8px 0 0; } .cbtns button { border:1px solid #d1d5db; background:#fff; border-radius:8px; padding:4px 8px; font-size:13px; }
   .mt { cursor:pointer; } .mt.sel circle.tc { stroke:#2563eb; stroke-width:3.5; }
   #tdet { margin-top:10px; } #tdet .tl { margin-top:4px; } #tdet h5 { margin:0 0 4px; font-size:16px; }
   .lg { display:flex; gap:14px; flex-wrap:wrap; font-size:13px; color:var(--mute); } .lg i { margin-right:4px; vertical-align:-1px; }
@@ -167,6 +169,253 @@
 
 <div id="toast" class="hidden"></div>
 
+<script>
+/*! seatmap-embed v1
+ * 活動報到系統用:讀取 seatmap.json,畫出「西螺森活武樹園區」場配圖,標示每張桌子的桌號,
+ * 並可用桌號(或桌位 id)讓某一張桌子亮起來。不需要任何套件,純 JavaScript + SVG。
+ *
+ * 用法:
+ *   <div id="map" style="height:70vh"></div>
+ *   <script src="seatmap-embed.js"><\/script>
+ *   <script>
+ *     SeatMap.load("seatmap.json").then(function (data) {
+ *       var m = SeatMap.mount(document.getElementById("map"), data, { interactive: true });
+ *       m.highlight("A12");            // 以「桌號」亮出;也可傳 id,如 "B1-3"、"T2-5"
+ *       m.onTableClick(function (t) { console.log(t.id, t.number, t.seats); });
+ *     });
+ *   <\/script>
+ */
+(function (g) {
+  "use strict";
+  var NS = "http://www.w3.org/2000/svg", TS = 12;
+  var VB0 = { x: 0, y: 0, w: 2000, h: 888 };
+
+  function el(tag, a, txt, p) {
+    var e = document.createElementNS(NS, tag);
+    for (var k in (a || {})) e.setAttribute(k, a[k]);
+    if (txt != null) e.textContent = txt;
+    if (p) p.appendChild(e);
+    return e;
+  }
+  function pts(a) { return a.map(function (p) { return p.join(","); }).join(" "); }
+  function rot(x, y, u, v, th) {
+    var r = th * Math.PI / 180, c = Math.cos(r), s = Math.sin(r);
+    return [x + u * c - v * s, y + u * s + v * c];
+  }
+  function text(p, x, y, str, fs, cls, anchor) {
+    String(str).split("\n").forEach(function (l, i, arr) {
+      el("text", { x: x, y: y + (i - (arr.length - 1) / 2) * fs * 1.15 + fs * .35, "text-anchor": anchor || "middle", "font-size": fs, "class": cls || "sm-halo" }, l, p);
+    });
+  }
+
+  var CSS = ".sm-halo{fill:#1d2a1f;paint-order:stroke;stroke:#fff;stroke-width:3.2px;stroke-linejoin:round;font-weight:600;pointer-events:none;font-family:-apple-system,'Noto Sans TC','PingFang TC',sans-serif}" +
+    ".sm-no{fill:#1d2a1f;paint-order:stroke;stroke:#fff;stroke-width:1.5px;stroke-linejoin:round;font-weight:700;pointer-events:none;font-family:-apple-system,'Noto Sans TC',sans-serif}" +
+    ".sm-fine{display:none}.sm-z1 .sm-fine{display:inline}.sm-nz{display:none}.sm-z3 .sm-nz{display:inline}.sm-always .sm-nz{display:inline}" +
+    ".sm-pulse{fill:none;stroke:#e0422a;stroke-width:3;animation:smpl 1s ease-in-out infinite}@keyframes smpl{50%{stroke-opacity:.25}}" +
+    ".sm-t{cursor:pointer}.sm-t:hover rect,.sm-t:hover circle.sm-top{stroke:#e0722a;stroke-width:2.4}";
+
+  /*BASE-BEGIN*/
+// 底圖(自行繪製的向量圖,依主辦「場配圖 v2」空拍底圖描繪)。座標系:2000 × 888。
+// venue-map.html 與 seatmap-embed.js 共用這一份;由 seat-backend/sync_base.py 同步貼入兩處(標記 BASE-BEGIN / BASE-END)。
+function venueBaseDraw(svg,pfx){
+ const NS="http://www.w3.org/2000/svg";
+ const el=(t,a,p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);(p||svg).appendChild(e);return e};
+ const pts=a=>a.map(p=>p.join(",")).join(" ");
+ const defs=el("defs",{});
+ const lin=(id,c1,c2)=>{const g=el("linearGradient",{id:pfx+id,x1:0,y1:0,x2:0,y2:1},defs);el("stop",{offset:0,"stop-color":c1},g);el("stop",{offset:1,"stop-color":c2},g)};
+ lin("Road","#a9acb0","#92959a");lin("Pond","#5f8f86","#3e6a63");lin("Bld","#8b8f95","#6d7177");lin("Roof","#d8d5cc","#bfbab0");
+ const rg=el("radialGradient",{id:pfx+"Lawn",cx:.55,cy:.5,r:.9},defs);el("stop",{offset:0,"stop-color":"#b6d392"},rg);el("stop",{offset:1,"stop-color":"#98c07a"},rg);
+ el("clipPath",{id:pfx+"Clip"},defs).appendChild((()=>{const r=document.createElementNS(NS,"rect");[["x",0],["y",0],["width",2000],["height",888]].forEach(([k,v])=>r.setAttribute(k,v));return r})());
+ const f=el("g",{"clip-path":`url(#${pfx}Clip)`});
+ let seed=11;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+ const inP=(p,P)=>{let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const a=P[i],b=P[j];if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])c=!c}return c};
+ // 草地
+ el("rect",{x:0,y:0,width:2000,height:888,fill:`url(#${pfx}Lawn)`},f);
+ for(let i=0;i<340;i++){const x=rnd()*2000,y=250+rnd()*500;el("ellipse",{cx:x,cy:y,rx:10+rnd()*26,ry:3+rnd()*7,fill:rnd()<.5?"#a9cc88":"#8fb872",opacity:.32},f)}
+ // 樹林(西北、北、東北)
+ const W_FOREST=[[0,310],[130,275],[250,230],[350,185],[500,125],[700,70],[800,40],[940,0],[1180,0],[1150,70],[1070,140],[1000,200],[950,255],[935,300],[900,322],[760,288],[742,330],[700,330],[600,318],[500,330],[460,400],[430,440],[380,470],[320,500],[262,560],[240,640],[292,700],[292,760],[120,820],[0,800]];
+ const N_FOREST=[[1180,0],[1420,0],[1400,90],[1300,150],[1200,190],[1130,215],[1070,235],[1000,262],[1010,215],[1070,140],[1150,70]];
+ const NE_TREES=[[1860,0],[2000,0],[2000,300],[1930,330],[1880,260],[1870,160],[1850,60]];
+ [W_FOREST,N_FOREST,NE_TREES].forEach(P=>{el("polygon",{points:pts(P),fill:"#4d7f52",stroke:"#4d7f52","stroke-width":10,"stroke-linejoin":"round"},f);
+  for(let i=0;i<260;i++){const xs=P.map(p=>p[0]),ys=P.map(p=>p[1]);const x=Math.min(...xs)+rnd()*(Math.max(...xs)-Math.min(...xs)),y=Math.min(...ys)+rnd()*(Math.max(...ys)-Math.min(...ys));if(!inP([x,y],P))continue;const l=rnd();el("circle",{cx:x,cy:y,r:14+rnd()*24,fill:l<.35?"#3f6f47":l<.7?"#5c8f5d":"#6f9f68",opacity:.8},f)}});
+ // 北側雜草坡(東北角淺色草地)
+ el("ellipse",{cx:1650,cy:70,rx:230,ry:90,fill:"#b9d08f",opacity:.7},f);
+ // 北側道路(柏油,左上到上緣)
+ el("polygon",{points:pts([[880,0],[700,35],[500,85],[350,135],[250,180],[130,225],[0,255],[0,310],[130,275],[250,230],[350,185],[500,125],[700,70],[800,40],[940,0]]),fill:"#3b3d42"},f);
+ // 北側既有建物(左上)
+ el("polygon",{points:pts([[0,0],[95,0],[100,30],[150,190],[60,155],[0,150]]),fill:"#6f7377"},f);
+ el("polygon",{points:pts([[100,30],[205,20],[268,150],[150,190]]),fill:`url(#${pfx}Roof)`,stroke:"#9b968a","stroke-width":2},f);
+ // 枯草坡
+ el("polygon",{points:pts([[480,425],[498,362],[570,330],[650,330],[702,362],[692,412],[620,432],[540,446]]),fill:"#8a6a52",opacity:.8},f);
+ // 步道
+ const PATH="#efede4",EDGE="#cfcabb";
+ const road=(P,w)=>{[[EDGE,w+5],[PATH,w]].forEach(c=>el("polyline",{points:pts(P),fill:"none",stroke:c[0],"stroke-width":c[1],"stroke-linecap":"round","stroke-linejoin":"round"},f))};
+ // 舞台廣場(既有橢圓鋪面)
+ el("ellipse",{cx:1240,cy:210,rx:112,ry:64,fill:"#b7c4bd",transform:"rotate(-8 1240 210)"},f);
+ el("ellipse",{cx:1240,cy:210,rx:104,ry:57,fill:"#cbd6d0",transform:"rotate(-8 1240 210)"},f);
+ road([[985,705],[988,610],[985,540],[978,470],[960,420],[945,360],[965,315],[990,280],[1030,245],[1090,232],[1160,222]],40);   // 入口 → 舞台
+ road([[1320,203],[1400,196],[1500,185],[1600,172],[1700,150],[1800,115],[1880,80],[1960,15]],34);                              // 舞台 → 東北
+ road([[962,448],[880,452],[800,462],[705,490],[620,512],[540,530],[480,556]],32);                                                // 往停車場
+ road([[708,490],[740,560],[762,640]],38);
+ road([[990,705],[1100,692],[1300,693],[1500,700],[1700,690],[1850,695],[2000,688]],34);                                           // 南側步道
+ // 入口鋪面
+ el("polygon",{points:pts([[893,660],[1008,640],[1040,700],[1160,704],[1160,772],[893,772]]),fill:"#cfcdc4",stroke:"#bdb9ad","stroke-width":2},f);
+ // 生態池(含環池步道)
+ el("polygon",{points:pts([[1715,330],[1730,270],[1790,225],[1870,208],[2000,214],[2000,476],[1900,478],[1810,452],[1760,412],[1724,372]]),fill:"#cbc8bb",stroke:"#bdb9ab","stroke-width":3,"stroke-linejoin":"round"},f);
+ el("polygon",{points:pts([[1764,302],[1790,266],[1850,246],[1950,250],[2000,254],[2000,432],[1900,424],[1830,404],[1792,362]]),fill:`url(#${pfx}Pond)`,stroke:"#9fb59a","stroke-width":5,"stroke-linejoin":"round"},f);
+ // 停車場(貴賓停車區)
+ el("polygon",{points:pts([[380,600],[560,565],[740,600],[740,662],[510,692],[500,702],[380,742]]),fill:"#9ea1a6",stroke:"#85888d","stroke-width":2,"stroke-linejoin":"round"},f);
+ el("polygon",{points:pts([[590,520],[690,508],[702,590],[600,592]]),fill:"#b9bcc0"},f);
+ [[610,555],[640,552],[668,548]].forEach(p=>el("rect",{x:p[0]-9,y:p[1]-18,width:18,height:36,rx:5,fill:"#e9ebee",stroke:"#9a9da1","stroke-width":1},f));
+ // 小房舍(停車場旁)、北側建物
+ el("polygon",{points:pts([[360,522],[490,480],[497,547],[375,592]]),fill:"#c9a98a",stroke:"#9a7c60","stroke-width":2},f);
+ el("polygon",{points:pts([[750,330],[925,325],[916,368],[758,392]]),fill:"#d9d6cc",stroke:"#aaa597","stroke-width":2},f);
+ el("polygon",{points:pts([[762,298],[918,278],[925,330],[770,345]]),fill:`url(#${pfx}Bld)`,stroke:"#55595e","stroke-width":2},f);
+ el("rect",{x:1822,y:5,width:32,height:34,rx:3,fill:"#5f9c6c"},f);el("rect",{x:1826,y:46,width:28,height:30,rx:3,fill:"#5f9c6c"},f);
+ // 南側綠籬 + 樹
+ el("polygon",{points:pts([[1100,742],[2000,730],[2000,772],[1100,776]]),fill:"#5a8c52",opacity:.9},f);
+ [[1560,745,56],[1890,755,40],[1990,770,48],[1420,750,34]].forEach(c=>{el("circle",{cx:c[0],cy:c[1],r:c[2],fill:"#3f6f47",opacity:.88},f);el("circle",{cx:c[0]-8,cy:c[1]-6,r:c[2]*.62,fill:"#5c8f5d",opacity:.9},f)});
+ // 道路(雲24 鄉道)
+ el("rect",{x:0,y:772,width:2000,height:98,fill:`url(#${pfx}Road)`},f);
+ el("line",{x1:0,y1:776,x2:2000,y2:776,stroke:"#fff",opacity:.8,"stroke-width":2},f);el("line",{x1:0,y1:866,x2:2000,y2:866,stroke:"#fff",opacity:.8,"stroke-width":2},f);
+ el("line",{x1:0,y1:821,x2:2000,y2:821,stroke:"#f2d84a",opacity:.75,"stroke-width":2,"stroke-dasharray":"26 18"},f);
+ el("rect",{x:0,y:870,width:2000,height:18,fill:"#7fae68"},f);
+ // 停車場前圍籬
+ el("line",{x1:262,y1:742,x2:812,y2:742,stroke:"#3f5a3a","stroke-width":5},f);
+}
+/*BASE-END*/
+  function drawBase(svg) {
+    venueBaseDraw(svg, "sm");
+    text(svg, 420, 832, "雲24 鄉道", 26, "sm-halo"); text(svg, 1900, 345, "生態池", 20, "sm-halo");
+  }
+
+  function drawTent(layer, t) {
+    var isD = t.type === "D";
+    var tips = isD ? [[-7.5, 0], [-4.8, -4.15], [0, -4.15], [4.8, -4.15], [7.5, 0], [4.8, 4.15], [0, 4.15], [-4.8, 4.15]]
+      : [0, 1, 2, 3, 4, 5].map(function (k) { var a = (-90 + 60 * k) * Math.PI / 180; return [5 * Math.cos(a), 5 * Math.sin(a)]; });
+    var ctl = isD ? function (p, q) { return [(p[0] + q[0]) / 2 * .12, (p[1] + q[1]) / 2 * .12]; }
+      : function (p, q) { var m = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], r = Math.hypot(m[0], m[1]); return [m[0] / r * 1.27, m[1] / r * 1.27]; };
+    var d = "M" + tips[0][0] + " " + tips[0][1];
+    tips.forEach(function (p, i) { var q = tips[(i + 1) % tips.length], c = ctl(p, q); d += " Q" + c[0] + " " + c[1] + " " + q[0] + " " + q[1]; });
+    var g2 = el("g", { transform: "translate(" + t.x + " " + t.y + ") rotate(" + t.rot + ") scale(" + TS + ")" }, null, layer);
+    el("path", { d: d + "Z", fill: "url(#smTent)", stroke: "#d4a22a", "stroke-width": 2.2, "vector-effect": "non-scaling-stroke", "stroke-linejoin": "round" }, null, g2);
+    text(layer, t.x, t.y - (isD ? (Math.abs(Math.sin(t.rot * Math.PI / 180)) > .7 ? 90 : 50) : 60) - 22, t.name, 15, "sm-halo");
+  }
+
+  function mount(container, data, opts) {
+    opts = opts || {};
+    var root = el("svg", { viewBox: VB0.x + " " + VB0.y + " " + VB0.w + " " + VB0.h, style: "width:100%;height:100%;display:block;touch-action:none;user-select:none", role: "img", "aria-label": "場配圖" });
+    el("style", {}, CSS, root);
+    drawBase(root);
+    var gItems = el("g", {}, null, root), gHL = el("g", {}, null, root);
+    var clickCb = null, byId = {}, byNo = {}, curData = data, statusFn = opts.status || null;
+
+    function numberOf(t) { return t.number || ""; }
+    function build() {
+      while (gItems.firstChild) gItems.removeChild(gItems.firstChild);
+      byId = {}; byNo = {};
+      var D = curData;
+      // 市集
+      (D.stalls || []).forEach(function (s) {
+        el("rect", { x: s.x - 16.5, y: s.y - 12, width: 33, height: 24, rx: 3, fill: "#2a8a4d", stroke: "#17582e", "stroke-width": 1.2 }, null, gItems);
+        text(gItems, s.x, s.y, s.no, 11, "sm-no");
+        el("text", { x: s.x + 3.5, y: s.y - 16, "font-size": 10, "class": "sm-halo sm-fine", transform: "rotate(-90 " + (s.x + 3.5) + " " + (s.y - 16) + ")", "text-anchor": "start" }, s.name, gItems);
+      });
+      // 取餐、行政區
+      (D.food || []).forEach(function (f) {
+        el("rect", { x: f.x - 25, y: f.y - 9, width: 50, height: 18, rx: 4, fill: f.kind === "素" ? "#1f6b3d" : "#bf6fb7", stroke: "rgba(0,0,0,.45)", "stroke-width": 1.2 }, null, gItems);
+        text(gItems, f.x, f.y - 18, f.name, 12, "sm-halo sm-fine");
+      });
+      (D.admin || []).forEach(function (a) {
+        el("rect", { x: a.x - 11, y: a.y - 11, width: 22, height: 22, rx: 4, fill: a.key === "D" || a.key === "E" ? "#8b3a5e" : "#33383e", stroke: "rgba(0,0,0,.45)", "stroke-width": 1.2 }, null, gItems);
+        el("text", { x: a.x, y: a.y + 5, "text-anchor": "middle", "font-size": 13, fill: "#fff", "font-weight": 700, style: "pointer-events:none" }, a.key === "med" ? "+" : a.key, gItems);
+        if (a.l) text(gItems, a.x + a.l[0], a.y + a.l[1], a.name, 12, "sm-halo sm-fine", a.l[2]); else text(gItems, a.x + 18, a.y + (a.key === "med" ? 22 : 0), a.name, 12, "sm-halo sm-fine", a.key === "med" ? "middle" : "start");
+      });
+      // 地標
+      (D.landmarks || []).forEach(function (m) {
+        if (m.key === "stage") { var g2 = el("g", { transform: "rotate(" + (m.rot || 0) + " " + m.x + " " + m.y + ")" }, null, gItems); el("rect", { x: m.x - m.w / 2, y: m.y - m.h / 2, width: m.w, height: m.h, rx: 8, fill: "url(#smStage)", stroke: "#0b5f8f", "stroke-width": 1.8 }, null, g2); el("text", { x: m.x, y: m.y + 8, "text-anchor": "middle", "font-size": 24, fill: "#fff", "font-weight": 700 }, "舞台", g2); }
+        else if (m.key === "exhA") { el("rect", { x: m.x - 7, y: m.y - 11, width: 14, height: 22, transform: "rotate(" + (m.rot || 0) + " " + m.x + " " + m.y + ")", rx: 1.5, fill: "#6a2fa3", stroke: "#fff", "stroke-width": 1.4 }, null, gItems); el("text", { x: m.x, y: m.y + 3.3, "text-anchor": "middle", "font-size": 9, fill: "#fff", "font-weight": 700 }, "A", gItems); }
+        else if (m.key === "exhB") { el("circle", { cx: m.x, cy: m.y, r: 12, fill: "#6a2fa3", stroke: "#fff", "stroke-width": 1.4 }, null, gItems); el("text", { x: m.x, y: m.y + 3.6, "text-anchor": "middle", "font-size": 10, fill: "#fff", "font-weight": 700 }, "B", gItems); }
+        else if (m.key === "gate") { el("path", { d: "M" + (m.x - 30) + " " + m.y + " A30 30 0 0 1 " + (m.x + 30) + " " + m.y, fill: "none", stroke: "#e0731e", "stroke-width": 8 }, null, gItems); text(gItems, m.x, m.y - 42, "入口", 15, "sm-halo"); }
+        else if (m.key === "wc") { el("rect", { x: m.x - 15, y: m.y - 12, width: 30, height: 24, rx: 3, fill: "#5c6168", stroke: "#fff", "stroke-width": 1.2 }, null, gItems); el("text", { x: m.x, y: m.y + 3, "text-anchor": "middle", "font-size": 8.5, fill: "#fff", "font-weight": 700 }, "WC", gItems); }
+        else if (m.key === "P") { el("rect", { x: m.x - 18, y: m.y - 18, width: 36, height: 36, rx: 6, fill: "#1f3b5c", stroke: "#fff", "stroke-width": 1.5 }, null, gItems); el("text", { x: m.x, y: m.y + 7, "text-anchor": "middle", "font-size": 18, fill: "#fff", "font-weight": 700 }, "P", gItems); }
+        else if (m.key === "img") { el("rect", { x: m.x - 29.7, y: m.y - 17.7, width: 59.4, height: 35.4, transform: "rotate(" + (m.rot || 0) + " " + m.x + " " + m.y + ")", rx: 3, fill: "#fbd9b3", stroke: "#e0731e", "stroke-width": 2 }, null, gItems); text(gItems, m.x, m.y + 32, "入口意象 495×295 cm", 11, "sm-halo sm-fine"); }
+        else if (m.key === "art") { el("rect", { x: m.x - 15, y: m.y - 15, width: 30, height: 30, rx: 4, fill: "#6aa37a", stroke: "#3f7a56", "stroke-width": 2 }, null, gItems); text(gItems, m.x + 22, m.y, "裝置藝術", 12, "sm-halo sm-fine", "start"); }
+        else if (m.key === "cam") { el("rect", { x: m.x - 24, y: m.y - 5, width: 48, height: 10, transform: "rotate(" + (m.rot || 0) + " " + m.x + " " + m.y + ")", rx: 1.5, fill: "#1f7fd6", stroke: "#fff", "stroke-width": 1.2 }, null, gItems); }
+      });
+      (D.zones || []).forEach(function (z) { el("circle", { cx: z.x, cy: z.y, r: z.r, fill: "#ffd27a", opacity: .35, stroke: "#e0a63a", "stroke-width": 1.5, "stroke-dasharray": "5 4" }, null, gItems); });
+      // 星芒帳
+      (D.tents || []).forEach(function (t) { drawTent(gItems, t); });
+      // 桌子
+      (D.tables || []).forEach(function (t) {
+        byId[t.id] = t; if (t.number) byNo[String(t.number).toUpperCase()] = t;
+        if (t.x == null) return; // 位置未定的桌子(如 C 區):可用桌號查詢,但地圖上不畫
+        var f = !!t.number, st = statusFn ? statusFn(t) : null, g2 = el("g", { "class": "sm-t", "data-id": t.id }, null, gItems);
+        if (t.kind === "beach") {
+          for (var i = 0; i < 4; i++) { var a = i * Math.PI / 2 + Math.PI / 4; el("circle", { cx: t.x + 8 * Math.cos(a), cy: t.y + 8 * Math.sin(a), r: 3, fill: "#f1f1ee", stroke: "#7b7f86", "stroke-width": .7 }, null, g2); }
+          el("circle", { "class": "sm-top", cx: t.x, cy: t.y, r: 5.4, fill: st ? st.fill : (f ? "#eaf7ef" : "#fff"), stroke: st ? st.stroke : (f ? "#2f8f5b" : "#7f8793"), "stroke-width": 1.3, "stroke-dasharray": (f || st) ? "none" : "2 1.5" }, null, g2);
+        } else {
+          var gg = el("g", { transform: "translate(" + t.x + " " + t.y + ") rotate(" + t.rot + ") scale(" + TS + ")" }, null, g2);
+          for (var k = -1; k <= 1; k++) { el("circle", { cx: k * .6, cy: -.62, r: .24, fill: "#8aa6cf", stroke: "#3d5a85", "stroke-width": .05 }, null, gg); el("circle", { cx: k * .6, cy: .62, r: .24, fill: "#8aa6cf", stroke: "#3d5a85", "stroke-width": .05 }, null, gg); }
+          el("rect", { x: -.9, y: -.3, width: 1.8, height: .6, fill: st ? st.fill : (f ? "#eaf7ef" : "#fff"), stroke: st ? st.stroke : (f ? "#2f8f5b" : "#7f8793"), "stroke-width": 1.3, "vector-effect": "non-scaling-stroke", "stroke-dasharray": (f || st) ? "none" : "2 1.5" }, null, gg);
+        }
+        if (f) el("text", { x: t.x, y: t.y + (st && st.label ? -.2 : 1.1), "text-anchor": "middle", "font-size": 4.4, "class": "sm-no sm-nz" }, numberOf(t), g2);
+        if (st && st.label) el("text", { x: t.x, y: t.y + 3, "text-anchor": "middle", "font-size": 2.9, "class": "sm-no sm-nz" }, st.label, g2);
+        g2.addEventListener("click", function (e) { e.stopPropagation(); if (clickCb && !moved) clickCb(t); });
+      });
+    }
+
+    var vb = { x: VB0.x, y: VB0.y, w: VB0.w, h: VB0.h }, moved = false;
+    function apply() {
+      vb.w = Math.max(70, Math.min(VB0.w, vb.w)); vb.h = vb.w * VB0.h / VB0.w;
+      vb.x = Math.max(VB0.x - 30, Math.min(VB0.x + VB0.w - vb.w + 30, vb.x)); vb.y = Math.max(VB0.y - 30, Math.min(VB0.y + VB0.h - vb.h + 30, vb.y));
+      root.setAttribute("viewBox", vb.x + " " + vb.y + " " + vb.w + " " + vb.h);
+      var z = VB0.w / vb.w; root.setAttribute("class", (z >= 1.7 ? "sm-z1 " : "") + (z >= 3 ? "sm-z3 " : "") + (opts.showNumbers === "always" ? "sm-always" : ""));
+    }
+    function zoomAt(px, py, f) { var nw = Math.max(70, Math.min(VB0.w, vb.w * f)), k = nw / vb.w; vb.x = px - (px - vb.x) * k; vb.y = py - (py - vb.y) * k; vb.w = nw; apply(); }
+    function toSvg(cx, cy) { var r = root.getBoundingClientRect(); return { x: vb.x + (cx - r.left) / r.width * vb.w, y: vb.y + (cy - r.top) / r.height * vb.h }; }
+    if (opts.interactive !== false) {
+      root.addEventListener("wheel", function (e) { e.preventDefault(); var p = toSvg(e.clientX, e.clientY); zoomAt(p.x, p.y, e.deltaY < 0 ? .85 : 1.18); }, { passive: false });
+      var ptr = {}, n = 0, last = null, d0 = 0;
+      root.addEventListener("pointerdown", function (e) { ptr[e.pointerId] = [e.clientX, e.clientY]; n = Object.keys(ptr).length; moved = false; last = [e.clientX, e.clientY]; if (n === 2) { var v = Object.values(ptr); d0 = Math.hypot(v[0][0] - v[1][0], v[0][1] - v[1][1]); } });
+      root.addEventListener("pointermove", function (e) {
+        if (!ptr[e.pointerId]) return; ptr[e.pointerId] = [e.clientX, e.clientY]; n = Object.keys(ptr).length;
+        if (n === 2) { var v = Object.values(ptr), d = Math.hypot(v[0][0] - v[1][0], v[0][1] - v[1][1]); if (d0) { var m = toSvg((v[0][0] + v[1][0]) / 2, (v[0][1] + v[1][1]) / 2); zoomAt(m.x, m.y, d0 / d); d0 = d; } moved = true; return; }
+        if (last) { var dx = e.clientX - last[0], dy = e.clientY - last[1]; if (!moved && Math.hypot(dx, dy) < 4) return; moved = true; var r = root.getBoundingClientRect(); vb.x -= dx / r.width * vb.w; vb.y -= dy / r.height * vb.h; last = [e.clientX, e.clientY]; apply(); }
+      });
+      function up(e) { delete ptr[e.pointerId]; if (Object.keys(ptr).length < 2) d0 = 0; if (!Object.keys(ptr).length) { last = null; setTimeout(function () { moved = false; }, 0); } }
+      root.addEventListener("pointerup", up); root.addEventListener("pointercancel", up);
+    }
+    container.innerHTML = ""; container.appendChild(root); build(); apply();
+
+    var api = {
+      svg: root,
+      table: function (key) { key = String(key); return byId[key] || byNo[key.toUpperCase()] || null; },
+      highlight: function (key, o) {
+        o = o || {}; var keys = Array.isArray(key) ? key : [key], first = null;
+        if (!o.add) while (gHL.firstChild) gHL.removeChild(gHL.firstChild);
+        keys.forEach(function (k) { var t = api.table(k); if (!t) return; first = first || t; if (t.x == null) return; el("circle", { cx: t.x, cy: t.y, r: 13, "class": "sm-pulse" }, null, gHL); });
+        if (first && first.x != null && o.zoom !== false) api.zoomTo(first.x, first.y, o.width || 330);
+        return first;
+      },
+      clearHighlight: function () { while (gHL.firstChild) gHL.removeChild(gHL.firstChild); },
+      zoomTo: function (x, y, w) { vb.w = w || 330; vb.h = vb.w * VB0.h / VB0.w; vb.x = x - vb.w / 2; vb.y = y - vb.h / 2; apply(); },
+      fit: function () { vb = { x: VB0.x, y: VB0.y, w: VB0.w, h: VB0.h }; apply(); },
+      setStatus: function (fn) { statusFn = fn; build(); },
+      refresh: function () { build(); },
+      setNumbers: function (map) { (curData.tables || []).forEach(function (t) { if (map[t.id] !== undefined) t.number = map[t.id]; }); build(); },
+      setData: function (d) { curData = d; build(); },
+      onTableClick: function (fn) { clickCb = fn; }
+    };
+    return api;
+  }
+
+  function load(url) { return fetch(url, { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error("seatmap.json " + r.status); return r.json(); }); }
+  g.SeatMap = { mount: mount, load: load, version: 1 };
+})(window);
+
+window.VENUE_MAP={"schema":"seatmap/1","event":"風沙退場・雲林好食宴","venue":"西螺森活武樹園區","date":"2026-12-05","updated":"2026-12-03T03:13:02.928Z","canvas":{"viewBox":[0,0,2000,888],"note":"座標為主辦「場配圖 v2」(空拍底圖)像素;設施以 12 px = 1 m 繪製(空拍底圖約 12 px/m);x,y 為桌子中心,rot 為旋轉角(度)"},"totals":{"tables":116,"seats":560,"numbered":116,"placedTables":96,"unplacedTables":20},"tables":[{"id":"S1-1","number":"A1-1","kind":"beach","unplaced":false,"area":"沙灘桌","group":"第 1 排第 1 桌","seats":4,"x":1094,"y":288,"rot":0,"w":0,"h":0},{"id":"S1-2","number":"A1-2","kind":"beach","unplaced":false,"area":"沙灘桌","group":"第 1 排第 2 桌","seats":4,"x":1118,"y":288,"rot":0,"w":0,"h":0},{"id":"S1-3","number":"A1-3","kind":"beach","unplaced":false,"area":"沙灘桌","group":"第 1 排第 3 桌","seats":4,"x":1142,"y":288,"rot":0,"w":0,"h":0},{"id":"S1-4","number":"A1-4","kind":"beach","unplaced":false,"area":"沙灘桌","group":"第 1 排第 4 桌","seats":4,"x":1166,"y":288,"rot":0,"w":0,"h":0},{"id":"S1-5","number":"A1-5","kind":"beach","unplaced":false,"area":"沙灘桌","group":"第 1 排第 5 桌","seats":4,"x":1190,"y":288,"rot":0,"w":0,"h":0},{"id":"S1-6","number":"A1-6","kind":"beach","unplaced":false,"area":"沙灘桌","group":"第 1 排第 6 桌","seats":4,"x":1214,"y":288,"rot":0,"w":0,"h":0},{"id":"S1-7","number":"A1-7","kind":"beach","unplaced":false,"area":"沙灘桌","group":"第 1 排第 7 桌","seats":4,"x":1238,"y":288,"rot":0,"w":0,"h":0},{"id":"S1-8","number":"A1-8","kind":"beach","unplaced":false,"area":"沙灘桌","group":"第 1 排第 8 桌","seats":4,"x":1262,"y":288,"rot":0,"w":0,"h":0},{"id":"S1-9","number":"A1-9","kind":"beach","unplaced":false,"area":"沙灘桌","group":"第 1 排第 9 桌","seats":4,"x":1286,"y":288,"rot":0,"w":0,"h":0},{"id":"S1-10","number":"A1-10","kind":"beach","unplaced":false,"area":"沙灘桌","group":"第 1 排第 10 桌","seats":4,"x":1310,"y":288,"rot":0,"w":0,"h":0},{"id":"S1-11","number":"A1-11","kind":"beach","unplaced":false,"area":"沙灘桌","group":"第 1 排第 11 桌","seats":4,"x":1334,"y":288,"rot":0,"w":0,"h":0},{"id":"S1-12","number":"A1-12","kind":"beach","unplaced":false,"area":"沙灘桌","group":"第 1 排第 12 桌","seats":4,"x":1358,"y":288,"rot":0,"w":0,"h":0},{"id":"S2-1","number":"A2-1","kind":"beach","unplaced":false,"area":"沙灘桌","group":"第 2 排第 1 桌","seats":4,"x":1106,"y":312,"rot":0,"w":0,"h":0},{"id":"S2-2","number":"A2-2","kind":"beach","unplaced":false,"area":"沙灘桌","group":"第 2 排第 2 桌","seats":4,"x":1130,"y":312,"rot":0,"w":0,"h":0},{"id":"S2-3","number":"A2-3","kind":"beach","unplaced":false,"area":"沙灘桌","group":"第 2 排第 3 桌","seats":4,"x":1154,"y":312,"rot":0,"w":0,"h":0},{"id":"S2-4","number":"A2-4","kind":"beach","unplaced":false,"area":"沙灘桌","group":"第 2 排第 4 桌","seats":4,"x":1178,"y":312,"rot":0,"w":0,"h":0},{"id":"S2-5","number":"A2-5","kind":"beach","unplaced":false,"area":"沙灘桌","group":"第 2 排第 5 桌","seats":4,"x":1202,"y":312,"rot":0,"w":0,"h":0},{"id":"S2-6","number":"A2-6","kind":"beach","unplaced":false,"area":"沙灘桌","group":"第 2 排第 6 桌","seats":4,"x":1226,"y":312,"rot":0,"w":0,"h":0},{"id":"S2-7","number":"A2-7","kind":"beach","unplaced":false,"area":"沙灘桌","group":"第 2 排第 7 桌","seats":4,"x":1250,"y":312,"rot":0,"w":0,"h":0},{"id":"S2-8","number":"A2-8","kind":"beach","unplaced":false,"area":"沙灘桌","group":"第 2 排第 8 桌","seats":4,"x":1274,"y":312,"rot":0,"w":0,"h":0},{"id":"S2-9","number":"A2-9","kind":"beach","unplaced":false,"area":"沙灘桌","group":"第 2 排第 9 桌","seats":4,"x":1298,"y":312,"rot":0,"w":0,"h":0},{"id":"S2-10","number":"A2-10","kind":"beach","unplaced":false,"area":"沙灘桌","group":"第 2 排第 10 桌","seats":4,"x":1322,"y":312,"rot":0,"w":0,"h":0},{"id":"S2-11","number":"A2-11","kind":"beach","unplaced":false,"area":"沙灘桌","group":"第 2 排第 11 桌","seats":4,"x":1346,"y":312,"rot":0,"w":0,"h":0},{"id":"S2-12","number":"A2-12","kind":"beach","unplaced":false,"area":"沙灘桌","group":"第 2 排第 12 桌","seats":4,"x":1370,"y":312,"rot":0,"w":0,"h":0},{"id":"S3-1","number":"A3-1","kind":"beach","unplaced":false,"area":"沙灘桌","group":"第 3 排第 1 桌","seats":4,"x":1094,"y":336,"rot":0,"w":0,"h":0},{"id":"S3-2","number":"A3-2","kind":"beach","unplaced":false,"area":"沙灘桌","group":"第 3 排第 2 桌","seats":4,"x":1118,"y":336,"rot":0,"w":0,"h":0},{"id":"S3-3","number":"A3-3","kind":"beach","unplaced":false,"area":"沙灘桌","group":"第 3 排第 3 桌","seats":4,"x":1142,"y":336,"rot":0,"w":0,"h":0},{"id":"S3-4","number":"A3-4","kind":"beach","unplaced":false,"area":"沙灘桌","group":"第 3 排第 4 桌","seats":4,"x":1166,"y":336,"rot":0,"w":0,"h":0},{"id":"S3-5","number":"A3-5","kind":"beach","unplaced":false,"area":"沙灘桌","group":"第 3 排第 5 桌","seats":4,"x":1190,"y":336,"rot":0,"w":0,"h":0},{"id":"S3-6","number":"A3-6","kind":"beach","unplaced":false,"area":"沙灘桌","group":"第 3 排第 6 桌","seats":4,"x":1214,"y":336,"rot":0,"w":0,"h":0},{"id":"S3-7","number":"A3-7","kind":"beach","unplaced":false,"area":"沙灘桌","group":"第 3 排第 7 桌","seats":4,"x":1238,"y":336,"rot":0,"w":0,"h":0},{"id":"S3-8","number":"A3-8","kind":"beach","unplaced":false,"area":"沙灘桌","group":"第 3 排第 8 桌","seats":4,"x":1262,"y":336,"rot":0,"w":0,"h":0},{"id":"S3-9","number":"A3-9","kind":"beach","unplaced":false,"area":"沙灘桌","group":"第 3 排第 9 桌","seats":4,"x":1286,"y":336,"rot":0,"w":0,"h":0},{"id":"S3-10","number":"A3-10","kind":"beach","unplaced":false,"area":"沙灘桌","group":"第 3 排第 10 桌","seats":4,"x":1310,"y":336,"rot":0,"w":0,"h":0},{"id":"S3-11","number":"A3-11","kind":"beach","unplaced":false,"area":"沙灘桌","group":"第 3 排第 11 桌","seats":4,"x":1334,"y":336,"rot":0,"w":0,"h":0},{"id":"S3-12","number":"A3-12","kind":"beach","unplaced":false,"area":"沙灘桌","group":"第 3 排第 12 桌","seats":4,"x":1358,"y":336,"rot":0,"w":0,"h":0},{"id":"S4-1","number":"A4-1","kind":"beach","unplaced":false,"area":"沙灘桌","group":"第 4 排第 1 桌","seats":4,"x":1106,"y":360,"rot":0,"w":0,"h":0},{"id":"S4-2","number":"A4-2","kind":"beach","unplaced":false,"area":"沙灘桌","group":"第 4 排第 2 桌","seats":4,"x":1130,"y":360,"rot":0,"w":0,"h":0},{"id":"S4-3","number":"A4-3","kind":"beach","unplaced":false,"area":"沙灘桌","group":"第 4 排第 3 桌","seats":4,"x":1154,"y":360,"rot":0,"w":0,"h":0},{"id":"S4-4","number":"A4-4","kind":"beach","unplaced":false,"area":"沙灘桌","group":"第 4 排第 4 桌","seats":4,"x":1178,"y":360,"rot":0,"w":0,"h":0},{"id":"S4-5","number":"A4-5","kind":"beach","unplaced":false,"area":"沙灘桌","group":"第 4 排第 5 桌","seats":4,"x":1202,"y":360,"rot":0,"w":0,"h":0},{"id":"S4-6","number":"A4-6","kind":"beach","unplaced":false,"area":"沙灘桌","group":"第 4 排第 6 桌","seats":4,"x":1226,"y":360,"rot":0,"w":0,"h":0},{"id":"S4-7","number":"A4-7","kind":"beach","unplaced":false,"area":"沙灘桌","group":"第 4 排第 7 桌","seats":4,"x":1250,"y":360,"rot":0,"w":0,"h":0},{"id":"S4-8","number":"A4-8","kind":"beach","unplaced":false,"area":"沙灘桌","group":"第 4 排第 8 桌","seats":4,"x":1274,"y":360,"rot":0,"w":0,"h":0},{"id":"S4-9","number":"A4-9","kind":"beach","unplaced":false,"area":"沙灘桌","group":"第 4 排第 9 桌","seats":4,"x":1298,"y":360,"rot":0,"w":0,"h":0},{"id":"S4-10","number":"A4-10","kind":"beach","unplaced":false,"area":"沙灘桌","group":"第 4 排第 10 桌","seats":4,"x":1322,"y":360,"rot":0,"w":0,"h":0},{"id":"S4-11","number":"A4-11","kind":"beach","unplaced":false,"area":"沙灘桌","group":"第 4 排第 11 桌","seats":4,"x":1346,"y":360,"rot":0,"w":0,"h":0},{"id":"S4-12","number":"A4-12","kind":"beach","unplaced":false,"area":"沙灘桌","group":"第 4 排第 12 桌","seats":4,"x":1370,"y":360,"rot":0,"w":0,"h":0},{"id":"T1-1","number":"B1-01","kind":"tent","unplaced":false,"area":"星芒帳 1","group":"第 1 桌","seats":6,"x":1043.6,"y":460,"rot":0,"w":21.6,"h":7.2},{"id":"T1-2","number":"B1-02","kind":"tent","unplaced":false,"area":"星芒帳 1","group":"第 2 桌","seats":6,"x":1085.6,"y":460,"rot":0,"w":21.6,"h":7.2},{"id":"T1-3","number":"B1-03","kind":"tent","unplaced":false,"area":"星芒帳 1","group":"第 3 桌","seats":6,"x":1111.4,"y":460,"rot":0,"w":21.6,"h":7.2},{"id":"T1-4","number":"B1-04","kind":"tent","unplaced":false,"area":"星芒帳 1","group":"第 4 桌","seats":6,"x":1151.6,"y":460,"rot":0,"w":21.6,"h":7.2},{"id":"T1-5","number":"B1-05","kind":"tent","unplaced":false,"area":"星芒帳 1","group":"第 5 桌","seats":6,"x":1063.4,"y":439,"rot":90,"w":21.6,"h":7.2},{"id":"T1-6","number":"B1-06","kind":"tent","unplaced":false,"area":"星芒帳 1","group":"第 6 桌","seats":6,"x":1065.2,"y":478,"rot":90,"w":21.6,"h":7.2},{"id":"T1-7","number":"B1-07","kind":"tent","unplaced":false,"area":"星芒帳 1","group":"第 7 桌","seats":6,"x":1131.2,"y":442.6,"rot":90,"w":21.6,"h":7.2},{"id":"T1-8","number":"B1-08","kind":"tent","unplaced":false,"area":"星芒帳 1","group":"第 8 桌","seats":6,"x":1131.8,"y":476.2,"rot":90,"w":21.6,"h":7.2},{"id":"T2-1","number":"B2-01","kind":"tent","unplaced":false,"area":"星芒帳 2","group":"第 1 桌","seats":6,"x":1243.6,"y":460,"rot":0,"w":21.6,"h":7.2},{"id":"T2-2","number":"B2-02","kind":"tent","unplaced":false,"area":"星芒帳 2","group":"第 2 桌","seats":6,"x":1285.6,"y":460,"rot":0,"w":21.6,"h":7.2},{"id":"T2-3","number":"B2-03","kind":"tent","unplaced":false,"area":"星芒帳 2","group":"第 3 桌","seats":6,"x":1311.4,"y":460,"rot":0,"w":21.6,"h":7.2},{"id":"T2-4","number":"B2-04","kind":"tent","unplaced":false,"area":"星芒帳 2","group":"第 4 桌","seats":6,"x":1351.6,"y":460,"rot":0,"w":21.6,"h":7.2},{"id":"T2-5","number":"B2-05","kind":"tent","unplaced":false,"area":"星芒帳 2","group":"第 5 桌","seats":6,"x":1263.4,"y":439,"rot":90,"w":21.6,"h":7.2},{"id":"T2-6","number":"B2-06","kind":"tent","unplaced":false,"area":"星芒帳 2","group":"第 6 桌","seats":6,"x":1265.2,"y":478,"rot":90,"w":21.6,"h":7.2},{"id":"T2-7","number":"B2-07","kind":"tent","unplaced":false,"area":"星芒帳 2","group":"第 7 桌","seats":6,"x":1331.2,"y":442.6,"rot":90,"w":21.6,"h":7.2},{"id":"T2-8","number":"B2-08","kind":"tent","unplaced":false,"area":"星芒帳 2","group":"第 8 桌","seats":6,"x":1331.8,"y":476.2,"rot":90,"w":21.6,"h":7.2},{"id":"T3-1","number":"B3-01","kind":"tent","unplaced":false,"area":"星芒帳 3","group":"第 1 桌","seats":6,"x":1443.6,"y":460,"rot":0,"w":21.6,"h":7.2},{"id":"T3-2","number":"B3-02","kind":"tent","unplaced":false,"area":"星芒帳 3","group":"第 2 桌","seats":6,"x":1485.6,"y":460,"rot":0,"w":21.6,"h":7.2},{"id":"T3-3","number":"B3-03","kind":"tent","unplaced":false,"area":"星芒帳 3","group":"第 3 桌","seats":6,"x":1511.4,"y":460,"rot":0,"w":21.6,"h":7.2},{"id":"T3-4","number":"B3-04","kind":"tent","unplaced":false,"area":"星芒帳 3","group":"第 4 桌","seats":6,"x":1551.6,"y":460,"rot":0,"w":21.6,"h":7.2},{"id":"T3-5","number":"B3-05","kind":"tent","unplaced":false,"area":"星芒帳 3","group":"第 5 桌","seats":6,"x":1463.4,"y":439,"rot":90,"w":21.6,"h":7.2},{"id":"T3-6","number":"B3-06","kind":"tent","unplaced":false,"area":"星芒帳 3","group":"第 6 桌","seats":6,"x":1465.2,"y":478,"rot":90,"w":21.6,"h":7.2},{"id":"T3-7","number":"B3-07","kind":"tent","unplaced":false,"area":"星芒帳 3","group":"第 7 桌","seats":6,"x":1531.2,"y":442.6,"rot":90,"w":21.6,"h":7.2},{"id":"T3-8","number":"B3-08","kind":"tent","unplaced":false,"area":"星芒帳 3","group":"第 8 桌","seats":6,"x":1531.8,"y":476.2,"rot":90,"w":21.6,"h":7.2},{"id":"T4-1","number":"B4-01","kind":"tent","unplaced":false,"area":"星芒帳 4","group":"第 1 桌","seats":6,"x":1130,"y":582.4,"rot":90,"w":21.6,"h":7.2},{"id":"T4-2","number":"B4-02","kind":"tent","unplaced":false,"area":"星芒帳 4","group":"第 2 桌","seats":6,"x":1130,"y":637.6,"rot":90,"w":21.6,"h":7.2},{"id":"T4-3","number":"B4-03","kind":"tent","unplaced":false,"area":"星芒帳 4","group":"第 3 桌","seats":6,"x":1104.8,"y":596.8,"rot":0,"w":21.6,"h":7.2},{"id":"T4-4","number":"B4-04","kind":"tent","unplaced":false,"area":"星芒帳 4","group":"第 4 桌","seats":6,"x":1104.8,"y":623.2,"rot":0,"w":21.6,"h":7.2},{"id":"T4-5","number":"B4-05","kind":"tent","unplaced":false,"area":"星芒帳 4","group":"第 5 桌","seats":6,"x":1155.2,"y":596.8,"rot":0,"w":21.6,"h":7.2},{"id":"T4-6","number":"B4-06","kind":"tent","unplaced":false,"area":"星芒帳 4","group":"第 6 桌","seats":6,"x":1155.2,"y":623.2,"rot":0,"w":21.6,"h":7.2},{"id":"T5-1","number":"B5-01","kind":"tent","unplaced":false,"area":"星芒帳 5","group":"第 1 桌","seats":6,"x":1290,"y":582.4,"rot":90,"w":21.6,"h":7.2},{"id":"T5-2","number":"B5-02","kind":"tent","unplaced":false,"area":"星芒帳 5","group":"第 2 桌","seats":6,"x":1290,"y":637.6,"rot":90,"w":21.6,"h":7.2},{"id":"T5-3","number":"B5-03","kind":"tent","unplaced":false,"area":"星芒帳 5","group":"第 3 桌","seats":6,"x":1264.8,"y":596.8,"rot":0,"w":21.6,"h":7.2},{"id":"T5-4","number":"B5-04","kind":"tent","unplaced":false,"area":"星芒帳 5","group":"第 4 桌","seats":6,"x":1264.8,"y":623.2,"rot":0,"w":21.6,"h":7.2},{"id":"T5-5","number":"B5-05","kind":"tent","unplaced":false,"area":"星芒帳 5","group":"第 5 桌","seats":6,"x":1315.2,"y":596.8,"rot":0,"w":21.6,"h":7.2},{"id":"T5-6","number":"B5-06","kind":"tent","unplaced":false,"area":"星芒帳 5","group":"第 6 桌","seats":6,"x":1315.2,"y":623.2,"rot":0,"w":21.6,"h":7.2},{"id":"T6-1","number":"B6-01","kind":"tent","unplaced":false,"area":"星芒帳 6","group":"第 1 桌","seats":6,"x":1450,"y":582.4,"rot":90,"w":21.6,"h":7.2},{"id":"T6-2","number":"B6-02","kind":"tent","unplaced":false,"area":"星芒帳 6","group":"第 2 桌","seats":6,"x":1450,"y":637.6,"rot":90,"w":21.6,"h":7.2},{"id":"T6-3","number":"B6-03","kind":"tent","unplaced":false,"area":"星芒帳 6","group":"第 3 桌","seats":6,"x":1424.8,"y":596.8,"rot":0,"w":21.6,"h":7.2},{"id":"T6-4","number":"B6-04","kind":"tent","unplaced":false,"area":"星芒帳 6","group":"第 4 桌","seats":6,"x":1424.8,"y":623.2,"rot":0,"w":21.6,"h":7.2},{"id":"T6-5","number":"B6-05","kind":"tent","unplaced":false,"area":"星芒帳 6","group":"第 5 桌","seats":6,"x":1475.2,"y":596.8,"rot":0,"w":21.6,"h":7.2},{"id":"T6-6","number":"B6-06","kind":"tent","unplaced":false,"area":"星芒帳 6","group":"第 6 桌","seats":6,"x":1475.2,"y":623.2,"rot":0,"w":21.6,"h":7.2},{"id":"T7-1","number":"B7-01","kind":"tent","unplaced":false,"area":"星芒帳 7","group":"第 1 桌","seats":6,"x":1610,"y":582.4,"rot":90,"w":21.6,"h":7.2},{"id":"T7-2","number":"B7-02","kind":"tent","unplaced":false,"area":"星芒帳 7","group":"第 2 桌","seats":6,"x":1610,"y":637.6,"rot":90,"w":21.6,"h":7.2},{"id":"T7-3","number":"B7-03","kind":"tent","unplaced":false,"area":"星芒帳 7","group":"第 3 桌","seats":6,"x":1584.8,"y":596.8,"rot":0,"w":21.6,"h":7.2},{"id":"T7-4","number":"B7-04","kind":"tent","unplaced":false,"area":"星芒帳 7","group":"第 4 桌","seats":6,"x":1584.8,"y":623.2,"rot":0,"w":21.6,"h":7.2},{"id":"T7-5","number":"B7-05","kind":"tent","unplaced":false,"area":"星芒帳 7","group":"第 5 桌","seats":6,"x":1635.2,"y":596.8,"rot":0,"w":21.6,"h":7.2},{"id":"T7-6","number":"B7-06","kind":"tent","unplaced":false,"area":"星芒帳 7","group":"第 6 桌","seats":6,"x":1635.2,"y":623.2,"rot":0,"w":21.6,"h":7.2},{"id":"X1","number":"C01","kind":"beach","unplaced":true,"area":"其他-沙灘桌","group":"C01(位置之後決定)","seats":4,"x":null,"y":null,"rot":0,"w":0,"h":0},{"id":"X2","number":"C02","kind":"beach","unplaced":true,"area":"其他-沙灘桌","group":"C02(位置之後決定)","seats":4,"x":null,"y":null,"rot":0,"w":0,"h":0},{"id":"X3","number":"C03","kind":"beach","unplaced":true,"area":"其他-沙灘桌","group":"C03(位置之後決定)","seats":4,"x":null,"y":null,"rot":0,"w":0,"h":0},{"id":"X4","number":"C04","kind":"beach","unplaced":true,"area":"其他-沙灘桌","group":"C04(位置之後決定)","seats":4,"x":null,"y":null,"rot":0,"w":0,"h":0},{"id":"X5","number":"C05","kind":"beach","unplaced":true,"area":"其他-沙灘桌","group":"C05(位置之後決定)","seats":4,"x":null,"y":null,"rot":0,"w":0,"h":0},{"id":"X6","number":"C06","kind":"beach","unplaced":true,"area":"其他-沙灘桌","group":"C06(位置之後決定)","seats":4,"x":null,"y":null,"rot":0,"w":0,"h":0},{"id":"X7","number":"C07","kind":"beach","unplaced":true,"area":"其他-沙灘桌","group":"C07(位置之後決定)","seats":4,"x":null,"y":null,"rot":0,"w":0,"h":0},{"id":"X8","number":"C08","kind":"beach","unplaced":true,"area":"其他-沙灘桌","group":"C08(位置之後決定)","seats":4,"x":null,"y":null,"rot":0,"w":0,"h":0},{"id":"X9","number":"C09","kind":"beach","unplaced":true,"area":"其他-沙灘桌","group":"C09(位置之後決定)","seats":4,"x":null,"y":null,"rot":0,"w":0,"h":0},{"id":"X10","number":"C10","kind":"beach","unplaced":true,"area":"其他-沙灘桌","group":"C10(位置之後決定)","seats":4,"x":null,"y":null,"rot":0,"w":0,"h":0},{"id":"X11","number":"C11","kind":"beach","unplaced":true,"area":"其他-沙灘桌","group":"C11(位置之後決定)","seats":4,"x":null,"y":null,"rot":0,"w":0,"h":0},{"id":"X12","number":"C12","kind":"beach","unplaced":true,"area":"其他-沙灘桌","group":"C12(位置之後決定)","seats":4,"x":null,"y":null,"rot":0,"w":0,"h":0},{"id":"X13","number":"C13","kind":"beach","unplaced":true,"area":"其他-沙灘桌","group":"C13(位置之後決定)","seats":4,"x":null,"y":null,"rot":0,"w":0,"h":0},{"id":"X14","number":"C14","kind":"beach","unplaced":true,"area":"其他-沙灘桌","group":"C14(位置之後決定)","seats":4,"x":null,"y":null,"rot":0,"w":0,"h":0},{"id":"X15","number":"C15","kind":"beach","unplaced":true,"area":"其他-沙灘桌","group":"C15(位置之後決定)","seats":4,"x":null,"y":null,"rot":0,"w":0,"h":0},{"id":"X16","number":"C16","kind":"beach","unplaced":true,"area":"其他-沙灘桌","group":"C16(位置之後決定)","seats":4,"x":null,"y":null,"rot":0,"w":0,"h":0},{"id":"X17","number":"C17","kind":"beach","unplaced":true,"area":"其他-沙灘桌","group":"C17(位置之後決定)","seats":4,"x":null,"y":null,"rot":0,"w":0,"h":0},{"id":"X18","number":"C18","kind":"beach","unplaced":true,"area":"其他-沙灘桌","group":"C18(位置之後決定)","seats":4,"x":null,"y":null,"rot":0,"w":0,"h":0},{"id":"X19","number":"C19","kind":"beach","unplaced":true,"area":"其他-沙灘桌","group":"C19(位置之後決定)","seats":4,"x":null,"y":null,"rot":0,"w":0,"h":0},{"id":"X20","number":"C20","kind":"beach","unplaced":true,"area":"其他-沙灘桌","group":"C20(位置之後決定)","seats":4,"x":null,"y":null,"rot":0,"w":0,"h":0}],"tents":[{"id":"T1","name":"星芒帳 1","type":"D","x":1100,"y":460,"rot":0,"tables":8,"seatsPerTable":6},{"id":"T2","name":"星芒帳 2","type":"D","x":1300,"y":460,"rot":0,"tables":8,"seatsPerTable":6},{"id":"T3","name":"星芒帳 3","type":"D","x":1500,"y":460,"rot":0,"tables":8,"seatsPerTable":6},{"id":"T4","name":"星芒帳 4","type":"S","x":1130,"y":610,"rot":0,"tables":6,"seatsPerTable":6},{"id":"T5","name":"星芒帳 5","type":"S","x":1290,"y":610,"rot":0,"tables":6,"seatsPerTable":6},{"id":"T6","name":"星芒帳 6","type":"S","x":1450,"y":610,"rot":0,"tables":6,"seatsPerTable":6},{"id":"T7","name":"星芒帳 7","type":"S","x":1610,"y":610,"rot":0,"tables":6,"seatsPerTable":6}],"beach":{"rows":4,"perRow":12,"seatsPerTable":4},"stalls":[{"no":"01","name":"互動式體驗活動","x":1112,"y":862},{"no":"02","name":"小熊麻麻手作雞蛋糕","x":1148,"y":862},{"no":"03","name":"晴-水果糖葫蘆","x":1184,"y":862},{"no":"04","name":"Li家燒烤","x":1220,"y":862},{"no":"05","name":"美食小吃","x":1256,"y":862},{"no":"06","name":"撫子甜甜圈","x":1292,"y":862},{"no":"07","name":"興達丸家","x":1328,"y":862},{"no":"08","name":"安記美食","x":1364,"y":862},{"no":"09","name":"承鴻食品","x":1472,"y":862},{"no":"10","name":"一順手工香腸","x":1508,"y":862},{"no":"11","name":"黑妞黑糖糕","x":1544,"y":862},{"no":"12","name":"正義車輪餅","x":1580,"y":862},{"no":"13","name":"干嘛喝茶","x":1616,"y":862},{"no":"14","name":"愛思咖啡","x":1652,"y":862},{"no":"15","name":"芳如油飯","x":1688,"y":862},{"no":"16","name":"阿國師雲蒸薑母鴨","x":1724,"y":862},{"no":"17","name":"饅享受","x":1760,"y":862},{"no":"18","name":"第一鰻波","x":1796,"y":862},{"no":"19","name":"海男子紀家水產","x":1832,"y":862},{"no":"20","name":"金燕子奶茶西螺店","x":1868,"y":862}],"food":[{"name":"葷食取餐區 1","kind":"葷","x":1038,"y":322},{"name":"葷食取餐區 2","kind":"葷","x":1437,"y":684},{"name":"葷食取餐區 3","kind":"葷","x":1848,"y":641},{"name":"葷食取餐區 4","kind":"葷","x":1425,"y":212},{"name":"甜點飲料區","kind":"葷","x":1262,"y":684},{"name":"素食取餐區 1","kind":"素","x":1038,"y":372},{"name":"素食取餐區 2","kind":"素","x":1655,"y":430}],"admin":[{"name":"醫護站","key":"med","x":912,"y":722},{"name":"音控區","key":"G","x":1322,"y":198},{"name":"表演團體休息區","key":"H","x":1347,"y":196},{"name":"機車定檢與補助","key":"C","x":950,"y":560,"l":[-16,0,"end"]},{"name":"植感生活・綠意配對趣","key":"C","x":950,"y":590,"l":[-16,0,"end"]},{"name":"GTA6暨居家檢測","key":"C","x":950,"y":620,"l":[-16,0,"end"]},{"name":"貴賓報到處","key":"D","x":950,"y":650,"l":[-16,0,"end"]},{"name":"民眾報到處","key":"E","x":1128,"y":688,"l":[16,0,"start"]},{"name":"集點樂 - 抽獎區","key":"F","x":1143,"y":732,"l":[16,0,"start"]}],"landmarks":[{"key":"stage","name":"舞台","x":1232,"y":215,"w":108,"h":65,"rot":0},{"key":"exhA","name":"成果展示區 A","x":962,"y":468,"rot":0},{"key":"exhB","name":"成果展示區 B","x":850,"y":702},{"key":"cam","name":"打卡區","x":932,"y":440,"rot":0},{"key":"wc","name":"廁所","x":678,"y":702},{"key":"wc","name":"廁所","x":1935,"y":823},{"key":"P","name":"貴賓停車場","x":455,"y":618},{"key":"gate","name":"入口","x":1035,"y":686},{"key":"img","name":"入口意象","x":1035,"y":744,"rot":0},{"key":"art","name":"裝置藝術","x":1162,"y":392}]};
+</script>
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
@@ -365,8 +614,8 @@
   $('boardBtn').onclick = function () { $('board').classList.toggle('hidden'); renderBoard(); };
 
   /* ───── 概況(一打開就看到的數據看板;全部用手機上的資料即時計算) ───── */
-  var DASH_STYLES = [['map', '桌位圖'], ['ring', '圓環'], ['tile', '數字'], ['dots', '點陣']];
-  var dashStyle = store.get('dash2') || 'map';
+  var DASH_STYLES = [['venue', '場配圖'], ['map', '桌位圖'], ['ring', '圓環'], ['tile', '數字'], ['dots', '點陣']];
+  var dashStyle = store.get('dash3') || 'venue';
   var L = { items: [], seats: 10 }, selTable = '', selTent = '', SPARE = null, declAck = {}, curGate = false, TB = [], TBMAP = {};
   function dashData() {
     var l = list().filter(function (t) { return !(t.flag === '回函不出席' && !t.inAt); }), s = computeStats(), byType = {};
@@ -561,9 +810,56 @@
       '<h4>各類別(已到 / 預計)</h4><div class="tg">' + d.types.map(function (k) { var o = d.byType[k];
         return '<div class="t1"><span>' + esc(k) + '</span><b>' + o.i + '<em> / ' + o.n + '</em></b></div>'; }).join('') + '</div>';
   }
+
+  /* 場配圖(跟「西螺森活武樹園區」場地配置圖同一張圖):桌子依到齊程度上色,點桌子看名單;C01–C20 位置未定,用下方按鈕 */
+  var VM = null, VD = null;
+  function venueGroups(d) {
+    var G = {}; d.l.forEach(function (t) { var k = tkey(t.table); if (k) (G[k] = G[k] || []).push(t); }); return G;
+  }
+  function venueStatusFn(G) {
+    return function (t) {
+      var ts = G[tkey(t.number)]; if (!ts || !ts.length) return null;
+      var a = ts.filter(function (x) { return x.inAt; }).length, g = ts.filter(function (x) { return x.giftAt; }).length, n = ts.length, label = a + '/' + n;
+      if (a === n && g === n) return { fill: '#bbf7d0', stroke: '#16a34a', label: label };
+      if (a === n) return { fill: '#bae6fd', stroke: '#0284c7', label: label };
+      if (a > 0) return { fill: '#fde68a', stroke: '#d97706', label: label };
+      return { fill: '#e5e7eb', stroke: '#9ca3af', label: label };
+    };
+  }
+  function dashVenue(d) {
+    var G = venueGroups(d), known = {}, lost = 0, noTable = 0, others = [];
+    (window.VENUE_MAP.tables || []).forEach(function (t) { if (t.number) known[tkey(t.number)] = t; });
+    d.l.forEach(function (t) { var k = tkey(t.table); if (!k) { noTable++; return; } if (!known[k]) lost++; });
+    (window.VENUE_MAP.tables || []).forEach(function (t) { if (t.x == null && G[tkey(t.number)]) others.push(t.number); });
+    var head = '<div class="bn" style="text-align:center">' + d.s.in + '<small> / ' + d.s.total + ' 人已入座</small></div>' +
+      '<div class="lg" style="justify-content:center;margin-top:6px"><span><i style="background:#bbf7d0;border:1.5px solid #16a34a"></i> 全到並領禮</span><span><i style="background:#bae6fd;border:1.5px solid #0284c7"></i> 全到、未領禮</span><span><i style="background:#fde68a;border:1.5px solid #d97706"></i> 部分到</span><span><i style="background:#e5e7eb;border:1.5px solid #9ca3af"></i> 還沒到</span></div>';
+    return head + '<h4>場配圖(滾輪或雙指縮放、拖曳;點桌子看名單,放大後桌上顯示「已到/總數」)</h4>' +
+      '<div class="cbtns"><button id="vFit">全區</button></div><div id="vmap"></div>' +
+      (others.length ? '<div class="org" style="margin-top:8px">位置未定的桌(圖上沒畫):</div><div class="cbtns">' + others.map(function (n) { var ts = G[tkey(n)], a = ts.filter(function (x) { return x.inAt; }).length; return '<button class="vc" data-k="' + esc(tkey(n)) + '">' + esc(n) + ' ' + a + '/' + ts.length + '</button>'; }).join('') + '</div>' : '') +
+      '<div id="tdet"></div>' +
+      (lost ? '<div class="org" style="margin-top:6px">有 ' + lost + ' 人的桌次對不上場配圖的桌號,請檢查賓客的桌次。</div>' : '') +
+      (noTable ? '<div class="org" style="margin-top:6px">還有 ' + noTable + ' 人尚未排桌,不會出現在圖上。</div>' : '') +
+      '<h4>各類別(已到 / 預計)</h4><div class="tg">' + d.types.map(function (k) { var o = d.byType[k];
+        return '<div class="t1"><span>' + esc(k) + '</span><b>' + o.i + '<em> / ' + o.n + '</em></b></div>'; }).join('') + '</div>';
+  }
+  function showVenueDetail() {
+    if ($('tdet')) $('tdet').innerHTML = selTable ? tableDetail(selTable, VD) : '';
+    if (VM) { VM.clearHighlight(); if (selTable) VM.highlight(selTable, { zoom: false }); }
+  }
+  function mountVenue(d) {
+    VD = d; var box = $('vmap'); if (!box || !window.SeatMap) return;
+    var fn = venueStatusFn(venueGroups(d));
+    if (!VM) {
+      VM = SeatMap.mount(box, window.VENUE_MAP, { interactive: true, status: fn });
+      VM.onTableClick(function (t) { var k = tkey(t.number); selTable = (selTable === k ? '' : k); showVenueDetail(); });
+    } else { box.appendChild(VM.svg); VM.setStatus(fn); }
+    $('vFit').onclick = function () { VM.fit(); };
+    [].forEach.call($('result').querySelectorAll('.vc'), function (b) { b.onclick = function () { selTable = (selTable === b.dataset.k ? '' : b.dataset.k); showVenueDetail(); }; });
+    showVenueDetail();
+  }
   function tableDetail(k, d) {
     var rank = function (t) { return t.inAt && t.giftAt ? 0 : (t.inAt ? 1 : 2); };
-    var ts = d.l.filter(function (t) { return String(t.table || '').trim() === k; }).sort(function (a, b) { return rank(a) - rank(b) || suffix(a) - suffix(b); });
+    var ts = d.l.filter(function (t) { return tkey(t.table) === tkey(k); }).sort(function (a, b) { return rank(a) - rank(b) || suffix(a) - suffix(b); });
     return '<div class="tb open" style="cursor:default"><div class="th"><b>第 ' + esc(k) + ' 桌</b><span>' + ts.filter(function (t) { return t.inAt; }).length + '/' + ts.length + ' 已到</span></div><div class="tl">' +
       (ts.length ? ts.map(function (t) { return '<div class="tr"><span>' + esc(t.name || t.code) + '</span><em class="' + ['g', 'b', 'n'][rank(t)] + '">' + (t.inAt ? (t.giftAt ? '已報到' : '未領禮') : '未到') + '</em></div>'; }).join('') : '<div class="tr"><span>這桌還沒有人</span></div>') + '</div></div>';
   }
@@ -575,7 +871,7 @@
       return;
     }
     var d = dashData();
-    var body = dashStyle === 'map' ? dashMap(d) : (dashStyle === 'tile' ? dashTile(d) : (dashStyle === 'dots' ? dashDots(d) : dashRing(d)));
+    var body = dashStyle === 'venue' ? dashVenue(d) : dashStyle === 'map' ? dashMap(d) : (dashStyle === 'tile' ? dashTile(d) : (dashStyle === 'dots' ? dashDots(d) : dashRing(d)));
     $('result').innerHTML = '<div class="card dash"><div class="seg">' + DASH_STYLES.map(function (x) {
       return '<button data-s="' + x[0] + '" class="' + (dashStyle === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>' +
       body + dashDesks(s) + dashSeats(d) + dashDiets(s) + dashRecent(d) + '<button class="link" id="dRoster">👥 查看誰還沒到(名冊)</button></div>';
@@ -584,9 +880,10 @@
     [].forEach.call($('result').querySelectorAll('.mt'), function (g) {
       g.onclick = function () { selTable = (selTable === g.dataset.k ? '' : g.dataset.k); renderDash(); };
     });
+    if (dashStyle === 'venue') mountVenue(d);
     if (dashStyle === 'map' && selTable && $('tdet')) $('tdet').innerHTML = tableDetail(selTable, d);
     [].forEach.call($('result').querySelectorAll('.tb:not(.open)'), function (c) { c.onclick = function () { c.querySelector('.tl').classList.toggle('hidden'); c.classList.toggle('open'); }; });
-    [].forEach.call($('result').querySelectorAll('.seg button'), function (b) { b.onclick = function () { dashStyle = b.dataset.s; store.set('dash2', dashStyle); renderDash(); }; });
+    [].forEach.call($('result').querySelectorAll('.seg button'), function (b) { b.onclick = function () { dashStyle = b.dataset.s; store.set('dash3', dashStyle); renderDash(); }; });
     $('dRoster').onclick = function () {
       rFilter = 'waiting';
       if ($('roster').classList.contains('hidden')) $('rosterBtn').click(); else renderRoster();

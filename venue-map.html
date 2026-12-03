@@ -279,7 +279,6 @@ function drawTable(tb){
  if(f)T(tb.x,tb.y,no,3.5,"halo2 tn",{});
  if(HL===tb.id)el("circle",{cx:tb.x,cy:tb.y,r:12,class:"pulse"});
 }
-const BZ=[[1603,320],[1548,425],[1781,550]];   // 主辦圖上的 3 個圓形(用途待確認,只畫輪廓)
 const BX0=1146,BPX=19,BY0=280,BPY=17;   // 舞台前沙灘桌:4 排 × 12 桌
 function beachPos(b){const out=[];
  for(let r=0;r<b.rows;r++)for(let c=0;c<b.perRow;c++)out.push({r:r+1,c:c+1,x:BX0+c*BPX,y:BY0+r*BPY});
@@ -327,7 +326,6 @@ function renderMap(skip){
  {const g=grp({class:"it"});cur=g;icon(PK[0],PK[1],"P",18);T(PK[0],PK[1]+32,"貴賓停車場",13,"halo");cur=gDyn;g.addEventListener("click",()=>pick({type:"P"}))}
  // 沙灘桌(主辦圖 3 個圓形區)
  {const B=CFG.beach;
-  BZ.forEach(([cx,cy])=>{el("circle",{cx,cy,r:46,fill:"#ffd27a",opacity:.35,stroke:"#e0a63a","stroke-width":1.5,"stroke-dasharray":"5 4"});T(cx,cy,"圓形\n(待確認)",12,"halo",{class:"halo sm"})});
   T(BX0+5.5*BPX,BY0-20,`沙灘桌 ${B.rows*B.perRow} 桌`,13,"halo");
   beachTables().forEach(tb=>{const no=CFG.tableNo[tb.id],f=!!no,g=grp({class:"it tb"});cur=g;
    for(let i=0;i<4;i++){const a=i*Math.PI/2+Math.PI/4;el("circle",{cx:tb.x+5.6*Math.cos(a),cy:tb.y+5.6*Math.sin(a),r:2.1,fill:"#f1f1ee",stroke:"#7b7f86","stroke-width":.7})}
@@ -435,8 +433,7 @@ function seatmapJSON(){const A=allTables();
   stalls:CFG.market.names.map((nm,i)=>({no:String(i+1).padStart(2,"0"),name:nm,x:+(MK.x0+i*MK.w+(i>=8?(+CFG.market.gap||0)*MK.w:0)+MK.w/2).toFixed(1),y:MK.y})),
   food:CFG.food.map(f=>({name:f.name,kind:f.kind,x:f.x,y:f.y})),
   admin:CFG.admin.map(a=>({name:a.name,key:a.k,x:a.x,y:a.y,...(a.l?{l:a.l}:{})})),
-  landmarks:[{key:"stage",name:"舞台",x:STG.x,y:STG.y,w:STG.w,h:STG.h,rot:STG.rot},{key:"exhA",name:"成果展示區 A",x:EXA[0],y:EXA[1]},{key:"exhB",name:"成果展示區 B",x:EXB[0],y:EXB[1]},{key:"cam",name:"打卡區",x:CAM[0],y:CAM[1]},{key:"wc",name:"廁所",x:WCS[0][0],y:WCS[0][1]},{key:"wc",name:"廁所",x:WCS[1][0],y:WCS[1][1]},{key:"P",name:"貴賓停車場",x:PK[0],y:PK[1]},{key:"gate",name:"入口",x:GATE[0],y:GATE[1]}],
-  zones:BZ.map((c,i)=>({key:"beach"+(i+1),name:"圓形(待確認)",x:c[0],y:c[1],r:46}))}}
+  landmarks:[{key:"stage",name:"舞台",x:STG.x,y:STG.y,w:STG.w,h:STG.h,rot:STG.rot},{key:"exhA",name:"成果展示區 A",x:EXA[0],y:EXA[1]},{key:"exhB",name:"成果展示區 B",x:EXB[0],y:EXB[1]},{key:"cam",name:"打卡區",x:CAM[0],y:CAM[1]},{key:"wc",name:"廁所",x:WCS[0][0],y:WCS[0][1]},{key:"wc",name:"廁所",x:WCS[1][0],y:WCS[1][1]},{key:"P",name:"貴賓停車場",x:PK[0],y:PK[1]},{key:"gate",name:"入口",x:GATE[0],y:GATE[1]}]}}
 window.seatmapJSON=seatmapJSON;
 
 // ═════════════ 配置確認面板 ═════════════

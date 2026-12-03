@@ -83,7 +83,7 @@ body.fs .panel{position:fixed;right:10px;top:56px;z-index:61;width:min(340px,92v
 html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%}
 body{font-size:16px;padding-bottom:env(safe-area-inset-bottom)}
 main{padding:6px 8px 10px}
-h1,.sub,.note,.more,.hint,.legend,.tools label,#tgFull,#tgEdit,#edBar,#fsBar,#fsInfo,#tgLit,#panel,#tbrief,#info,.mapcard>div:last-child{display:none!important}
+h1,.sub,.note,.more,.hint,.legend,.tools label,#tgFull,#tgEdit,#edBar,#fsBar,#fsInfo,#tgLit,#panel,#tbrief,#info,#chips,.mapcard>div:last-child{display:none!important}
 .layout{display:block}
 .mapcard{padding:6px;border-radius:12px}
 .tools{margin:0 0 6px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.tools::-webkit-scrollbar{display:none}
@@ -751,7 +751,17 @@ drawBase();renderMap();fit();window.addEventListener("resize",applyVB);
  // 地圖上沒有位置的桌 C01–C20
  const cb=document.createElement("div");cb.id="cbar";const cl=document.createElement("span");cl.textContent="其他桌:";cb.append(cl);
  for(let n=1;n<=EXTRA_N;n++){const k="C"+String(n).padStart(2,"0"),b=document.createElement("button");b.textContent=k;b.dataset.k=k;b.onclick=()=>openSheet(k);cb.append(b)}
- document.getElementById("chips").after(cb);
+ // 快速跳轉:全區、沙灘桌(一個按鈕)、星芒帳 1–7(各一個)、其他設施
+ const zb=document.createElement("div");zb.id="zbar";zb.className="chips";
+ function zBtn(label,fn){const b=document.createElement("button");b.textContent=label;b.onclick=()=>{fn();[...zb.children].forEach(x=>x.classList.remove("on"));b.classList.add("on")};zb.append(b);return b}
+ function fitBox(pts,pad,minW){const xs=pts.map(p=>p.x),ys=pts.map(p=>p.y),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),r=ratio();
+  const w=Math.max(minW,(x1-x0)*pad,((y1-y0)*pad)/r);focusOn((x0+x1)/2,(y0+y1)/2,w)}
+ zBtn("全區",()=>fit());
+ zBtn("沙灘桌",()=>{const pts=beachTables().filter(t=>t.x!=null);if(pts.length)fitBox(pts,1.35,300)});
+ CFG.tents.forEach((t,i)=>zBtn("星芒帳 "+(i+1),()=>focusOn(t.x,t.y,250)));
+ [["入口與報到",[1030,640,560]],["取餐區",[1400,450,1300]],["市集",[1450,800,900]]].forEach(([n,v])=>zBtn(n,()=>focusOn(v[0],v[1],v[2])));
+ document.getElementById("mapwrap").addEventListener("pointerdown",()=>{[...zb.children].forEach(x=>x.classList.remove("on"))});
+ document.getElementById("chips").after(zb);zb.after(cb);
  let tab="",q="",showAll=false,selP=null,tmr=0,lastMsg="",lastWarn="";
  function toast(t,warn){if(!t)return;tt.textContent=t;tt.className=warn?"warn":"";tt.hidden=false;clearTimeout(tmr);tmr=setTimeout(()=>{tt.hidden=true},warn?6000:2600)}
  function tInfo(k){const u=LINK.cnt[k]||0,c=LINK.seats[k];return c===undefined?`${k}(不在桌位表)`:`${u}/${c} 席${u>c?"(超過)":""}`}

@@ -70,7 +70,7 @@ js=r'''
  CFG.tents.forEach((t,i)=>zBtn("星芒帳 "+(i+1),()=>focusOn(t.x,t.y,250)));
  [["入口與報到",[1030,640,560]],["取餐區",[1400,450,1300]],["市集",[1450,800,900]]].forEach(([n,v])=>zBtn(n,()=>focusOn(v[0],v[1],v[2])));
  document.getElementById("mapwrap").addEventListener("pointerdown",()=>{[...zb.children].forEach(x=>x.classList.remove("on"))});
- document.getElementById("chips").after(zb);zb.after(cb);
+ document.getElementById("chips").after(zb);
  let tab="",q="",showAll=false,selP=null,tmr=0,lastMsg="",lastWarn="";
  function toast(t,warn){if(!t)return;tt.textContent=t;tt.className=warn?"warn":"";tt.hidden=false;clearTimeout(tmr);tmr=setTimeout(()=>{tt.hidden=true},warn?6000:2600)}
  function tInfo(k){const u=LINK.cnt[k]||0,c=LINK.seats[k];return c===undefined?`${k}(不在桌位表)`:`${u}/${c} 席${u>c?"(超過)":""}`}

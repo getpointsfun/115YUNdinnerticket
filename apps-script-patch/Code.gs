@@ -237,11 +237,11 @@ function publicRows_() {
   var head = sh.getRange(1, 1, 1, nc).getValues()[0].map(function (h) { return String(h).trim().toLowerCase(); });
   var col = function (names) { for (var i = 0; i < names.length; i++) { var k = head.indexOf(names[i]); if (k >= 0) return k; } return -1; };
   var cCode = col(['代號', '票號']), cName = col(['姓名']), cOrg = col(['單位']), cType = col(['類別']), cTable = col(['桌次']),
-      cGift = col(['報到禮']), cDiet = col(['葷素']), cNote = col(['備註']), cMail = col(['email', 'e-mail', '信箱', '電子郵件']);
+      cGift = col(['報到禮']), cDiet = col(['葷素']), cNote = col(['備註', '備注']), cStat = col(['狀況']), cMail = col(['email', 'e-mail', '信箱', '電子郵件']);
   if (cCode < 0) cCode = 0;
   var at = function (r, c) { return c >= 0 && c < r.length ? String(r[c]).trim() : ''; };
   sh.getRange(2, 1, sh.getLastRow() - 1, nc).getValues().forEach(function (r) {
-    out.push({ code: at(r, cCode), name: at(r, cName), org: at(r, cOrg), type: at(r, cType), table: at(r, cTable), gift: at(r, cGift), diet: at(r, cDiet), note: at(r, cNote), email: at(r, cMail), ext: src.ext });
+    out.push({ code: at(r, cCode), name: at(r, cName), org: at(r, cOrg), type: at(r, cType), table: at(r, cTable), gift: at(r, cGift), diet: at(r, cDiet), note: at(r, cNote), status: at(r, cStat), email: at(r, cMail), ext: src.ext });
   });
   return out;
 }
@@ -975,13 +975,13 @@ function mailQrBlob_(code) {
   return null;
 }
 
-/** 民眾信的種類:看「民眾」分頁的「備註」(含關鍵字即可),其次看「單位」是否有填(商家)。沒有關鍵字 = 原本的通用民眾信 */
+/** 民眾信的種類:看「民眾」分頁的「狀況」+「備註/備注」欄(含關鍵字即可:集滿6點、集滿2點以上、合作商家、後援會)。沒有關鍵字 = 原本的通用民眾信 */
 function pubKind_(note) {
   var s = String(note || '');
   if (/後援會/.test(s)) return 'fan';
   if (/商家|合作/.test(s)) return 'biz';
-  if (/六點|6點|6 點|集滿/.test(s)) return 'six';
-  if (/兩點|2點|2 點|二點/.test(s)) return 'two';
+  if (/兩點|二點|2 ?點/.test(s)) return 'two';   // 「集滿2點以上」要先判斷,才不會被當成六點
+  if (/六點|6 ?點/.test(s)) return 'six';
   return '';
 }
 var PUB_KINDS = {
@@ -1233,7 +1233,7 @@ function publicMailPending_() {
     if (sent[norm_(code) + '|' + norm_(email)]) return;
     if (seenMail[norm_(email)]) dup++;
     seenMail[norm_(email)] = true;
-    todo.push({ code: code, name: name, email: email, kind: pubKind_(r.note), org: r.org });
+    todo.push({ code: code, name: name, email: email, kind: pubKind_(r.status + ' ' + r.note), org: r.org });
   });
   return { todo: todo, skipped: skipped, dup: dup };
 }

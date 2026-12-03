@@ -1270,15 +1270,20 @@ function menuMailTest() {
   if (!validEmail_(me)) { ui.alert('讀不到你的信箱,無法寄測試信。'); return; }
   var bad = mailFromProblem_();
   if (bad) { ui.alert('⚠ ' + bad); return; }
-  var gs = readGuests_(), codes = Object.keys(gs.byCode);
+  var gs = readGuests_(), codes = Object.keys(gs.byCode).filter(function (k) { return gs.byCode[k].kind === '貴賓'; });
   var g = gs.byCode[codes[0]] || { name: '王大明', code: 'VIP001' };
-  var withQr = mailSendOne_(me, g.name, g.code, 2);
-  var pr = null;
-  try { pr = publicRows_().filter(function (r) { return r.code && r.name; })[0] || publicRows_().filter(function (r) { return r.code; })[0]; } catch (e) {}
-  var withQr2 = true;
-  if (pr) withQr2 = mailSendOne_(me, pr.name, pr.code, 1, true);   // 民眾版範例(不寫入寄信紀錄、不會寄給本人以外的人)
-  ui.alert('已寄 ' + (pr ? '2' : '1') + ' 封測試信到 ' + me + ':\n・貴賓版(範例:' + g.name + '、' + String(g.code).toUpperCase() + '、含本人共 2 位)' +
-    (pr ? '\n・民眾版(範例:' + (pr.name || '(未填姓名)') + '、' + String(pr.code).toUpperCase() + ')' : '') + '\n信都只寄給你自己。' + ((withQr && withQr2) ? '' : '\n⚠ QR 圖未能嵌入,請確認網路。'));
+  var okAll = mailSendOne_(me, g.name, g.code, 2), list = ['・貴賓版(範例:' + g.name + '、' + String(g.code).toUpperCase() + '、含本人共 2 位)'];
+  var rows = [];
+  try { rows = publicRows_().filter(function (r) { return r.code; }); } catch (e) {}
+  // 民眾四種信:各挑一位真實的人當範例(依「狀況/備注」分類);該類沒有人就用假資料,確保四種都看得到
+  var demo = { six: '集滿6點', two: '集滿2點以上', biz: '合作商家', fan: '後援會' };
+  ['six', 'two', 'biz', 'fan'].forEach(function (k) {
+    var r = rows.filter(function (x) { return pubKind_(x.status + ' ' + x.note) === k && x.name; })[0];
+    var name = r ? r.name : '王小明', code = r ? r.code : 'P000', org = r ? r.org : (k === 'biz' ? '範例商家' : '');
+    if (!mailSendOne_(me, name, code, 1, true, k, org)) okAll = false;
+    list.push('・民眾版「' + demo[k] + '」(範例:' + name + '、' + String(code).toUpperCase() + (r ? '' : ',找不到這類的人,用假資料') + ')');
+  });
+  ui.alert('已寄 ' + list.length + ' 封測試信到 ' + me + ':\n' + list.join('\n') + '\n信都只寄給你自己,不會寫入寄信紀錄。' + (okAll ? '' : '\n⚠ QR 圖未能嵌入,請確認網路。'));
 }
 
 /* ───────────── 民眾:半自動寄憑證 ─────────────

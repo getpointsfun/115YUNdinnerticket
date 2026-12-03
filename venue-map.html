@@ -74,13 +74,17 @@ svg.nolit .lit{display:none}
 .it{cursor:pointer}.it:hover .hl{stroke:#e0722a;stroke-width:2.6}
 #edBar{background:var(--chip);border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:0 0 8px;display:grid;gap:6px;font-size:13px}#edBar[hidden]{display:none}.edrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.edrow input[type=number]{width:70px}svg.edit .tb{pointer-events:none}svg.edit .edg{cursor:move}#tgEdit.on{background:var(--acc);color:#fff}
 #mapwrap.full{position:fixed;inset:0;z-index:60;height:100vh;max-height:none;border-radius:0}#fsBar,#fsInfo{display:none}body.fs #fsBar{display:flex;position:fixed;top:10px;right:10px;z-index:61;gap:6px}body.fs #fsInfo{display:block;position:fixed;left:10px;bottom:10px;z-index:61;max-width:min(360px,70vw);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:13px}body.fs #fsInfo:empty{display:none}#fsBar button{font-size:15px;padding:6px 12px}
+.more{margin-top:14px}.more>summary{display:inline-block;cursor:pointer;border:1px solid var(--line);border-radius:8px;padding:6px 12px;background:var(--card);font-size:13px;list-style:none}.more>summary::-webkit-details-marker{display:none}.more[open]>summary{margin-bottom:10px}
+.seat{display:grid;grid-template-columns:22px 1fr 1fr;gap:5px;align-items:center;margin:5px 0}.seat b{font-size:12px;color:var(--mut);text-align:center}.seat input{width:100%;min-width:0;border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:6px;padding:6px 7px;font:inherit;font-size:14px}.seat input:focus{outline:2px solid var(--acc);outline-offset:-1px}.seat.dup input{border-color:var(--warn)}
+.sf-h{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:2px 0 4px}.sf-h b{font-size:18px}.sf-warn{color:var(--warn);font-size:12px;margin:2px 0}.sf-nav{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}.sp{border-top:1px solid var(--line);margin-top:10px;padding-top:6px}.sp summary{cursor:pointer;font-weight:600;font-size:14px}.sqr{display:block;width:100%;text-align:left;margin:3px 0}
+body.fs .panel{position:fixed;right:10px;top:56px;z-index:61;width:min(340px,92vw);max-height:80vh}body.fs .panel.empty{display:none}
 </style>
 </head>
 <body>
 <main>
 <h1>西螺森活武樹園區 場地配置圖</h1>
 <p class="sub">風沙退場・雲林好食宴(115 年 YUN 晚餐券)・115/12/5(週六)16:00–21:00</p>
-<div class="note">本圖依<b>主辦場地配置圖</b>的位置重新繪製(示意比例,非等比例),底圖為自行繪製。<b>右側「配置確認」可以改帳篷數量、型式與所有攤位牌名稱,並逐項勾選確認</b>,地圖會即時更新。滾輪縮放、拖曳平移;縮近後會顯示攤位牌名稱。本版沒有雨備方案。</div>
+<div class="note"><b>點地圖上的桌子</b>,右側就會出現這桌的座位表,直接填每個座位的<b>姓名與單位</b>(貴賓排位用)。填的內容只存在這個瀏覽器;可用「複製 CSV」帶走。滾輪縮放、拖曳平移,縮近後會顯示桌號。</div>
 <div class="layout">
  <div class="mapcard">
   <div class="tools">
@@ -98,24 +102,24 @@ svg.nolit .lit{display:none}
   <div id="fsBar"><button id="fsIn">＋</button><button id="fsOut">－</button><button id="fsAll">全區</button><button id="fsX">✕ 縮小</button></div><div id="fsInfo"></div>
   <div class="chips" id="chips"></div>
   <div id="mapwrap"><svg id="map" viewBox="0 0 2000 888" role="img" aria-label="場地配置圖"></svg></div>
-  <div class="hint">滾輪或雙指縮放 ・ 拖曳平移 ・ 點選項目看資訊 ・ 右側清單可點「定位」飛到該項目</div>
+  <div class="hint">滾輪或雙指縮放 ・ 拖曳平移 ・ 點桌子即可排座位 ・ 點其他項目看資訊</div>
   <div class="legend" id="legend"></div>
   <div style="margin-top:10px"><b>選取項目</b><div id="info">點選地圖上的項目,在這裡看資訊。</div></div>
  </div>
  <aside class="panel" id="panel">
-  <h2>配置確認</h2>
-  <p class="sum" id="okSum"></p>
-  <div id="sections"></div>
-  <div class="btnrow"><button id="bCopy">複製設定(JSON)</button><button id="bReset">還原預設</button></div>
-  <p class="sum" id="copyMsg"></p>
+  <h2>座位排位</h2>
+  <p class="sum" id="seatSum"></p>
+  <div id="seatForm"></div>
+  <details class="sp"><summary>找人 / 匯出入</summary>
+   <input id="seatQ" type="search" placeholder="輸入姓名或單位找座位" style="width:100%;margin:6px 0">
+   <div id="seatQr"></div>
+   <div class="btnrow"><button id="seatCsv">顯示 CSV(複製)</button><button id="seatImp">貼上匯入</button><button id="seatClr">清空全部</button></div>
+   <div id="seatBox" hidden><textarea id="seatTa" rows="7" style="width:100%"></textarea><button id="seatGo" hidden>匯入這些資料</button> <span id="seatMsg" class="sum"></span></div>
+  </details>
  </aside>
 </div>
+<details class="more"><summary>更多資訊(貴賓回函、連動報到系統、待確認事項、設施規格)</summary>
 <div class="cards">
- <div class="card"><h2>座位統計</h2><div id="stats"></div><p class="m" id="capNote"></p></div>
- <div class="card"><h2>邀請人數與容量</h2><table id="demTbl"></table><p class="m" id="demNote"></p></div>
- <div class="card"><h2>邀請名單分類(僅人數)</h2><table id="listTbl"></table><p class="m" id="listNote"></p></div>
- <div class="card"><h2>活動議程(暫定)</h2><table id="agenda"></table><p class="m" id="agendaNote"></p></div>
- <div class="card"><h2>燈光規劃</h2><table id="lighting"></table><p class="m" id="lightNote"></p></div>
  <div class="card"><h2>貴賓回函</h2><p class="m" id="vipText" style="margin-top:0"></p><p style="margin:8px 0"><a id="vipLink" class="btn" target="_blank" rel="noopener"></a></p></div>
  <div class="card wide"><h2>連動活動報到系統</h2><table>
  <tr><td>桌號</td><td>桌號已固定(A1-1…A4-12、B1-01…B7-06、C01…C20),地圖與報到系統共用同一組。</td></tr>
@@ -126,6 +130,7 @@ svg.nolit .lit{display:none}
  <div class="card wide"><h2>待確認事項</h2><table id="fieldChk"></table></div>
  <div class="card wide"><h2>設施規格(依企劃書)</h2><table id="specs"></table></div>
 </div>
+</details>
 </main>
 <script>
 const NS="http://www.w3.org/2000/svg",$=id=>document.getElementById(id),svg=$("map");
@@ -266,6 +271,14 @@ function tentTables(t,i){const tpl=tplOf(t),n=Math.min(t.tables,tpl.length),out=
 function beachTables(){const B=CFG.beach;return beachPos(B).map(p=>({id:`S${p.r}-${p.c}`,kind:"beach",area:"沙灘桌",group:`第 ${p.r} 排第 ${p.c} 桌`,seats:B.per,x:+p.x.toFixed(1),y:+p.y.toFixed(1),rot:0,w:0,h:0,row:p.r,col:p.c}))}
 function extraTables(){const B=CFG.beach,a=[];for(let n=1;n<=EXTRA_N;n++)a.push({id:`X${n}`,kind:"beach",extra:true,unplaced:true,area:"其他-沙灘桌",group:`C${String(n).padStart(2,"0")}(位置之後決定)`,seats:B.per,x:null,y:null,rot:0,w:0,h:0,row:0,col:n});return a}
 function allTables(){const a=beachTables();CFG.tents.forEach((t,i)=>a.push(...tentTables(t,i)));a.push(...extraTables());return a}
+// ═════════════ 座位名單(每桌每席:姓名 + 單位)═════════════
+const SKEY="venueSeatsV1";let SEATS={};
+try{SEATS=JSON.parse(localStorage.getItem(SKEY)||"{}")||{}}catch(e){SEATS={}}
+function saveSeats(){try{localStorage.setItem(SKEY,JSON.stringify(SEATS))}catch(e){}}
+function seatArr(id,n){const a=SEATS[id]||[];const o=[];for(let i=0;i<n;i++)o.push({n:(a[i]&&a[i].n)||"",u:(a[i]&&a[i].u)||""});return o}
+function filled(id){return (SEATS[id]||[]).filter(x=>x&&(x.n||"").trim()).length}
+function takenAt(id,i){const x=(SEATS[id]||[])[i];return !!(x&&(x.n||"").trim())}
+function SC(tb){const n=filled(tb.id);return n===0?{fill:"#fff",stroke:"#7f8793",dash:"2 1.5"}:n>=tb.seats?{fill:"#cdeedb",stroke:"#2f8f5b",dash:"none"}:{fill:"#ffe9a8",stroke:"#c89200",dash:"none"}}
 let HL=null;
 function drawTent(t,i){
  const isD=t.type==="D";
@@ -285,9 +298,10 @@ function drawTent(t,i){
 }
 function drawTable(tb){
  const no=CFG.tableNo[tb.id],f=!!no,g=grp({class:"it tb",transform:`translate(${tb.x} ${tb.y}) rotate(${tb.rot}) scale(${TS})`});
- for(let k=-1;k<=1;k++){el("circle",{cx:k*.6,cy:-.62,r:.24,fill:"#8aa6cf",stroke:"#3d5a85","stroke-width":.05},null,g);el("circle",{cx:k*.6,cy:.62,r:.24,fill:"#8aa6cf",stroke:"#3d5a85","stroke-width":.05},null,g)}
- el("rect",{class:"hl",x:-.9,y:-.3,width:1.8,height:.6,fill:f?"#eaf7ef":"#fff",stroke:f?"#2f8f5b":"#7f8793","stroke-width":1.3,"vector-effect":"non-scaling-stroke","stroke-dasharray":f?"none":"2 1.5"},null,g);
- g.addEventListener("click",e=>{e.stopPropagation();pick({type:"table",tb})});
+ const sc=SC(tb),ch=i=>takenAt(tb.id,i)?{fill:"#f2a541",stroke:"#a8650e"}:{fill:"#8aa6cf",stroke:"#3d5a85"};
+ for(let k=-1;k<=1;k++){const a=ch(k+1),b=ch(k+4);el("circle",{cx:k*.6,cy:-.62,r:.24,fill:a.fill,stroke:a.stroke,"stroke-width":.05},null,g);el("circle",{cx:k*.6,cy:.62,r:.24,fill:b.fill,stroke:b.stroke,"stroke-width":.05},null,g)}
+ el("rect",{class:"hl",x:-.9,y:-.3,width:1.8,height:.6,fill:sc.fill,stroke:sc.stroke,"stroke-width":1.3,"vector-effect":"non-scaling-stroke","stroke-dasharray":sc.dash},null,g);
+ g.addEventListener("click",e=>{e.stopPropagation();selectTable(tb.id)});
  if(f)T(tb.x,tb.y,no,3.5,"halo2 tn",{});
  if(HL===tb.id)el("circle",{cx:tb.x,cy:tb.y,r:12,class:"pulse"});
 }
@@ -344,12 +358,12 @@ function renderMap(skip){
  // 沙灘桌(主辦圖 3 個圓形區)
  {const B=CFG.beach;
   {const f=beachFrame(),[lx,ly]=R(f.cx,f.cy,(11*BPX/2)+52,BD,f.th);T(lx,ly,`沙灘桌 ${B.rows*B.perRow} 桌`,13,"halo")}
-  beachTables().forEach(tb=>{const no=CFG.tableNo[tb.id],f=!!no,g=grp({class:"it tb"});cur=g;
-   for(let i=0;i<4;i++){const a=i*Math.PI/2+Math.PI/4;el("circle",{cx:tb.x+8*Math.cos(a),cy:tb.y+8*Math.sin(a),r:3,fill:"#f1f1ee",stroke:"#7b7f86","stroke-width":.7})}
-   el("circle",{cx:tb.x,cy:tb.y,r:5.4,fill:f?"#eaf7ef":"#fff",stroke:f?"#2f8f5b":"#7f8793","stroke-width":1.1,"stroke-dasharray":f?"none":"2 1.5",class:"hl"});
+  beachTables().forEach(tb=>{const no=CFG.tableNo[tb.id],f=!!no,g=grp({class:"it tb"});cur=g;const sc=SC(tb);
+   for(let i=0;i<4;i++){const a=i*Math.PI/2+Math.PI/4,t=takenAt(tb.id,i);el("circle",{cx:tb.x+8*Math.cos(a),cy:tb.y+8*Math.sin(a),r:3,fill:t?"#f2a541":"#f1f1ee",stroke:t?"#a8650e":"#7b7f86","stroke-width":.7})}
+   el("circle",{cx:tb.x,cy:tb.y,r:5.4,fill:sc.fill,stroke:sc.stroke,"stroke-width":1.1,"stroke-dasharray":sc.dash,class:"hl"});
    if(f)T(tb.x,tb.y,no,4.4,"halo2 tn",{});
-   if(HL===tb.id)el("circle",{cx:tb.x,cy:tb.y,r:12,class:"pulse"});
-   cur=gDyn;g.addEventListener("click",e=>{e.stopPropagation();pick({type:"table",tb})})});
+   if(HL===tb.id)el("circle",{cx:tb.x,cy:tb.y,r:14,class:"pulse"});
+   cur=gDyn;g.addEventListener("click",e=>{e.stopPropagation();selectTable(tb.id)})});
  }
  // 星芒帳
  CFG.tents.forEach((t,i)=>{drawTent(t,i);ITEMS.push({kind:"tent",i,x:t.x,y:t.y})});
@@ -460,85 +474,52 @@ function seatmapJSON(){syncPos();const A=allTables();
 window.seatmapJSON=seatmapJSON;
 
 // ═════════════ 配置確認面板 ═════════════
+function tableById(id){return allTables().find(t=>t.id===id)}
+let SELT=null;
+function selectTable(id,zoom){SELT=id;HL=id;renderMap(true);renderPanel();const tb=tableById(id);if(zoom&&tb)focusOn(tb.x,tb.y,Math.min(vb.w,360));$("panel").scrollIntoView&&!document.body.classList.contains("fs")&&matchMedia("(max-width:1100px)").matches&&$("panel").scrollIntoView({behavior:"smooth",block:"start"})}
+function nameIndex(){const m={};Object.keys(SEATS).forEach(id=>(SEATS[id]||[]).forEach((x,i)=>{const k=(x&&x.n||"").trim();if(k)(m[k]=m[k]||[]).push(id)}));return m}
 function renderPanel(){
- const S=$("sections"),open=new Set([...S.querySelectorAll("details[open]")].map(d=>d.dataset.k));
- S.innerHTML="";
- let total=0,okn=0;
- const sec=(k,title,rows,okCount,tot)=>{const d=document.createElement("details");d.dataset.k=k;if(open.has(k)||(!open.size&&k==="nums"))d.open=true;const s=document.createElement("summary");s.innerHTML=`<span>${title}</span><span class="cnt">${okCount}/${tot} 已確認</span>`;d.appendChild(s);rows(d);S.appendChild(d);total+=tot;okn+=okCount};
- const upd=()=>{save();renderMap()};
- const okbox=(obj,key="ok",onch)=>{const c=document.createElement("input");c.type="checkbox";c.className="okb";c.title="已確認";c.checked=!!(key==="ok"?obj.ok:obj[key]);c.onchange=()=>{if(key==="ok")obj.ok=c.checked;else obj[key]=c.checked;save();renderPanel();renderCards()};return c};
- const goBtn=(x,y)=>{const b=document.createElement("button");b.className="go";b.textContent="定位";b.onclick=()=>focusOn(x,y,380);return b};
- const nameRow=(d,obj,field,x,y,idLabel,okKey="ok",okObj=obj)=>{const r=document.createElement("div");r.className="row";const l=document.createElement("div");l.style.display="flex";l.style.gap="6px";l.style.alignItems="center";
-  if(idLabel){const s=document.createElement("span");s.className="id";s.textContent=idLabel;l.appendChild(s)}
-  const i=document.createElement("input");i.type="text";i.value=obj[field];i.oninput=()=>{obj[field]=i.value;save();clearTimeout(i._t);i._t=setTimeout(()=>renderMap(true),250)};l.appendChild(i);l.appendChild(goBtn(x,y));r.appendChild(l);r.appendChild(okbox(okObj,okKey));d.appendChild(r)};
- // 桌號(空格填)
- {const A=allTables();sec("nums","桌號(已固定,不用再填)",d=>{const p=document.createElement("p");p.className="sum";p.innerHTML="116 桌的桌號已固定:沙灘桌 A1-1~A4-12、星芒帳 B1-01~B7-06、其他沙灘桌 C01~C20。要排來賓座位,請用<b>「座位排位」後台</b>(seating.html):貼上名單、點來賓再點桌子或直接拖曳,即可安排。";d.appendChild(p)},A.length,A.length)}
- // 星芒帳
- sec("tents","桌位區・星芒帳(帳篷數量與型式)",d=>{
-  const p=document.createElement("p");p.className="sum";p.textContent="共 "+CFG.tents.length+" 頂。改型式或桌數後座位自動重算;圖面桌椅為標準排法(雙峰 8 桌、單峰 6 桌)。";d.appendChild(p);
-  CFG.tents.forEach((t,i)=>{const w=document.createElement("div");
-   const r=document.createElement("div");r.className="row";const l=document.createElement("div");l.style.display="flex";l.style.gap="6px";const inp=document.createElement("input");inp.type="text";inp.value=t.name;inp.oninput=()=>{t.name=inp.value;save();clearTimeout(inp._t);inp._t=setTimeout(()=>renderMap(true),250)};l.appendChild(inp);l.appendChild(goBtn(t.x,t.y));r.appendChild(l);r.appendChild(okbox(t));w.appendChild(r);
-   const m=document.createElement("div");m.className="mini";
-   m.innerHTML=`<label>型式<select data-f="type"><option value="D">雙峰</option><option value="S">單峰</option></select></label><label>桌數<input type="number" min="0" max="${tplOf(t).length}" data-f="tables" value="${t.tables}"></label><label>每桌人數<input type="number" min="1" max="20" data-f="per" value="${t.per}"></label><span style="font-size:12px;color:var(--mut)">${t.tables*t.per} 席</span>`;
-   m.querySelector("select").value=t.type;
-   m.querySelectorAll("select,input").forEach(c=>c.onchange=()=>{const f=c.dataset.f;if(f==="type"){t.type=c.value;t.tables=Math.min(t.tables,tplOf(t).length)}else t[f]=+c.value;save();renderMap()});
-   w.appendChild(m);d.appendChild(w)});
-  const a=document.createElement("button");a.textContent="＋ 新增一頂";a.onclick=()=>{CFG.tents.push({name:"星芒帳 "+(CFG.tents.length+1),type:"S",x:1450,y:1250-CFG.tents.length*8,th:0,tables:6,per:6,ok:false});save();renderMap()};d.appendChild(a);
-  if(CFG.tents.length>0){const rm=document.createElement("button");rm.textContent="－ 刪除最後一頂";rm.style.marginLeft="6px";rm.onclick=()=>{CFG.tents.pop();save();renderMap()};d.appendChild(rm)}
- },CFG.tents.filter(t=>t.ok).length,CFG.tents.length);
- // 沙灘桌
- sec("beach","舞台前・沙灘桌",d=>{const B=CFG.beach,w=document.createElement("div");w.className="mini";
-  w.innerHTML=`<label>排數<input type="number" min="1" max="8" data-f="rows" value="${B.rows}"></label><label>每排桌數<input type="number" min="1" max="14" data-f="perRow" value="${B.perRow}"></label><label>每桌人數<input type="number" min="1" max="12" data-f="per" value="${B.per}"></label><span></span>`;
-  w.querySelectorAll("input").forEach(c=>c.onchange=()=>{B[c.dataset.f]=+c.value;save();renderMap()});d.appendChild(w);
-  const p=document.createElement("p");p.className="sum";p.textContent=`${B.rows} 排 × ${B.perRow} 桌 = ${B.rows*B.perRow} 桌,每桌 ${B.per} 人,共 ${B.rows*B.perRow*B.per} 人;奇偶排交錯。`;d.appendChild(p);
-  const r=document.createElement("div");r.className="row";const s=document.createElement("span");s.textContent="沙灘桌數量已確認";r.appendChild(s);r.appendChild(okbox(B));d.appendChild(r)
- },B_ok(),1);
- // 取餐區
- sec("food","取餐區(葷食 / 甜點飲料 / 素食)",d=>{CFG.food.forEach((f,i)=>nameRow(d,f,"name",f.x,f.y,f.kind));
-  const p=document.createElement("p");p.className="sum";p.textContent="主辦圖有 8 個取餐點,名單只有 7 個;多的 1 個在圖上標「取餐點(待確認)」。";d.appendChild(p)
- },CFG.food.filter(f=>f.ok).length,CFG.food.length);
- // 行政區
- sec("admin","行政區(服務與攤位牌)",d=>{CFG.admin.forEach(a=>nameRow(d,a,"name",a.x,a.y,a.k==="med"?"+":a.k))},CFG.admin.filter(a=>a.ok).length,CFG.admin.length);
- // 市集區
- sec("market","市集區(01–20 攤位牌)",d=>{
-  const g=document.createElement("div");g.className="mini";g.innerHTML=`<label>第 8、9 號之間空隙(格)<input type="number" min="0" max="4" value="${CFG.market.gap}"></label><span></span><span></span><span></span>`;
-  g.querySelector("input").onchange=e=>{CFG.market.gap=+e.target.value;save();renderMap()};d.appendChild(g);
-  CFG.market.names.forEach((nm,i)=>{const r=document.createElement("div");r.className="row";const l=document.createElement("div");l.style.display="flex";l.style.gap="6px";l.style.alignItems="center";
-   const s=document.createElement("span");s.className="id";s.textContent=String(i+1).padStart(2,"0");l.appendChild(s);const inp=document.createElement("input");inp.type="text";inp.value=nm;inp.oninput=()=>{CFG.market.names[i]=inp.value;save();clearTimeout(inp._t);inp._t=setTimeout(()=>renderMap(true),250)};l.appendChild(inp);
-   const x=MK.x0+i*MK.w+(i>=8?(+CFG.market.gap||0)*MK.w:0);l.appendChild(goBtn(x+MK.w/2,MK.y));r.appendChild(l);
-   const c=document.createElement("input");c.type="checkbox";c.className="okb";c.checked=!!CFG.market.oks[i];c.onchange=()=>{CFG.market.oks[i]=c.checked;save();renderPanel()};r.appendChild(c);d.appendChild(r)})
- },CFG.market.oks.filter(Boolean).length,20);
- $("okSum").textContent=`已確認 ${okn} / ${total} 組。逐項勾選右側方框確認;改名稱、數量會直接更新地圖。`;
-}
-function B_ok(){return CFG.beach.ok?1:0}
-$("bReset").onclick=()=>{if(!confirm0("reset"))return;CFG=defaults();save();renderMap()};
-let _rs=0;function confirm0(){const n=Date.now();if(n-_rs<3000){_rs=0;return true}_rs=n;$("copyMsg").textContent="再按一次「還原預設」確認(會清除你的修改與勾選)。";return false}
-$("bCopy").onclick=async()=>{const s=JSON.stringify(CFG,null,1);try{await navigator.clipboard.writeText(s);$("copyMsg").textContent="已複製設定。"}catch(e){const ta=document.createElement("textarea");ta.value=s;ta.style.cssText="width:100%;height:120px";$("copyMsg").textContent="";$("copyMsg").appendChild(ta);ta.select()}};
+ const A=allTables().filter(t=>!t.unplaced||true),tot=A.reduce((q,t)=>q+t.seats,0);let used=0;A.forEach(t=>used+=filled(t.id));
+ $("seatSum").textContent=`已排 ${used} / ${tot} 席・${A.filter(t=>filled(t.id)>0).length} 桌有人`;
+ $("panel").classList.toggle("empty",!SELT);
+ const F=$("seatForm");F.innerHTML="";
+ if(!SELT){F.innerHTML='<p class="sum">點地圖上的桌子,在這裡填入每個座位的姓名與單位。</p>';return}
+ const tb=tableById(SELT);if(!tb){SELT=null;return renderPanel()}
+ const no=CFG.tableNo[tb.id]||tb.id,idx=A.findIndex(t=>t.id===tb.id),dups=nameIndex();
+ const h=document.createElement("div");h.className="sf-h";h.innerHTML=`<b>${no}</b><span class="sum" style="margin:0">${tb.area}・${tb.group}・${tb.seats} 席(${filled(tb.id)}/${tb.seats})</span>`;F.appendChild(h);
+ const arr=seatArr(tb.id,tb.seats);
+ const save1=()=>{const a=[...F.querySelectorAll(".seat")].map(r=>({n:r.querySelector(".nn").value.trim(),u:r.querySelector(".uu").value.trim()}));if(a.every(x=>!x.n&&!x.u))delete SEATS[tb.id];else SEATS[tb.id]=a;saveSeats();renderMap(true);const t2=h.querySelector("span");t2.textContent=`${tb.area}・${tb.group}・${tb.seats} 席(${filled(tb.id)}/${tb.seats})`;
+  $("seatSum").textContent=`已排 ${A.reduce((q,t)=>q+filled(t.id),0)} / ${tot} 席・${A.filter(t=>filled(t.id)>0).length} 桌有人`;
+  F.querySelectorAll(".seat").forEach((r,i)=>{const k=a[i].n,d=nameIndex()[k];r.classList.toggle("dup",!!(k&&d&&d.length>1))});warn()};
+ const warnEl=document.createElement("div");warnEl.className="sf-warn";
+ const warn=()=>{const d=nameIndex(),w=[],seen=new Set();(SEATS[tb.id]||[]).forEach(x=>{const k=(x&&x.n||"").trim();if(!k||seen.has(k)||!d[k]||d[k].length<2)return;seen.add(k);const o=[...new Set(d[k].filter(i=>i!==tb.id))].map(i=>CFG.tableNo[i]||i);w.push(`${k} 重複排位(${o.length?"也在 "+o.join("、"):"本桌排了兩次"})`)});warnEl.textContent=w.length?"⚠ "+w.join(";"):""};
+ arr.forEach((x,i)=>{const r=document.createElement("div");r.className="seat";r.innerHTML=`<b>${i+1}</b><input class="nn" placeholder="姓名" autocomplete="off"><input class="uu" placeholder="單位 / 職稱" autocomplete="off">`;r.querySelector(".nn").value=x.n;r.querySelector(".uu").value=x.u;
+  r.querySelectorAll("input").forEach(inp=>{inp.addEventListener("input",save1);inp.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();const all=[...F.querySelectorAll("input")],k=all.indexOf(inp);(all[k+1]||all[0]).focus()}})});
+  if(x.n&&dups[x.n.trim()]&&dups[x.n.trim()].length>1)r.classList.add("dup");F.appendChild(r)});
+ F.appendChild(warnEl);warn();
+ const nav=document.createElement("div");nav.className="sf-nav";
+ const mk=(t,fn)=>{const b=document.createElement("button");b.textContent=t;b.onclick=fn;nav.appendChild(b)};
+ mk("‹ 上一桌",()=>selectTable(A[(idx-1+A.length)%A.length].id,true));mk("下一桌 ›",()=>selectTable(A[(idx+1)%A.length].id,true));
+ mk("清空此桌",()=>{delete SEATS[tb.id];saveSeats();renderMap(true);renderPanel()});mk("取消選取",()=>{SELT=null;HL=null;renderMap(true);renderPanel()});
+ F.appendChild(nav);
+ const first=F.querySelector(".nn");if(first&&!document.activeElement.closest("#seatForm")&&!matchMedia("(pointer:coarse)").matches)first.focus()}
+function csvText(){const rows=[["桌號","桌位ID","席次","姓名","單位"]];allTables().forEach(t=>{(SEATS[t.id]||[]).forEach((x,i)=>{if(x&&(x.n||x.u))rows.push([CFG.tableNo[t.id]||t.id,t.id,i+1,x.n||"",x.u||""])})});return rows.map(r=>r.map(c=>/[",\n]/.test(String(c))?'"'+String(c).replace(/"/g,'""')+'"':c).join(",")).join("\n")}
+function parseCsv(t){const out=[];t.split(/\r?\n/).forEach(l=>{if(!l.trim())return;const c=l.includes("\t")?l.split("\t"):l.split(",");out.push(c.map(x=>x.trim().replace(/^"|"$/g,"")))});return out}
+$("seatCsv").onclick=()=>{$("seatBox").hidden=false;$("seatGo").hidden=true;$("seatTa").value=csvText();$("seatTa").select();$("seatMsg").textContent="複製上面的內容,可貼到 Excel / 試算表。"};
+$("seatImp").onclick=()=>{$("seatBox").hidden=false;$("seatGo").hidden=false;$("seatTa").value="";$("seatTa").placeholder="每行一位:桌號,姓名,單位(例:A1-1,王小明,雲林縣政府)。同桌依序填入空位,可從 Excel 直接貼上。";$("seatMsg").textContent=""};
+$("seatGo").onclick=()=>{const rows=parseCsv($("seatTa").value),byNo={};allTables().forEach(t=>{byNo[(CFG.tableNo[t.id]||t.id).toUpperCase()]=t;byNo[t.id.toUpperCase()]=t});let ok=0,bad=0;
+ rows.forEach(r=>{if(/^桌號$/.test(r[0]))return;const t=byNo[String(r[0]||"").toUpperCase()];if(!t){bad++;return}
+  const full=r.length>=5&&/^\d+$/.test(r[2]),name=full?r[3]:r[1],unit=full?(r[4]||""):(r[2]||"");if(!name){bad++;return}
+  const a=seatArr(t.id,t.seats),i=full?+r[2]-1:a.findIndex(x=>!x.n);if(i<0||i>=t.seats){bad++;return}
+  a[i]={n:name,u:unit};SEATS[t.id]=a;ok++});
+ saveSeats();renderMap(true);renderPanel();$("seatMsg").textContent=`已匯入 ${ok} 筆`+(bad?`;${bad} 筆無法對應(桌號不存在、沒有姓名或已坐滿)`:"")};
+$("seatClr").onclick=()=>{if(!confirm("清空全部座位名單?(無法復原)"))return;SEATS={};saveSeats();renderMap(true);renderPanel()};
+$("seatQ").oninput=e=>{const q=e.target.value.trim(),R=$("seatQr");R.innerHTML="";if(!q)return;let n=0;allTables().forEach(t=>(SEATS[t.id]||[]).forEach((x,i)=>{if(n>=15||!x)return;if((x.n||"").includes(q)||(x.u||"").includes(q)){n++;const b=document.createElement("button");b.className="sqr";b.textContent=`${x.n||"(無名)"}${x.u?"・"+x.u:""} — ${CFG.tableNo[t.id]||t.id} 第${i+1}席`;b.onclick=()=>selectTable(t.id,true);R.appendChild(b)}}));if(!n)R.innerHTML='<p class="sum">沒有符合的人。</p>'};
 $("tgLit").onchange=e=>svg.classList.toggle("nolit",!e.target.checked);
 
 // ═════════════ 統計與資訊卡 ═════════════
 function renderCards(){
- const C=CFG,tentSeats=C.tents.reduce((a,t)=>a+t.tables*t.per,0),beachN=C.beach.rows*C.beach.perRow,beachSeats=beachN*C.beach.per,extraN=EXTRA_N,extraSeats=extraN*C.beach.per,TOTAL=tentSeats+beachSeats+extraSeats,PLAN=500;
- const nD=C.tents.filter(t=>t.type==="D").length,nS=C.tents.length-nD;
- $("stats").innerHTML=`<table>
- <tr><td>沙灘桌</td><td>${C.beach.rows} 排 × ${C.beach.perRow} = <b>${beachN}</b> 桌 × ${C.beach.per} 人 = ${beachSeats} 席</td></tr>
- <tr><td>其他-沙灘桌 C01–C20</td><td><b>${extraN}</b> 桌 × ${C.beach.per} 人 = ${extraSeats} 席(位置之後決定,暫不畫在圖上)</td></tr>
- <tr><td>星芒帳</td><td>${C.tents.length} 頂(雙峰 ${nD}、單峰 ${nS})= ${tentSeats} 席</td></tr>
- <tr><td><b>全區座位</b></td><td><b>${TOTAL}</b> 席(企劃書 ${PLAN} 席,${TOTAL>=PLAN?"多":"差"} ${Math.abs(PLAN-TOTAL)})</td></tr>
- <tr><td>取餐點</td><td>${C.food.length} 個(葷 ${C.food.filter(f=>f.kind==="葷").length}、素 ${C.food.filter(f=>f.kind==="素").length})</td></tr>
- <tr><td>市集攤位</td><td>${C.market.names.length} 攤(企劃書 27 攤)</td></tr>
- <tr><td>廁所</td><td>2 處(400 人以上建議 ≥ 8 間)</td></tr></table>`;
- $("capNote").innerHTML=`各頂星芒帳席位:`+C.tents.map(t=>`${t.name} ${t.tables*t.per}`).join("、")+`。<b>天幕廠商規格</b>寫可容納雙峰 30–40 人、單峰 12–20 人;你指定的席位明顯更高,請向廠商確認是否可行。沒有雨備:沙灘桌 ${beachSeats} 席露天,遇雨需另行安排。`;
- const INV=270,CEN=50,rows=[["無人攜伴",INV],["一半攜伴",Math.round(INV*1.5)],["全部攜伴",INV*2]];
- $("demTbl").innerHTML=`<tr><th>情境</th><th>邀請來賓</th><th>+中央長官</th><th>貴賓合計</th><th>剩給民眾(以 ${TOTAL} 席)</th></tr>`+rows.map(([n,v])=>{const t=v+CEN,l=TOTAL-t;return `<tr><td>${n}</td><td>${v}</td><td>${CEN}</td><td><b>${t}</b></td><td>${l>0?l+" 席":`<b style="color:var(--warn)">0(超出 ${-l})</b>`}</td></tr>`}).join("");
- $("demNote").innerHTML=`<b>依 v8 簡報:</b>Buffet 總席次 ${PLAN};一般民眾名額 250(已寄送門票 120、預留現場名額 130),所以貴賓與長官等其餘席次是 ${PLAN-250}。邀請卡 ${INV} 張可攜伴 + 中央長官 ${CEN} 席(${CEN} 席是否另計待確認),人數遠超過 ${PLAN-250} 席。現在全區座位 ${TOTAL} 席(含位置之後決定的其他-沙灘桌 ${extraSeats} 席),${TOTAL>=PLAN?"比 "+PLAN+" 席多 "+(TOTAL-PLAN):"比 "+PLAN+" 席少 "+(PLAN-TOTAL)} 席;已畫在圖上的是 ${TOTAL-extraSeats} 席。`;
- const LIST=[["中央部會",30],["區域立委",2],["不分區立委",3],["議長",1],["濁水溪沿岸議員代表",23],["濁水溪六鄉鎮鎮長",6],["民意代表(鄉鎮市)",66],["里長",27],["村長",69]],tot=LIST.reduce((a,x)=>a+x[1],0);
- $("listTbl").innerHTML=`<tr><th>類別</th><th>人數</th><th>含攜伴上限</th></tr>`+LIST.map(([n,v])=>`<tr><td>${n}</td><td>${v}</td><td>${v*2}</td></tr>`).join("")+`<tr><td><b>名單合計</b></td><td><b>${tot}</b></td><td><b>${tot*2}</b></td></tr><tr><td>邀請卡 ${INV} 張 − 名單</td><td colspan="2">${INV-tot} 張不在名單內(用途待確認)</td></tr>`;
- $("listNote").innerHTML=`高層級(中央部會、立委、議長、議員、鎮長)65 人,含攜伴最多 130 人,加中央長官 50 席共 115–180 人;建議留給靠近舞台的雙峰星芒帳(共 ${C.tents.filter(t=>t.type==="D").reduce((a,t)=>a+t.tables*t.per,0)} 席)。`;
- $("agenda").innerHTML=`<tr><th>時間</th><th>項目</th></tr><tr><td>17:00–17:30</td><td>賓客報到、帶位入席</td></tr><tr><td>17:30–17:35</td><td>主持人開場</td></tr><tr><td>17:35–17:45</td><td>開場致詞</td></tr><tr><td>17:45–17:50</td><td>頒獎</td></tr><tr><td>17:50–18:00</td><td>媒體聯訪</td></tr><tr><td>18:00–18:10</td><td>開幕活動:鼓陣・竣越藝術劇團</td></tr><tr><td>18:10–18:15</td><td><b>開席</b>(進入 Buffet 用餐與舞台表演)</td></tr><tr><td>18:15–18:45</td><td>電薩克斯風・李憶慈</td></tr><tr><td>18:45–19:15</td><td>歌唱表演・鄭如鈞</td></tr><tr><td>19:15–19:45</td><td>布袋戲・昇平五洲園</td></tr><tr><td>19:45–19:55</td><td>扯鈴藝術・姜佳宏</td></tr><tr><td>19:55–20:15</td><td>魔術・猴子老師</td></tr><tr><td>20:15–21:00</td><td>特色市集</td></tr>`;
- $("agendaNote").innerHTML="依《2026 風沙退場系列活動—雲林好食宴 活動行前會議》v8 流程。媒體聯訪排在 17:50–18:00,聯訪區位置主辦圖未標示。12/5 日落約 17:00 前後,開席時已入夜。";
- $("lighting").innerHTML=`<tr><th>位置</th><th>等級</th><th>說明</th></tr><tr><td>成果展示區 A(W1.8×H1.8 m)</td><td><b>必設</b></td><td>圖上黃色亮點</td></tr><tr><td>成果展示區 B(Ø2.3 m)</td><td><b>必設</b></td><td>圖上黃色亮點</td></tr><tr><td>星芒帳、取餐區、廁所</td><td>企劃書已含</td><td>含各帳篷區照明;廁所含內部照明</td></tr><tr><td>沙灘桌</td><td>建議</td><td>露天,需另設桌區照明</td></tr>`;
- $("lightNote").textContent="企劃書發電機 2 台(60 kW)含燈光音響與各帳篷區照明;請確認成果展示區 A / B 的燈光是否已含在內,並預留專用迴路。";
+ const C=CFG,beachSeats=C.beach.rows*C.beach.perRow*C.beach.per;
  $("vipText").innerHTML=VIP_FORM_URL?"貴賓請先填寫回函。":"貴賓回函 Google 表單尚未建立;建立後把網址填入程式碼最上方的 VIP_FORM_URL。建議欄位:姓名/單位、是否出席、攜伴人數(0 或 1)、飲食禁忌(葷/素)、聯絡電話。";
  const lk=$("vipLink");if(VIP_FORM_URL){lk.href=VIP_FORM_URL;lk.textContent="填寫貴賓回函";lk.className="btn"}else{lk.className="btn off";lk.textContent="回函連結尚未設定"}
  $("fieldChk").innerHTML=`<tr><th>項目</th><th>說明</th></tr>
@@ -549,13 +530,13 @@ function renderCards(){
  <tr><td>天幕座位數</td><td>各頂星芒帳席位高於廠商規格(雙峰 30–40、單峰 12–20),請與廠商確認</td></tr>
  <tr><td>星芒帳桌數與桌號</td><td>星芒1 = B01–B08、星芒2 = B09–B16(8 桌)、星芒3 = B17–B24(8 桌)、星芒4 = B25–B30(6 桌);「以此類推」我假設星芒5–7 各 6 桌(B31–B48),請確認。</td></tr>
  <tr><td>其他-沙灘桌 C01–C20</td><td>已計入全區座位,位置之後再決定,所以暫時沒有畫在圖上;決定後再放進地圖</td></tr>
- <tr><td>設施比例</td><td>全部設施以 1 公尺 = 7.4 像素繪製,尺寸依企劃書、行前會議簡報與<b>已發包製作的清單</b>:雙峰天幕 15×8.3 m、單峰 10×10 m、舞台 9×5.4 m(帆布 A 900×310、側板 100×500)、成果展示區 A 1.8×1.8 m(展版 180×180 帆布)、B 直徑約 2.0 m(圓形展區帆布 90×250 ×7 條,周長約 6.3 m;簡報寫約 2.3 m)、打卡區約 4 m 寬、入口意象帆布 495×295 cm ×2(企劃書寫 W8 m,以已製作的為準)、市集攤位 3×3 m、報到/宣導/音控等小帳 3×3 m(假設)、取餐點 6×2 m(假設,簡報沒寫)、步道約 3 m。底圖是主辦的示意圖,廣場與水池的寬度仍比實際大,桌椅、帳篷和廣場的相對位置以主辦圖為準。</tr>
+ <tr><td>設施比例</td><td>全部設施以 1 公尺 = 12 像素繪製,尺寸依企劃書、行前會議簡報與<b>已發包製作的清單</b>:雙峰天幕 15×8.3 m、單峰 10×10 m、舞台 9×5.4 m(帆布 A 900×310、側板 100×500)、成果展示區 A 1.8×1.8 m(展版 180×180 帆布)、B 直徑約 2.0 m(圓形展區帆布 90×250 ×7 條,周長約 6.3 m;簡報寫約 2.3 m)、打卡區約 4 m 寬、入口意象帆布 495×295 cm ×2(企劃書寫 W8 m,以已製作的為準)、市集攤位 3×3 m、報到/宣導/音控等小帳 3×3 m(假設)、取餐點 6×2 m(假設,簡報沒寫)、步道約 3 m。底圖是主辦的示意圖,廣場與水池的寬度仍比實際大,桌椅、帳篷和廣場的相對位置以主辦圖為準。</tr>
  <tr><td>展版 180×180 ×5</td><td>製作清單有 5 片 180×180 展版,但簡報寫成果展示區 A 只有 1.8×1.8 m(1 片);圖上先畫 1 片。若 A 區是 5 片並排或分散擺放,請告訴我擺法。</td></tr>
  <tr><td>沒有雨備</td><td>沙灘桌 ${beachSeats} 席露天;天候不佳需決定縮減、移入天幕或改期</td></tr>
  <tr><td>雲24 鄉道封閉</td><td>主辦圖把市集 20 攤與廁所畫在雲24 鄉道上,需確認封路及警政、公路單位核准</td></tr>
  <tr><td>成果展示區 A/B、打卡區</td><td>位置依主辦圖;A、B 需燈光</td></tr>`;
  $("specs").innerHTML=`<tr><th>項目</th><th>規格</th></tr><tr><td>星芒帳</td><td>雙峰 15×8.3×4 m、單峰大號 10×10×4 m(900D 牛津布)</td></tr><tr><td>桌椅</td><td>星芒帳內長桌 180×60 cm(每桌 6 人);沙灘桌(每桌 4 人)</td></tr><tr><td>舞台</td><td>寬 9 × 深 5.4 × 高 0.6 m,200 吋 LED 電視牆</td></tr><tr><td>成果展示區</td><td>A:W1.8×H1.8 m(帆布+木作);B:直徑約 2.3 m × H2.5 m(TRUSS+彩輸)</td></tr><tr><td>打卡區</td><td>truss + 彩輸 W4×H2.5 m</td></tr><tr><td>入口意象</td><td>W8×H3.5×D1 m</td></tr><tr><td>市集攤位</td><td>3×3 m 帳篷(會議桌 2 張、塑膠椅 4 張)</td></tr>`;
- $("legend").innerHTML=[["#fff","沙灘桌(4 人)"],["#f6ecd0","星芒帳"],["#bf6fb7","葷食取餐區"],["#1f6b3d","素食取餐區"],["#721259","舞台"],["#2a8a4d","市集攤位"],["#5c6168","廁所"],["#6a2fa3","成果展示區 A / B"],["#e0731e","入口"],["#ffe14d","燈光(A/B 必設)"]].map(([c,n])=>`<span><i class="sw" style="background:${c}"></i>${n}</span>`).join("");
+ $("legend").innerHTML=[["#fff","空桌"],["#ffe9a8","部分排位"],["#cdeedb","坐滿"],["#f2a541","已排座位"],["#f6ecd0","星芒帳"],["#bf6fb7","葷食取餐區"],["#1f6b3d","素食取餐區"],["#721259","舞台"],["#2a8a4d","市集攤位"],["#5c6168","廁所"],["#6a2fa3","成果展示區 A / B"],["#e0731e","入口"],["#ffe14d","燈光(A/B 必設)"]].map(([c,n])=>`<span><i class="sw" style="background:${c}"></i>${n}</span>`).join("");
 }
 
 // ═════════════ 編輯版面(拖曳)═════════════

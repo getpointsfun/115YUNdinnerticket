@@ -1,0 +1,672 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>西螺森活武樹園區 座位排位(連動試算表)</title>
+<style>
+:root{--bg:#f4f2ec;--fg:#232820;--card:#fff;--line:#dcd8cc;--mut:#6b705f;--acc:#2f6b4f;--warn:#b3541e;--ok:#2f8f5b;--chip:#eef0e6}
+@media (prefers-color-scheme:dark){:root{--bg:#1c201a;--fg:#ecebe4;--card:#272c25;--line:#444a3f;--mut:#a6ab98;--acc:#7fc3a0;--warn:#f0a070;--ok:#6fcf9a;--chip:#323830}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 -apple-system,"Noto Sans TC","PingFang TC",sans-serif}
+main{max-width:1900px;margin:0 auto;padding:14px 16px 40px}
+h1{font-size:22px;margin:4px 0 0;letter-spacing:.02em}
+.sub{font-size:13px;color:var(--mut);margin:2px 0 10px}
+.note{background:var(--card);border-left:4px solid var(--warn);padding:9px 13px;border-radius:8px;margin:8px 0 12px;font-size:13px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:14px;align-items:start}
+@media(max-width:1100px){.layout{grid-template-columns:1fr}}
+.mapcard{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px;position:relative}
+.tools{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:0 0 8px}
+.tools button,.chips button,.panel button{border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:8px;padding:5px 10px;cursor:pointer;font:inherit;font-size:13px}
+.tools button:hover,.chips button:hover{border-color:var(--acc)}
+.tools .zi{width:34px;font-size:18px;line-height:1;padding:3px 0}
+.zlab{font-size:12px;color:var(--mut);min-width:48px;text-align:center}
+.tools label{font-size:13px;margin-left:8px;cursor:pointer}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px}
+.chips button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+#mapwrap{height:68vh;min-height:380px;max-height:900px;border-radius:10px;overflow:hidden;background:#e5e7e1;touch-action:none;cursor:grab}
+#mapwrap.drag{cursor:grabbing}
+svg#map{width:100%;height:100%;display:block;user-select:none;-webkit-user-select:none}
+.hint{font-size:12px;color:var(--mut);margin:6px 2px 0}
+.legend{display:flex;flex-wrap:wrap;gap:5px 14px;font-size:12px;margin:8px 2px 0}
+.legend span{white-space:nowrap}
+.sw{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px;border:1px solid #0003}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;max-height:calc(100vh - 28px);overflow:auto;position:sticky;top:14px}
+@media(max-width:1100px){.panel{position:static;max-height:none}}
+.panel h2{font-size:16px;margin:2px 0 4px}
+.panel .sum{font-size:12px;color:var(--mut);margin:0 0 8px}
+.panel details{border-top:1px solid var(--line);padding:6px 0}
+.panel summary{cursor:pointer;font-weight:600;font-size:14px;list-style:none;display:flex;justify-content:space-between;gap:8px}
+.panel summary::-webkit-details-marker{display:none}
+.panel summary .cnt{font-weight:400;font-size:12px;color:var(--mut)}
+.row{display:grid;grid-template-columns:1fr auto;gap:6px;align-items:center;margin:5px 0}
+.row .id{font-size:11px;color:var(--mut);min-width:22px;display:inline-block}
+.row input[type=text]{width:100%;border:1px solid var(--line);border-radius:6px;padding:4px 6px;font:inherit;font-size:13px;background:var(--bg);color:var(--fg)}
+.row.tent{grid-template-columns:1fr auto}
+.mini{display:grid;grid-template-columns:repeat(3,1fr) auto;gap:6px;align-items:center;margin:3px 0 8px}
+.mini label{font-size:11px;color:var(--mut);display:flex;flex-direction:column;gap:2px}
+.mini input,.mini select{width:100%;border:1px solid var(--line);border-radius:6px;padding:3px 5px;font:inherit;font-size:13px;background:var(--bg);color:var(--fg)}
+.okb{width:20px;height:20px;accent-color:var(--ok);cursor:pointer}
+.go{border:none!important;background:none!important;color:var(--acc)!important;cursor:pointer;font-size:12px!important;padding:0 2px!important;white-space:nowrap;flex:none}
+.btnrow{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 2px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:14px;margin-top:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.card h2{font-size:15px;margin:0 0 8px}
+.card.wide{grid-column:1/-1}
+table{border-collapse:collapse;width:100%;font-size:13px}
+td,th{padding:4px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{color:var(--mut);font-weight:600}
+p.m{font-size:13px;margin:8px 0 0}
+.btn{display:inline-block;padding:6px 14px;border-radius:8px;background:var(--warn);color:#fff;text-decoration:none;font-size:13px}.btn.off{background:#999;pointer-events:none}
+#info{font-size:14px}
+/* 地圖文字 */
+svg text{font-family:inherit;pointer-events:none}
+.halo{fill:#1d2a1f;paint-order:stroke;stroke:#fff;stroke-width:3.4px;stroke-linejoin:round;font-weight:600}
+.halow{fill:#fff;paint-order:stroke;stroke:rgba(28,40,30,.8);stroke-width:3.2px;stroke-linejoin:round;font-weight:700}
+.sm,.xs,.tn{display:none}svg.z1 .sm{display:inline}svg.z2 .xs{display:inline}svg.z3 .tn{display:inline}
+.halo2{fill:#1d2a1f;paint-order:stroke;stroke:#fff;stroke-width:1.5px;stroke-linejoin:round;font-weight:700}
+.pulse{fill:none;stroke:#e0422a;stroke-width:3;animation:pl 1s ease-in-out infinite}@keyframes pl{50%{stroke-opacity:.25}}
+.nogrid .nr{display:flex;flex-wrap:wrap;gap:3px;margin:3px 0;align-items:center}.nogrid .nr .lb{font-size:11px;color:var(--mut);width:32px;flex:none}.nogrid .nr.off{padding-left:24px}
+input.no{width:46px;border:1px solid var(--line);border-radius:5px;padding:3px 2px;text-align:center;font:inherit;font-size:12px;background:var(--bg);color:var(--fg)}input.no.f{border-color:var(--ok);background:rgba(47,143,91,.12)}
+.tentno{margin:6px 0}.tentno b{font-size:12px}.tentno .wr{display:flex;flex-wrap:wrap;gap:3px;margin-top:3px}
+.tools2{display:grid;gap:6px;margin:6px 0}.tools2 .g{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:12px}.tools2 input[type=text],.tools2 input[type=number],.tools2 select,.tools2 textarea{border:1px solid var(--line);border-radius:6px;padding:3px 6px;font:inherit;font-size:12px;background:var(--bg);color:var(--fg)}.tools2 textarea{width:100%;height:64px}
+svg.nolit .lit{display:none}
+.it{cursor:pointer}.it:hover .hl{stroke:#e0722a;stroke-width:2.6}
+#edBar{background:var(--chip);border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:0 0 8px;display:grid;gap:6px;font-size:13px}#edBar[hidden]{display:none}.edrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.edrow input[type=number]{width:70px}svg.edit .tb{pointer-events:none}svg.edit .edg{cursor:move}#tgEdit.on{background:var(--acc);color:#fff}
+#mapwrap.full{position:fixed;inset:0;z-index:60;height:100vh;max-height:none;border-radius:0}#fsBar,#fsInfo{display:none}body.fs #fsBar{display:flex;position:fixed;top:10px;right:10px;z-index:61;gap:6px}body.fs #fsInfo{display:block;position:fixed;left:10px;bottom:10px;z-index:61;max-width:min(360px,70vw);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:13px}body.fs #fsInfo:empty{display:none}#fsBar button{font-size:15px;padding:6px 12px}
+.more{margin-top:14px}.more>summary{display:inline-block;cursor:pointer;border:1px solid var(--line);border-radius:8px;padding:6px 12px;background:var(--card);font-size:13px;list-style:none}.more>summary::-webkit-details-marker{display:none}.more[open]>summary{margin-bottom:10px}
+.seat{display:grid;grid-template-columns:22px 1fr 1fr;gap:5px;align-items:center;margin:5px 0}.seat b{font-size:12px;color:var(--mut);text-align:center}.seat input{width:100%;min-width:0;border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:6px;padding:6px 7px;font:inherit;font-size:14px}.seat input:focus{outline:2px solid var(--acc);outline-offset:-1px}.seat.dup input{border-color:var(--warn)}
+.sf-h{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:2px 0 4px}.sf-h b{font-size:18px}.sf-warn{color:var(--warn);font-size:12px;margin:2px 0}.sf-nav{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}.sp{border-top:1px solid var(--line);margin-top:10px;padding-top:6px}.sp summary{cursor:pointer;font-weight:600;font-size:14px}.sqr{display:block;width:100%;text-align:left;margin:3px 0}
+body.fs .panel{position:fixed;right:10px;top:56px;z-index:61;width:min(340px,92vw);max-height:80vh}body.fs .panel.empty{display:none}
+</style>
+</head>
+<body>
+<main>
+<h1>西螺森活武樹園區 座位排位</h1>
+<p class="sub">風沙退場・雲林好食宴(115 年 YUN 晚餐券)・115/12/5(週六)16:00–21:00</p>
+<div class="note"><b>按右側「連動試算表」讀取名單</b>:先點名單上的人,再點地圖上的桌子(或輸入桌號),桌次會直接寫進報到系統的試算表。貴賓寫進「名單」、民眾寫進「民眾名單」。需要已連接 Google Sheets。民眾排完後,到報到系統按一次「④ 產生票券」同步到票券。</div>
+<div class="layout">
+ <div class="mapcard">
+  <div class="tools">
+   <button class="zi" id="zin" title="放大">＋</button><button class="zi" id="zout" title="縮小">－</button><span class="zlab" id="zlab">100%</span>
+   <label><input type="checkbox" id="tgLit" checked> 燈光</label><button id="tgFull" title="全螢幕看地圖">⛶ 放大地圖</button><button id="tgEdit">✏️ 編輯版面</button>
+  </div>
+  <div id="edBar" hidden>
+   <div><b id="edSel">拖曳地圖上的物件來移動(帳篷、舞台、取餐點、報到攤位、成果展、打卡區、廁所、入口…)</b></div>
+   <div class="edrow"><label>X <input id="edX" type="number" step="1"></label><label>Y <input id="edY" type="number" step="1"></label>
+    <span id="edRot"><button id="edL" title="逆時針 15°">⟲</button><label><input id="edA" type="number" step="1"> °</label><button id="edR" title="順時針 15°">⟳</button></span></div>
+   <div class="edrow"><button id="edReset">復原預設位置</button><button id="edLay">版面 JSON(複製/貼上套用)</button><button id="edDl">顯示 seatmap.json(複製)</button></div>
+   <div id="edBox" hidden><textarea id="edTa" rows="6" style="width:100%"></textarea><button id="edApply">套用貼上的版面</button> <span id="edMsg" class="sum"></span></div>
+   <div class="sum">改動會自動存在這個瀏覽器。要讓報到系統/排位頁同步新位置,請按「顯示 seatmap.json」複製後貼給我,或把「版面 JSON」貼給我。</div>
+  </div>
+  <div id="fsBar"><button id="fsIn">＋</button><button id="fsOut">－</button><button id="fsAll">全區</button><button id="fsX">✕ 縮小</button></div><div id="fsInfo"></div>
+  <div class="chips" id="chips"></div>
+  <div id="mapwrap"><svg id="map" viewBox="0 0 2000 888" role="img" aria-label="場地配置圖"></svg></div>
+  <div class="hint">滾輪或雙指縮放 ・ 拖曳平移 ・ 點桌子即可排座位 ・ 點其他項目看資訊</div>
+  <div class="legend" id="legend"></div>
+  <div style="margin-top:10px"><b>選取項目</b><div id="info">點選地圖上的項目,在這裡看資訊。</div></div>
+ </div>
+ <aside class="panel" id="panel">
+  <h2>座位排位</h2>
+  <p class="sum" id="seatSum"></p>
+  <div class="btnrow"><button id="linkBtn">🔗 連動試算表(讀取名單)</button></div>
+  <div id="seatForm"></div>
+  <details class="sp"><summary>找人 / 匯出入</summary>
+   <input id="seatQ" type="search" placeholder="輸入姓名或單位找座位" style="width:100%;margin:6px 0">
+   <div id="seatQr"></div>
+   <div class="btnrow"><button id="seatCsv">顯示 CSV(複製)</button><button id="seatImp">貼上匯入</button><button id="seatClr">清空全部</button></div>
+   <div id="seatBox" hidden><textarea id="seatTa" rows="7" style="width:100%"></textarea><button id="seatGo" hidden>匯入這些資料</button> <span id="seatMsg" class="sum"></span></div>
+  </details>
+ </aside>
+</div>
+<details class="more"><summary>更多資訊(貴賓回函、連動報到系統、待確認事項、設施規格)</summary>
+<div class="cards">
+ <div class="card"><h2>貴賓回函</h2><p class="m" id="vipText" style="margin-top:0"></p><p style="margin:8px 0"><a id="vipLink" class="btn" target="_blank" rel="noopener"></a></p></div>
+ <div class="card wide"><h2>連動活動報到系統</h2><table>
+ <tr><td>桌號</td><td>桌號已固定(A1-1…A4-12、B1-01…B7-06、C01…C20),地圖與報到系統共用同一組。</td></tr>
+ <tr><td>報到系統怎麼看到</td><td>報到系統讀取 repo 裡的 <code>seatmap.json</code>(含每張桌子的桌號、座標、座位數),用 <code>seatmap-embed.js</code> 畫出和這裡一樣的場配圖;掃到人時用他的「桌次」亮出那一桌。</td></tr>
+ <tr><td>排座位</td><td>用「座位排位」後台(seating.html):貼上來賓名單,點來賓再點桌子(或拖曳)即可排;可匯出 CSV。接上報到系統的 Google 試算表後,排位會直接寫進「名單」的桌次欄(見 seat-backend/README.md)。</td></tr>
+ <tr><td>桌次必須一致</td><td>報到系統「名單」的「桌次」欄,請使用這裡填的桌號;兩邊對不上的桌次,地圖上會找不到。</td></tr>
+ <tr><td>詳細規格</td><td>見 repo 的 <code>SEATMAP_SPEC.md</code>。</td></tr></table></div>
+ <div class="card wide"><h2>待確認事項</h2><table id="fieldChk"></table></div>
+ <div class="card wide"><h2>設施規格(依企劃書)</h2><table id="specs"></table></div>
+</div>
+</details>
+</main>
+<script>
+const NS="http://www.w3.org/2000/svg",$=id=>document.getElementById(id),svg=$("map");
+const VIP_FORM_URL=""; // ← 貴賓回函 Google 表單網址,建立後貼在這裡
+let cur=svg;
+function el(tag,a={},txt,p){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;(p||cur).appendChild(e);return e}
+const grp=(a={},p)=>el("g",a,null,p);
+function T(x,y,str,fs=14,cls="halo",a={}){const g=[],c=String(a.class||cls);str.split("\n").forEach((l,i,arr)=>{const e=el("text",{x,y:y+(i-(arr.length-1)/2)*fs*1.15+fs*.35,"text-anchor":a.anchor||"middle","font-size":fs,class:cls,...a},l);if(c.startsWith("halo")&&!/\btn\b/.test(c))e.style.fontSize=`calc(${fs}px * var(--ls,1))`;e.style.strokeWidth="calc(3.4px * var(--ls,1))";g.push(e)});return g}
+const pts=a=>a.map(p=>p.join(",")).join(" ");
+const R=(x,y,u,v,th)=>{const r=th*Math.PI/180,c=Math.cos(r),s=Math.sin(r);return[x+u*c-v*s,y+u*s+v*c]};
+
+// ═════════════ 預設配置(依主辦場配圖與提供的名單)═════════════
+const TENT_COUNTS=[8,8,8,6,6,6,6];   // 星芒帳 1–7 的桌數(星芒1 B01–B08、星芒2 B09–B16、星芒3 B17–B24、星芒4 B25–B30…共 48 桌)
+const EXTRA_N=20;   // 其他-沙灘桌 C01–C20:計入規劃座位,位置之後再決定(暫不畫在地圖上)
+function defaultNos(){const o={};for(let r=1;r<=4;r++)for(let c=1;c<=12;c++)o[`S${r}-${c}`]=`A${r}-${c}`;   // 沙灘桌:A{排}-{桌},A1-1…A4-12
+ TENT_COUNTS.forEach((cnt,i)=>{for(let k=1;k<=cnt;k++)o[`T${i+1}-${k}`]=`B${i+1}-${String(k).padStart(2,"0")}`});   // 星芒帳:B{帳}-{桌},B1-01…B7-06
+ for(let n=1;n<=EXTRA_N;n++)o[`X${n}`]="C"+String(n).padStart(2,"0");return o}   // 其他沙灘桌 C01–C20
+function defaults(){
+ const mk=(n,t,x,y,th,tb)=>({name:n,type:t,x,y,th,tables:tb,per:6,ok:false});
+ const DC=TENT_COUNTS;
+ return {
+  tents:[mk("星芒帳 1","D",1100,460,0,DC[0]),mk("星芒帳 2","D",1300,460,0,DC[1]),mk("星芒帳 3","D",1500,460,0,DC[2]),
+         mk("星芒帳 4","S",1130,610,0,DC[3]),mk("星芒帳 5","S",1290,610,0,DC[4]),mk("星芒帳 6","S",1450,610,0,DC[5]),mk("星芒帳 7","S",1610,610,0,DC[6])],
+  beach:{rows:4,perRow:12,per:4,ok:false},
+  food:[{name:"葷食取餐區 1",kind:"葷",x:1038,y:322,ok:false},{name:"葷食取餐區 2",kind:"葷",x:1437,y:684,ok:false},{name:"葷食取餐區 3",kind:"葷",x:1848,y:641,ok:false},{name:"葷食取餐區 4",kind:"葷",x:1425,y:212,ok:false},
+        {name:"甜點飲料區",kind:"葷",x:1262,y:684,ok:false},{name:"素食取餐區 1",kind:"素",x:1038,y:372,ok:false},{name:"素食取餐區 2",kind:"素",x:1655,y:430,ok:false}],
+  admin:[{name:"醫護站",k:"med",x:912,y:722,ok:false},{name:"音控區",k:"G",x:1322,y:198,ok:false},{name:"表演團體休息區",k:"H",x:1347,y:196,ok:false},
+         {name:"機車定檢與補助",k:"C",x:950,y:560,l:[-16,0,"end"],ok:false},{name:"植感生活・綠意配對趣",k:"C",x:950,y:590,l:[-16,0,"end"],ok:false},{name:"GTA6暨居家檢測",k:"C",x:950,y:620,l:[-16,0,"end"],ok:false},
+         {name:"貴賓報到處",k:"D",x:950,y:650,l:[-16,0,"end"],ok:false},{name:"民眾報到處",k:"E",x:1128,y:688,l:[16,0,"start"],ok:false},{name:"集點樂 - 抽獎區",k:"F",x:1143,y:732,l:[16,0,"start"],ok:false}],
+  market:{gap:2,ok:false,names:["互動式體驗活動","小熊麻麻手作雞蛋糕","晴-水果糖葫蘆","Li家燒烤","美食小吃","撫子甜甜圈","興達丸家","安記美食","承鴻食品","一順手工香腸","黑妞黑糖糕","正義車輪餅","干嘛喝茶","愛思咖啡","芳如油飯","阿國師雲蒸薑母鴨","饅享受","第一鰻波","海男子紀家水產","金燕子奶茶西螺店"],oks:Array(20).fill(false)},
+  pos:{stage:{x:1232,y:215,rot:0},gate:{x:1035,y:686},exA:{x:962,y:468,rot:0},exB:{x:850,y:702},cam:{x:932,y:440,rot:0},wc0:{x:678,y:702},wc1:{x:1935,y:823},P:{x:455,y:618},art:{x:1162,y:392},img:{x:1035,y:744,rot:0}},
+  tableNo:defaultNos()
+ };
+}
+const KEY="venueCfgV8",OLD="_none1",OLD2="_none2";
+let CFG=defaults();
+try{let s=localStorage.getItem(KEY),mig=false;if(!s){s=localStorage.getItem(OLD)||localStorage.getItem(OLD2);mig=!!s}if(s){const o=JSON.parse(s);if(o&&o.tents&&o.market){if(mig){delete o.beach;delete o.tableNo;o.tents.forEach((t,i)=>{if(TENT_COUNTS[i]!=null)t.tables=TENT_COUNTS[i]})}CFG=Object.assign(defaults(),o);CFG.tableNo=CFG.tableNo||{}}}}catch(e){}
+{const dp=defaults().pos;CFG.pos=CFG.pos||{};for(const k in dp)CFG.pos[k]=Object.assign({},dp[k],CFG.pos[k]);if(CFG.pos.stage.rot===-14)CFG.pos.stage.rot=0}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(CFG))}catch(e){}}
+
+// ═════════════ 底圖(自行繪製)═════════════
+const gBase=el("g",{},null,svg),gDyn=el("g",{},null,svg);
+/*BASE-BEGIN*/
+// 底圖(自行繪製的向量圖,依主辦「場配圖 v2」空拍底圖描繪)。座標系:2000 × 888。
+// venue-map.html 與 seatmap-embed.js 共用這一份;由 seat-backend/sync_base.py 同步貼入兩處(標記 BASE-BEGIN / BASE-END)。
+function venueBaseDraw(svg,pfx){
+ const NS="http://www.w3.org/2000/svg";
+ const el=(t,a,p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);(p||svg).appendChild(e);return e};
+ const pts=a=>a.map(p=>p.join(",")).join(" ");
+ const defs=el("defs",{});
+ const lin=(id,c1,c2)=>{const g=el("linearGradient",{id:pfx+id,x1:0,y1:0,x2:0,y2:1},defs);el("stop",{offset:0,"stop-color":c1},g);el("stop",{offset:1,"stop-color":c2},g)};
+ lin("Road","#a9acb0","#92959a");lin("Pond","#5f8f86","#3e6a63");lin("Bld","#8b8f95","#6d7177");lin("Roof","#d8d5cc","#bfbab0");
+ const rg=el("radialGradient",{id:pfx+"Lawn",cx:.55,cy:.5,r:.9},defs);el("stop",{offset:0,"stop-color":"#b6d392"},rg);el("stop",{offset:1,"stop-color":"#98c07a"},rg);
+ el("clipPath",{id:pfx+"Clip"},defs).appendChild((()=>{const r=document.createElementNS(NS,"rect");[["x",0],["y",0],["width",2000],["height",888]].forEach(([k,v])=>r.setAttribute(k,v));return r})());
+ const f=el("g",{"clip-path":`url(#${pfx}Clip)`});
+ let seed=11;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+ const inP=(p,P)=>{let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const a=P[i],b=P[j];if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])c=!c}return c};
+ // 草地
+ el("rect",{x:0,y:0,width:2000,height:888,fill:`url(#${pfx}Lawn)`},f);
+ for(let i=0;i<340;i++){const x=rnd()*2000,y=250+rnd()*500;el("ellipse",{cx:x,cy:y,rx:10+rnd()*26,ry:3+rnd()*7,fill:rnd()<.5?"#a9cc88":"#8fb872",opacity:.32},f)}
+ // 樹林(西北、北、東北)
+ const W_FOREST=[[0,310],[130,275],[250,230],[350,185],[500,125],[700,70],[800,40],[940,0],[1180,0],[1150,70],[1070,140],[1000,200],[950,255],[935,300],[900,322],[760,288],[742,330],[700,330],[600,318],[500,330],[460,400],[430,440],[380,470],[320,500],[262,560],[240,640],[292,700],[292,760],[120,820],[0,800]];
+ const N_FOREST=[[1180,0],[1420,0],[1400,90],[1300,150],[1200,190],[1130,215],[1070,235],[1000,262],[1010,215],[1070,140],[1150,70]];
+ const NE_TREES=[[1860,0],[2000,0],[2000,300],[1930,330],[1880,260],[1870,160],[1850,60]];
+ [W_FOREST,N_FOREST,NE_TREES].forEach(P=>{el("polygon",{points:pts(P),fill:"#4d7f52",stroke:"#4d7f52","stroke-width":10,"stroke-linejoin":"round"},f);
+  for(let i=0;i<260;i++){const xs=P.map(p=>p[0]),ys=P.map(p=>p[1]);const x=Math.min(...xs)+rnd()*(Math.max(...xs)-Math.min(...xs)),y=Math.min(...ys)+rnd()*(Math.max(...ys)-Math.min(...ys));if(!inP([x,y],P))continue;const l=rnd();el("circle",{cx:x,cy:y,r:14+rnd()*24,fill:l<.35?"#3f6f47":l<.7?"#5c8f5d":"#6f9f68",opacity:.8},f)}});
+ // 北側雜草坡(東北角淺色草地)
+ el("ellipse",{cx:1650,cy:70,rx:230,ry:90,fill:"#b9d08f",opacity:.7},f);
+ // 北側道路(柏油,左上到上緣)
+ el("polygon",{points:pts([[880,0],[700,35],[500,85],[350,135],[250,180],[130,225],[0,255],[0,310],[130,275],[250,230],[350,185],[500,125],[700,70],[800,40],[940,0]]),fill:"#3b3d42"},f);
+ // 北側既有建物(左上)
+ el("polygon",{points:pts([[0,0],[95,0],[100,30],[150,190],[60,155],[0,150]]),fill:"#6f7377"},f);
+ el("polygon",{points:pts([[100,30],[205,20],[268,150],[150,190]]),fill:`url(#${pfx}Roof)`,stroke:"#9b968a","stroke-width":2},f);
+ // 枯草坡
+ el("polygon",{points:pts([[480,425],[498,362],[570,330],[650,330],[702,362],[692,412],[620,432],[540,446]]),fill:"#8a6a52",opacity:.8},f);
+ // 步道
+ const PATH="#efede4",EDGE="#cfcabb";
+ const road=(P,w)=>{[[EDGE,w+5],[PATH,w]].forEach(c=>el("polyline",{points:pts(P),fill:"none",stroke:c[0],"stroke-width":c[1],"stroke-linecap":"round","stroke-linejoin":"round"},f))};
+ // 舞台廣場(既有橢圓鋪面)
+ el("ellipse",{cx:1240,cy:210,rx:112,ry:64,fill:"#b7c4bd",transform:"rotate(-8 1240 210)"},f);
+ el("ellipse",{cx:1240,cy:210,rx:104,ry:57,fill:"#cbd6d0",transform:"rotate(-8 1240 210)"},f);
+ road([[985,705],[988,610],[985,540],[978,470],[960,420],[945,360],[965,315],[990,280],[1030,245],[1090,232],[1160,222]],40);   // 入口 → 舞台
+ road([[1320,203],[1400,196],[1500,185],[1600,172],[1700,150],[1800,115],[1880,80],[1960,15]],34);                              // 舞台 → 東北
+ road([[962,448],[880,452],[800,462],[705,490],[620,512],[540,530],[480,556]],32);                                                // 往停車場
+ road([[708,490],[740,560],[762,640]],38);
+ road([[990,705],[1100,692],[1300,693],[1500,700],[1700,690],[1850,695],[2000,688]],34);                                           // 南側步道
+ // 入口鋪面
+ el("polygon",{points:pts([[893,660],[1008,640],[1040,700],[1160,704],[1160,772],[893,772]]),fill:"#cfcdc4",stroke:"#bdb9ad","stroke-width":2},f);
+ // 生態池(含環池步道)
+ el("polygon",{points:pts([[1715,330],[1730,270],[1790,225],[1870,208],[2000,214],[2000,476],[1900,478],[1810,452],[1760,412],[1724,372]]),fill:"#cbc8bb",stroke:"#bdb9ab","stroke-width":3,"stroke-linejoin":"round"},f);
+ el("polygon",{points:pts([[1764,302],[1790,266],[1850,246],[1950,250],[2000,254],[2000,432],[1900,424],[1830,404],[1792,362]]),fill:`url(#${pfx}Pond)`,stroke:"#9fb59a","stroke-width":5,"stroke-linejoin":"round"},f);
+ // 停車場(貴賓停車區)
+ el("polygon",{points:pts([[380,600],[560,565],[740,600],[740,662],[510,692],[500,702],[380,742]]),fill:"#9ea1a6",stroke:"#85888d","stroke-width":2,"stroke-linejoin":"round"},f);
+ el("polygon",{points:pts([[590,520],[690,508],[702,590],[600,592]]),fill:"#b9bcc0"},f);
+ [[610,555],[640,552],[668,548]].forEach(p=>el("rect",{x:p[0]-9,y:p[1]-18,width:18,height:36,rx:5,fill:"#e9ebee",stroke:"#9a9da1","stroke-width":1},f));
+ // 小房舍(停車場旁)、北側建物
+ el("polygon",{points:pts([[360,522],[490,480],[497,547],[375,592]]),fill:"#c9a98a",stroke:"#9a7c60","stroke-width":2},f);
+ el("polygon",{points:pts([[750,330],[925,325],[916,368],[758,392]]),fill:"#d9d6cc",stroke:"#aaa597","stroke-width":2},f);
+ el("polygon",{points:pts([[762,298],[918,278],[925,330],[770,345]]),fill:`url(#${pfx}Bld)`,stroke:"#55595e","stroke-width":2},f);
+ el("rect",{x:1822,y:5,width:32,height:34,rx:3,fill:"#5f9c6c"},f);el("rect",{x:1826,y:46,width:28,height:30,rx:3,fill:"#5f9c6c"},f);
+ // 南側綠籬 + 樹
+ el("polygon",{points:pts([[1100,742],[2000,730],[2000,772],[1100,776]]),fill:"#5a8c52",opacity:.9},f);
+ [[1560,745,56],[1890,755,40],[1990,770,48],[1420,750,34]].forEach(c=>{el("circle",{cx:c[0],cy:c[1],r:c[2],fill:"#3f6f47",opacity:.88},f);el("circle",{cx:c[0]-8,cy:c[1]-6,r:c[2]*.62,fill:"#5c8f5d",opacity:.9},f)});
+ // 道路(雲24 鄉道)
+ el("rect",{x:0,y:772,width:2000,height:98,fill:`url(#${pfx}Road)`},f);
+ el("line",{x1:0,y1:776,x2:2000,y2:776,stroke:"#fff",opacity:.8,"stroke-width":2},f);el("line",{x1:0,y1:866,x2:2000,y2:866,stroke:"#fff",opacity:.8,"stroke-width":2},f);
+ el("line",{x1:0,y1:821,x2:2000,y2:821,stroke:"#f2d84a",opacity:.75,"stroke-width":2,"stroke-dasharray":"26 18"},f);
+ el("rect",{x:0,y:870,width:2000,height:18,fill:"#7fae68"},f);
+ // 停車場前圍籬
+ el("line",{x1:262,y1:742,x2:812,y2:742,stroke:"#3f5a3a","stroke-width":5},f);
+}
+/*BASE-END*/
+function drawBase(){
+ cur=gBase;venueBaseDraw(gBase,"g");cur=gBase;
+ T(420,832,"雲24 鄉道",26,"halow",{opacity:.9});T(1900,345,"生態池",20,"halow");
+ T(540,612,"貴賓停車區",14,"halo",{class:"halo sm"});T(160,640,"表演團體\n工作人員停車區",13,"halo",{class:"halo sm"});
+ T(830,345,"既有建物",11,"halo",{class:"halo sm"});
+}
+
+// ═════════════ 動態圖層:依設定繪製 ═════════════
+const ITEMS=[];     // 供點選/定位
+function addItem(it){ITEMS.push(it);return it}
+function badge(x,y,w,h,fill,txt,fs,tc="#fff"){el("rect",{x:x-w/2,y:y-h/2,width:w,height:h,rx:5,fill,stroke:"rgba(0,0,0,.45)","stroke-width":1.2,filter:"url(#sh)",class:"hl"});if(txt)T(x,y,txt,fs,"",{fill:tc,style:"font-weight:700"})}
+function icon(x,y,kind,r=16){
+ const g=cur;
+ if(kind==="med"){el("rect",{x:x-r,y:y-r,width:2*r,height:2*r,rx:3,fill:"#fff",stroke:"#cfd3c8","stroke-width":1.5,filter:"url(#sh)",class:"hl"});el("path",{d:`M${x-6} ${y}h12M${x} ${y-6}v12`,stroke:"#d0312d","stroke-width":4})}
+ else if(kind==="wc"){el("circle",{cx:x,cy:y,r,fill:"#5c6168",stroke:"#fff","stroke-width":1.5,filter:"url(#sh)",class:"hl"});T(x,y,"WC",11,"",{fill:"#fff",style:"font-weight:700"})}
+ else if(kind==="cam"){el("circle",{cx:x,cy:y,r,fill:"#1f7fd6",stroke:"#fff","stroke-width":1.5,filter:"url(#sh)",class:"hl"});el("rect",{x:x-9,y:y-5.5,width:18,height:12,rx:2.5,fill:"#fff"});el("circle",{cx:x,cy:y+.5,r:3.6,fill:"#1f7fd6"});el("rect",{x:x-4,y:y-8,width:8,height:3,fill:"#fff"})}
+ else if(kind==="P"){el("rect",{x:x-r,y:y-r,width:2*r,height:2*r,rx:6,fill:"#1f3b5c",stroke:"#fff","stroke-width":1.5,filter:"url(#sh)",class:"hl"});T(x,y,"P",18,"",{fill:"#fff",style:"font-weight:700"})}
+}
+const TS=12;
+const D_TPL=[["h",-4.7,0],["h",-1.2,0],["h",.95,0],["h",4.3,0],["v",-3.05,-1.75],["v",-2.9,1.5],["v",2.6,-1.45],["v",2.65,1.35]];   // 雙峰:8 桌(依主辦提供的配置圖)
+const S_TPL=[["v",0,-2.3],["v",0,2.3],["h",-2.1,-1.1],["h",-2.1,1.1],["h",2.1,-1.1],["h",2.1,1.1]];                                   // 單峰:6 桌
+const tplOf=t=>t.type==="D"?D_TPL:S_TPL;
+function tentTables(t,i){const tpl=tplOf(t),n=Math.min(t.tables,tpl.length),out=[];
+ for(let k=0;k<n;k++){const d=tpl[k],[x,y]=R(t.x,t.y,d[1]*TS,d[2]*TS,t.th);out.push({id:`T${i+1}-${k+1}`,kind:"tent",tent:i,area:t.name,group:`第 ${k+1} 桌`,seats:t.per,x:+x.toFixed(1),y:+y.toFixed(1),rot:t.th+(d[0]==="v"?90:0),w:1.8*TS,h:.6*TS})}
+ return out}
+function beachTables(){const B=CFG.beach;return beachPos(B).map(p=>({id:`S${p.r}-${p.c}`,kind:"beach",area:"沙灘桌",group:`第 ${p.r} 排第 ${p.c} 桌`,seats:B.per,x:+p.x.toFixed(1),y:+p.y.toFixed(1),rot:0,w:0,h:0,row:p.r,col:p.c}))}
+function extraTables(){const B=CFG.beach,a=[];for(let n=1;n<=EXTRA_N;n++)a.push({id:`X${n}`,kind:"beach",extra:true,unplaced:true,area:"其他-沙灘桌",group:`C${String(n).padStart(2,"0")}(位置之後決定)`,seats:B.per,x:null,y:null,rot:0,w:0,h:0,row:0,col:n});return a}
+function allTables(){const a=beachTables();CFG.tents.forEach((t,i)=>a.push(...tentTables(t,i)));a.push(...extraTables());return a}
+// ═════════════ 座位名單(每桌每席:姓名 + 單位)═════════════
+const LINK={on:false,busy:false,loaded:false,people:[],seats:{},cnt:{},pend:null,q:"",cat:"",flt:"un",msg:"",warn:"",force:null};
+const tkey=v=>String(v==null?"":v).trim().toUpperCase();
+const SKEY="venueSeatsV1";let SEATS={};
+try{SEATS=JSON.parse(localStorage.getItem(SKEY)||"{}")||{}}catch(e){SEATS={}}
+function saveSeats(){try{localStorage.setItem(SKEY,JSON.stringify(SEATS))}catch(e){}}
+function seatArr(id,n){const a=SEATS[id]||[];const o=[];for(let i=0;i<n;i++)o.push({n:(a[i]&&a[i].n)||"",u:(a[i]&&a[i].u)||""});return o}
+function filled(id){if(LINK.on)return LINK.cnt[tkey(CFG.tableNo[id])]||0;return (SEATS[id]||[]).filter(x=>x&&(x.n||"").trim()).length}
+function takenAt(id,i){if(LINK.on)return i<filled(id);const x=(SEATS[id]||[])[i];return !!(x&&(x.n||"").trim())}
+function SC(tb){const n=filled(tb.id);return n===0?{fill:"#fff",stroke:"#7f8793",dash:"2 1.5"}:n>=tb.seats?{fill:"#cdeedb",stroke:"#2f8f5b",dash:"none"}:{fill:"#ffe9a8",stroke:"#c89200",dash:"none"}}
+let HL=null;
+function drawTent(t,i){
+ const isD=t.type==="D";
+ const shapeD=[[-7.5,0],[-4.8,-4.15],[0,-4.15],[4.8,-4.15],[7.5,0],[4.8,4.15],[0,4.15],[-4.8,4.15]];
+ const shapeS=[0,1,2,3,4,5].map(k=>{const a=(-90+60*k)*Math.PI/180;return[5*Math.cos(a),5*Math.sin(a)]});
+ const tips=isD?shapeD:shapeS;
+ const ctl=isD?((p,q)=>[(p[0]+q[0])/2*.12,(p[1]+q[1])/2*.12]):((p,q)=>{const m=[(p[0]+q[0])/2,(p[1]+q[1])/2],r=Math.hypot(m[0],m[1]);return[m[0]/r*1.27,m[1]/r*1.27]});
+ let d=`M${tips[0][0]} ${tips[0][1]}`;tips.forEach((p,k)=>{const q=tips[(k+1)%tips.length],c=ctl(p,q);d+=` Q${c[0]} ${c[1]} ${q[0]} ${q[1]}`});d+="Z";
+ const g=grp({class:"it",transform:`translate(${t.x} ${t.y}) rotate(${t.th}) scale(${TS})`});
+ el("path",{class:"hl",d,fill:"url(#gTent)",stroke:"#d4a22a","stroke-width":2.2,"vector-effect":"non-scaling-stroke","stroke-linejoin":"round",filter:"url(#sh2)"},null,g);
+ const ridge=isD?[[-7.5,0,7.5,0],[0,-4.15,0,4.15],[-4.8,-4.15,-2.3,0],[4.8,-4.15,2.3,0],[-4.8,4.15,-2.3,0],[4.8,4.15,2.3,0]]:shapeS.map(p=>[p[0],p[1],0,0]);
+ ridge.forEach(([a,b,c,e])=>el("line",{x1:a,y1:b,x2:c,y2:e,stroke:"#b9a56a","stroke-width":.05,opacity:.8},null,g));
+ g.addEventListener("click",()=>pick({type:"tent",ref:t}));D(g,t,t.name,"th");
+ tentTables(t,i).forEach(tb=>drawTable(tb));
+ const vert=isD&&Math.abs(Math.sin(t.th*Math.PI/180))>.7,top=t.y-(isD?(vert?90:50):60)-22;
+ T(t.x,top,t.name,15,"halo");T(t.x,top+14,`${t.tables}桌×${t.per}人=${t.tables*t.per}`,10.5,"halo",{class:"halo sm"});
+}
+function drawTable(tb){
+ const no=CFG.tableNo[tb.id],f=!!no,g=grp({class:"it tb",transform:`translate(${tb.x} ${tb.y}) rotate(${tb.rot}) scale(${TS})`});
+ const sc=SC(tb),ch=i=>takenAt(tb.id,i)?{fill:"#f2a541",stroke:"#a8650e"}:{fill:"#8aa6cf",stroke:"#3d5a85"};
+ for(let k=-1;k<=1;k++){const a=ch(k+1),b=ch(k+4);el("circle",{cx:k*.6,cy:-.62,r:.24,fill:a.fill,stroke:a.stroke,"stroke-width":.05},null,g);el("circle",{cx:k*.6,cy:.62,r:.24,fill:b.fill,stroke:b.stroke,"stroke-width":.05},null,g)}
+ el("rect",{class:"hl",x:-.9,y:-.3,width:1.8,height:.6,fill:sc.fill,stroke:sc.stroke,"stroke-width":1.3,"vector-effect":"non-scaling-stroke","stroke-dasharray":sc.dash},null,g);
+ g.addEventListener("click",e=>{e.stopPropagation();selectTable(tb.id)});
+ if(f)T(tb.x,tb.y,no,3.5,"halo2 tn",{});
+ if(HL===tb.id)el("circle",{cx:tb.x,cy:tb.y,r:12,class:"pulse"});
+}
+const BPX=24,BPY=24,BD=109;   // 沙灘桌:4 排 × 12 桌,整區正對舞台(跟著舞台的位置與角度),奇偶排交錯
+function beachFrame(){const st=CFG.pos.stage;return{cx:st.x,cy:st.y,th:st.rot||0}}
+function beachPos(b){const out=[],f=beachFrame(),n=b.perRow;
+ for(let r=0;r<b.rows;r++)for(let c=0;c<n;c++){const u=(c-(n-1)/2)*BPX+((r%2)?BPX/2:0)-BPX/4,v=BD+(r-(b.rows-1)/2)*BPY,[x,y]=R(f.cx,f.cy,u,v,f.th);out.push({r:r+1,c:c+1,x,y})}
+ return out}
+let STG,GATE,EXA,EXB,CAM,WCS,PK;const MK={x0:1094,w:36,y:862};   // 市集區(已往右、往後各移 2 m)
+function syncPos(){const p=CFG.pos;STG={...p.stage,w:108,h:65};GATE=[p.gate.x,p.gate.y];EXA=[p.exA.x,p.exA.y];EXB=[p.exB.x,p.exB.y];CAM=[p.cam.x,p.cam.y];WCS=[[p.wc0.x,p.wc0.y],[p.wc1.x,p.wc1.y]];PK=[p.P.x,p.P.y]}
+function renderMap(skip){
+ syncPos();cur=gDyn;while(gDyn.firstChild)gDyn.removeChild(gDyn.firstChild);ITEMS.length=0;
+ const C=CFG;
+ // 市集 20 攤(沿雲24 鄉道)
+ {const w=MK.w,x0=MK.x0,gap=+C.market.gap||0;
+  T(x0-12,MK.y,"市集區",16,"halo",{anchor:"end"});
+  C.market.names.forEach((nm,i)=>{const x=x0+i*w+(i>=8?gap*w:0),cx=x+w/2,g=grp({class:"it"});cur=g;
+   el("rect",{x:x+.8,y:MK.y-12,width:w-3,height:24,rx:3,fill:"#2a8a4d",stroke:"#17582e","stroke-width":1.2,class:"hl",filter:"url(#sh)"});
+   T(cx,MK.y,String(i+1).padStart(2,"0"),11,"",{fill:"#fff",style:"font-weight:700"});
+   el("text",{x:cx+3.5,y:MK.y-16,"font-size":10,class:"halo sm",transform:`rotate(-90 ${cx+3.5} ${MK.y-16})`,"text-anchor":"start"},nm);
+   g.addEventListener("click",()=>pick({type:"market",i,ref:C.market}));cur=gDyn;
+   ITEMS.push({kind:"market",i,x:cx,y:MK.y})});
+  if(gap>0)T(x0+8*w+gap*w/2,MK.y,"通道",11,"halo sm");
+ }
+ // 取餐區
+ C.food.forEach((f,i)=>{const g=grp({class:"it"});cur=g;const v=f.kind==="素",no=(f.name.match(/\d+$/)||[""])[0];
+  badge(f.x,f.y,50,18,v?"#1f6b3d":"#bf6fb7",no,12);T(f.x,f.y-18,f.name,12,"halo",{class:"halo sm"});
+  g.addEventListener("click",()=>pick({type:"food",ref:f}));D(g,f,f.name);cur=gDyn;ITEMS.push({kind:"food",i,x:f.x,y:f.y})});
+ // 舞台(既有橢圓廣場)
+ {const g=grp({class:"it",transform:`rotate(${STG.rot} ${STG.x} ${STG.y})`});cur=g;el("rect",{x:STG.x-STG.w/2,y:STG.y-STG.h/2,width:STG.w,height:STG.h,rx:8,fill:"url(#gStage)",stroke:"#0b5f8f","stroke-width":1.8,filter:"url(#sh2)",class:"hl"});T(STG.x,STG.y,"舞台",24,"",{fill:"#fff",style:"font-weight:700"});cur=gDyn;g.addEventListener("click",()=>pick({type:"stage"}));D(g,CFG.pos.stage,"舞台","rot");ITEMS.push({kind:"stage",x:STG.x,y:STG.y})}
+ // 入口拱門
+ {const g=grp({class:"it"});cur=g;el("rect",{x:GATE[0]-36,y:GATE[1]-44,width:72,height:70,fill:"transparent"});
+  el("path",{d:`M${GATE[0]-30} ${GATE[1]} A30 30 0 0 1 ${GATE[0]+30} ${GATE[1]}`,fill:"none",stroke:"#e0731e","stroke-width":8,"stroke-linecap":"butt",filter:"url(#sh)"});T(GATE[0],GATE[1]-42,"入口",15,"halo");cur=gDyn;D(g,CFG.pos.gate,"入口")}
+ {const g=grp({class:"it"});cur=g;const[x,y]=[CFG.pos.img.x,CFG.pos.img.y];el("rect",{x:x-29.7,y:y-17.7,width:59.4,height:35.4,transform:`rotate(${CFG.pos.img.rot||0} ${x} ${y})`,rx:3,fill:"#fbd9b3",stroke:"#e0731e","stroke-width":2,filter:"url(#sh)",class:"hl"});T(x,y+32,"入口意象 495×295 cm",11,"halo");cur=gDyn;g.addEventListener("click",()=>pick({type:"img"}));D(g,CFG.pos.img,"入口意象","rot")}
+ // 行政區
+ C.admin.forEach((a,i)=>{const g=grp({class:"it"});cur=g;
+  if(a.k==="med")icon(a.x,a.y,"med",11);
+  else if(a.k==="G"||a.k==="H")badge(a.x,a.y,22,22,"#4b5057",a.k,12);
+  else badge(a.x,a.y,22,22,a.k==="C"?"#33383e":a.k==="F"?"#33383e":"#8b3a5e",a.k,12);
+  if(a.l)T(a.x+a.l[0],a.y+a.l[1],a.name,12,"halo",{anchor:a.l[2]});
+  else if(a.k==="med")T(a.x,a.y+22,a.name,12,"halo");
+  else if(a.k==="G")T(a.x-4,a.y-20,a.name,12,"halo");
+  else if(a.k==="H")T(a.x+18,a.y+24,a.name,12,"halo");
+  else T(a.x+16,a.y,a.name,12,"halo",{anchor:"start"});
+  g.addEventListener("click",()=>pick({type:"admin",ref:a}));D(g,a,a.name);cur=gDyn;ITEMS.push({kind:"admin",i,x:a.x,y:a.y})});
+ // 成果展示區 A / B、打卡區、廁所、停車場
+ // 成果展示區:A = 1.8×1.8 m 帆布+木作(方形),B = 直徑約 2.3 m 圓形(TRUSS+彩輸)
+ {const g=grp({class:"it"});cur=g;const[x,y]=EXA;el("circle",{cx:x,cy:y,r:18,fill:"transparent"});el("rect",{x:x-7,y:y-11,width:14,height:22,transform:`rotate(${CFG.pos.exA.rot||0} ${x} ${y})`,rx:1.5,fill:"#6a2fa3",stroke:"#fff","stroke-width":1.4,filter:"url(#sh)",class:"hl"});T(x,y,"A",10,"",{fill:"#fff",style:"font-weight:700"});T(x-20,y+4,"成果展示區 A(直式看板)",12,"halo",{anchor:"end"});g.addEventListener("click",()=>pick({type:"exh",k:"A"}));D(g,CFG.pos.exA,"成果展示區 A(直式看板)","rot");cur=gDyn;ITEMS.push({kind:"exh",k:"A",x,y})}
+ {const g=grp({class:"it"});cur=g;const[x,y]=EXB;el("circle",{cx:x,cy:y,r:18,fill:"transparent"});el("circle",{cx:x,cy:y,r:12,fill:"#6a2fa3",stroke:"#fff","stroke-width":1.4,filter:"url(#sh)",class:"hl"});T(x,y,"B",11,"",{fill:"#fff",style:"font-weight:700"});T(x,y+30,"成果展示區 B(Ø2.0 m)",12,"halo");g.addEventListener("click",()=>pick({type:"exh",k:"B"}));D(g,CFG.pos.exB,"成果展示區 B");cur=gDyn;ITEMS.push({kind:"exh",k:"B",x,y})}
+ {const g=grp({class:"it"});cur=g;const[x,y]=CAM;el("rect",{x:x-24,y:y-5,width:48,height:10,transform:`rotate(${CFG.pos.cam.rot||0} ${x} ${y})`,rx:1.5,fill:"#1f7fd6",stroke:"#fff","stroke-width":1.2,filter:"url(#sh)",class:"hl"});el("circle",{cx:x,cy:y,r:2.4,fill:"#fff"});T(x-30,y-1,"打卡區(W4 m)",12,"halo",{anchor:"end"});cur=gDyn;g.addEventListener("click",()=>pick({type:"cam"}));D(g,CFG.pos.cam,"打卡區","rot")}
+ WCS.forEach(([x,y],i)=>{const g=grp({class:"it"});cur=g;el("rect",{x:x-15,y:y-12,width:30,height:24,rx:3,fill:"#5c6168",stroke:"#fff","stroke-width":1.2,filter:"url(#sh)",class:"hl"});T(x,y,"WC",9,"",{fill:"#fff",style:"font-weight:700"});T(x,y+24,"廁所",11,"halo");cur=gDyn;g.addEventListener("click",()=>pick({type:"wc",i}));D(g,CFG.pos["wc"+i],"廁所 "+(i+1))});
+ {const g=grp({class:"it"});cur=g;const[x,y]=[CFG.pos.art.x,CFG.pos.art.y];el("rect",{x:x-15,y:y-15,width:30,height:30,rx:4,fill:"#6aa37a",stroke:"#3f7a56","stroke-width":2,filter:"url(#sh)",class:"hl"});T(x,y,"藝",13,"",{fill:"#fff",style:"font-weight:700"});T(x+22,y,"裝置藝術",12,"halo",{anchor:"start"});cur=gDyn;g.addEventListener("click",()=>pick({type:"art"}));D(g,CFG.pos.art,"裝置藝術")}
+ {const g=grp({class:"it"});cur=g;icon(PK[0],PK[1],"P",18);T(PK[0],PK[1]+32,"貴賓停車場",13,"halo");cur=gDyn;g.addEventListener("click",()=>pick({type:"P"}));D(g,CFG.pos.P,"貴賓停車場")}
+ // 沙灘桌(主辦圖 3 個圓形區)
+ {const B=CFG.beach;
+  {const f=beachFrame(),[lx,ly]=R(f.cx,f.cy,(11*BPX/2)+52,BD,f.th);T(lx,ly,`沙灘桌 ${B.rows*B.perRow} 桌`,13,"halo")}
+  beachTables().forEach(tb=>{const no=CFG.tableNo[tb.id],f=!!no,g=grp({class:"it tb"});cur=g;const sc=SC(tb);
+   for(let i=0;i<4;i++){const a=i*Math.PI/2+Math.PI/4,t=takenAt(tb.id,i);el("circle",{cx:tb.x+8*Math.cos(a),cy:tb.y+8*Math.sin(a),r:3,fill:t?"#f2a541":"#f1f1ee",stroke:t?"#a8650e":"#7b7f86","stroke-width":.7})}
+   el("circle",{cx:tb.x,cy:tb.y,r:5.4,fill:sc.fill,stroke:sc.stroke,"stroke-width":1.1,"stroke-dasharray":sc.dash,class:"hl"});
+   if(f)T(tb.x,tb.y,no,4.4,"halo2 tn",{});
+   if(HL===tb.id)el("circle",{cx:tb.x,cy:tb.y,r:14,class:"pulse"});
+   cur=gDyn;g.addEventListener("click",e=>{e.stopPropagation();selectTable(tb.id)})});
+ }
+ // 星芒帳
+ CFG.tents.forEach((t,i)=>{drawTent(t,i);ITEMS.push({kind:"tent",i,x:t.x,y:t.y})});
+ // 燈光(成果展示區 A / B 必設)
+ {cur=grp({class:"lit"});const lamp=(x,y,v)=>el("circle",{cx:x,cy:y,r:v?3.6:3,fill:v?"#ffe14d":"#fff6c4",stroke:"#d89a00","stroke-width":v?1.6:1.1});
+    {const[x,y]=EXB;el("circle",{cx:x,cy:y,r:34,fill:"#ffe680",opacity:.34});for(let i=0;i<6;i++){const a=i/6*2*Math.PI;lamp(x+22*Math.cos(a),y+22*Math.sin(a),true)}}
+  cur=gDyn}
+ if(EDIT&&SEL){cur=gDyn;el("circle",{cx:SEL.ref[SEL.kx||"x"],cy:SEL.ref.y,r:30,fill:"none",stroke:"#e0422a","stroke-width":2.5,"stroke-dasharray":"6 4"})}
+ if(!skip)renderPanel();renderCards();
+}
+
+// ═════════════ 選取資訊 ═════════════
+function pick(o){const I=$("info");let h="";
+ if(o.type==="table"){const tb=o.tb,no=CFG.tableNo[tb.id]||"";h=`<b>桌位 ${tb.id}</b>(${tb.area}・${tb.group})<br>座位 ${tb.seats} 席<br>桌號:<b>${no||"—"}</b>`;I.innerHTML=h;return}
+ if(o.type==="tent"){const t=o.ref;h=`<b>${t.name}</b>(${t.type==="D"?"雙峰 15×8.3 m":"單峰 10×10 m"})<br>${t.tables} 桌 × ${t.per} 人 = <b>${t.tables*t.per}</b> 席<br>長桌 180×60 cm,長邊兩側各 3 椅${t.ok?"<br>✅ 已確認":""}`}
+ else if(o.type==="beach"){const B=CFG.beach;h=`<b>沙灘桌</b> 第 ${o.p.r} 排第 ${o.p.c} 桌<br>每桌 ${B.per} 人;共 ${B.rows} 排 × ${B.perRow} 桌 = ${B.rows*B.perRow} 桌(<b>${B.rows*B.perRow*B.per}</b> 人)<br>第 1、3 排與第 2、4 排交錯排列`}
+ else if(o.type==="market"){const i=o.i;h=`<b>市集區 ${String(i+1).padStart(2,"0")}</b><br>攤位牌:${o.ref.names[i]}`}
+ else if(o.type==="food")h=`<b>${o.ref.name}</b><br>${o.ref.kind==="素"?"素食":"葷食"}取餐點`;
+ else if(o.type==="admin")h=`<b>${o.ref.name}</b><br>行政區(主辦圖標示 ${o.ref.k==="med"?"醫護站":o.ref.k})`;
+ else if(o.type==="spare")h="<b>取餐點(待確認)</b><br>主辦圖有 8 個取餐點,你提供的名單只有 7 個;這一個尚未命名";
+ else if(o.type==="stage")h="<b>舞台</b><br>寬 9 × 深 5.4 × 高 0.6 m(行前會議簡報),200 吋 LED 電視牆;位於既有橢圓形廣場";
+ else if(o.type==="exh")h=`<b>成果展示區 ${o.k}</b><br>${o.k==="A"?"直式看板(帆布+木作,含設計輸出與施工;尺寸待確認)":"直徑約 2.0–2.3 m × H2.5 m 圓形展區(已製作 90×250 cm 帆布 ×7 條,周長約 6.3 m),TRUSS+彩輸"};需燈光`;
+ else if(o.type==="cam")h="<b>打卡區</b><br>truss + 彩輸,W4×H2.5 m";
+ else if(o.type==="wc")h="<b>廁所</b><br>主辦圖 2 處";
+ else if(o.type==="img")h="<b>入口意象</b><br>495 × 295 cm(寬 × 高);和「入口」半圓是兩個不同的東西,位置可在編輯版面拖曳";
+ else if(o.type==="art")h="<b>裝置藝術</b><br>園區既有的裝置藝術,位於草坪中間;布置時要避開";
+ else if(o.type==="P")h="<b>貴賓停車場</b><br>園區西側既有小停車場";
+ I.innerHTML=h}
+
+// ═════════════ 縮放與平移 ═════════════
+const VB0={x:0,y:0,w:2000,h:888};let vb={...VB0};
+const wrap=$("mapwrap");
+const ratio=()=>{const w=wrap.clientWidth||1,h=wrap.clientHeight||1;return h/w};
+const maxW=()=>Math.max(VB0.w,VB0.h/ratio());
+function clampVB(){const r=ratio();vb.w=Math.max(70,Math.min(maxW(),vb.w));vb.h=vb.w*r;
+ vb.x=vb.w>=VB0.w?(VB0.w-vb.w)/2:Math.max(VB0.x-30,Math.min(VB0.x+VB0.w-vb.w+30,vb.x));vb.y=vb.h>=VB0.h?(VB0.h-vb.h)/2:Math.max(VB0.y-30,Math.min(VB0.y+VB0.h-vb.h+30,vb.y))}
+function applyVB(){clampVB();svg.setAttribute("viewBox",`${vb.x} ${vb.y} ${vb.w} ${vb.h}`);const z=VB0.w/vb.w;svg.style.setProperty("--ls",Math.max(.3,Math.min(1,4/z)).toFixed(3));$("zlab").textContent=Math.round(z*100)+"%";svg.classList.toggle("z1",z>=1.7);svg.classList.toggle("z2",z>=3.4);svg.classList.toggle("z3",z>=3.0);
+ [...$("chips").children].forEach(b=>b.classList.remove("on"))}
+function toSvg(cx,cy){const r=svg.getBoundingClientRect();return{x:vb.x+(cx-r.left)/r.width*vb.w,y:vb.y+(cy-r.top)/r.height*vb.h}}
+function zoomAt(px,py,f){const nw=Math.max(70,Math.min(maxW(),vb.w*f));const k=nw/vb.w;vb.x=px-(px-vb.x)*k;vb.y=py-(py-vb.y)*k;vb.w=nw;applyVB()}
+function zoomBtn(f){zoomAt(vb.x+vb.w/2,vb.y+vb.h/2,f)}
+function focusOn(x,y,w=440){vb.w=w;vb.h=w*ratio();vb.x=x-vb.w/2;vb.y=y-vb.h/2;applyVB()}
+function fit(){const r=ratio(),w=Math.max(1300,Math.min(2000,VB0.h/r));vb={x:(w>=2000?1000:1150)-w/2,y:444-w*r/2,w,h:w*r};applyVB()}
+wrap.addEventListener("wheel",e=>{e.preventDefault();const p=toSvg(e.clientX,e.clientY);zoomAt(p.x,p.y,e.deltaY<0?.85:1.18)},{passive:false});
+const ptr=new Map();let last=null,dist0=0,moved=false;
+wrap.addEventListener("pointerdown",e=>{ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});moved=false;last={x:e.clientX,y:e.clientY};if(ptr.size===2){const [a,b]=[...ptr.values()];dist0=Math.hypot(a.x-b.x,a.y-b.y)}});
+wrap.addEventListener("pointermove",e=>{if(!ptr.has(e.pointerId))return;ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(ptr.size===2){const [a,b]=[...ptr.values()],d=Math.hypot(a.x-b.x,a.y-b.y);if(dist0){const m=toSvg((a.x+b.x)/2,(a.y+b.y)/2);zoomAt(m.x,m.y,dist0/d);dist0=d}moved=true;return}
+ if(ptr.size===1&&last){const dx=e.clientX-last.x,dy=e.clientY-last.y;if(!moved&&Math.hypot(dx,dy)<4)return;if(!moved){moved=true;wrap.classList.add("drag");try{wrap.setPointerCapture(e.pointerId)}catch(_){}}
+  const r=svg.getBoundingClientRect();vb.x-=dx/r.width*vb.w;vb.y-=dy/r.height*vb.h;last={x:e.clientX,y:e.clientY};applyVB()}});
+const up=e=>{ptr.delete(e.pointerId);if(ptr.size<2)dist0=0;if(!ptr.size){wrap.classList.remove("drag");last=null}};
+wrap.addEventListener("pointerup",up);wrap.addEventListener("pointercancel",up);
+wrap.addEventListener("click",e=>{if(moved){e.stopPropagation();e.preventDefault()}},true);
+$("zin").onclick=()=>zoomBtn(.7);$("zout").onclick=()=>zoomBtn(1.4);
+const REG={"全區":null,"入口與報到":[1030,640,560],"舞台與沙灘桌":[1250,300,640],"星芒帳":[1330,530,900],"取餐區":[1400,450,1300],"市集":[1450,800,900]};
+Object.entries(REG).forEach(([n,v])=>{const b=document.createElement("button");b.textContent=n;b.onclick=()=>{v?focusOn(v[0],v[1],v[2]):fit();b.classList.add("on")};$("chips").appendChild(b)});
+
+// ═════════════ 桌號(空格填)═════════════
+let _noT=0;
+function setNo(id,val){val=(val||"").trim();if(val)CFG.tableNo[id]=val;else delete CFG.tableNo[id];save();
+ document.querySelectorAll(`input.no[data-id="${id}"]`).forEach(i=>{if(i!==document.activeElement)i.value=val;i.classList.toggle("f",!!val)});
+ refreshProg();clearTimeout(_noT);_noT=setTimeout(()=>renderMap(true),160)}
+function refreshProg(){const A=allTables(),f=A.filter(t=>CFG.tableNo[t.id]).length,p=$("noProg");if(p)p.textContent=`共 ${A.length} 桌,已填桌號 ${f} 桌,尚有 ${A.length-f} 桌空白。`;const c=document.querySelector('details[data-k="nums"] .cnt');if(c)c.textContent=`${f}/${A.length} 已填`}
+function ensureVisible(x,y){const z=VB0.w/vb.w,inside=x>vb.x+30&&x<vb.x+vb.w-30&&y>vb.y+30&&y<vb.y+vb.h-30;if(!inside||z<2.2)focusOn(x,y,Math.min(vb.w,360))}
+function noInput(tb){const i=document.createElement("input");i.className="no"+(CFG.tableNo[tb.id]?" f":"");i.dataset.id=tb.id;i.value=CFG.tableNo[tb.id]||"";i.placeholder=tb.extra?"C"+String(tb.col).padStart(2,"0"):tb.kind==="beach"?`A${tb.row}-${tb.col}`:String(tb.group.match(/\d+/)[0]);i.title=`${tb.id}(${tb.area}・${tb.group})`;
+ i.oninput=()=>setNo(tb.id,i.value);i.onfocus=()=>{if(tb.x==null)return;HL=tb.id;renderMap(true);ensureVisible(tb.x,tb.y)};i.onblur=()=>{HL=null;renderMap(true)};return i}
+function scopeTables(sc){if(sc==="all")return allTables();if(sc==="beach")return beachTables();if(sc==="extra")return extraTables();const m=/^T(\d+)$/.exec(sc);if(m){const i=+m[1]-1;return tentTables(CFG.tents[i],i)}return[]}
+function numbersSection(d){
+ const A=allTables(),B=CFG.beach;
+ const p=document.createElement("p");p.className="sum";p.id="noProg";d.appendChild(p);
+ const hint=document.createElement("p");hint.className="sum";hint.textContent="每格對應地圖上一張桌子:點進格子,地圖會閃紅圈指出是哪一張。桌號可填任何文字(如 A01、1)。灰色虛線桌 = 尚未填。";d.appendChild(hint);
+ const gw=document.createElement("div");gw.className="nogrid";const h=document.createElement("b");h.style.fontSize="12px";h.textContent="沙灘桌(奇偶排交錯,由前到後)";gw.appendChild(h);
+ for(let r=1;r<=B.rows;r++){const row=document.createElement("div");row.className="nr"+(r%2===0?" off":"");const lb=document.createElement("span");lb.className="lb";lb.textContent=`第${r}排`;row.appendChild(lb);A.filter(t=>t.kind==="beach"&&t.row===r).forEach(tb=>row.appendChild(noInput(tb)));gw.appendChild(row)}
+ d.appendChild(gw);
+ CFG.tents.forEach((t,i)=>{const w=document.createElement("div");w.className="tentno";const tt=tentTables(t,i);w.innerHTML=`<b>${t.name}(${t.type==="D"?"雙峰":"單峰"},${tt.length} 桌)</b>`;const wr=document.createElement("div");wr.className="wr";tt.forEach(tb=>wr.appendChild(noInput(tb)));w.appendChild(wr);d.appendChild(w)});
+ {const ex=A.filter(t=>t.extra),w=document.createElement("div");w.className="tentno";w.innerHTML=`<b>其他-沙灘桌 C01–C20(${ex.length} 桌,位置之後決定,暫不畫在地圖)</b>`;const wr=document.createElement("div");wr.className="wr";ex.forEach(tb=>wr.appendChild(noInput(tb)));w.appendChild(wr);d.appendChild(w)}
+ // 批次工具
+ const tools=document.createElement("div");tools.className="tools2";
+ const scopeOpts=`<option value="all">全部(沙灘桌 → 星芒帳 1…)</option><option value="beach">只有沙灘桌</option><option value="extra">只有其他沙灘桌 C</option>`+CFG.tents.map((t,i)=>`<option value="T${i+1}">${t.name}</option>`).join("");
+ tools.innerHTML=`<b style="font-size:12px">批次填寫</b>
+ <div class="g">範圍<select id="bScope">${scopeOpts}</select></div>
+ <div class="g">自動編號:前綴<input type="text" id="bPre" size="3" placeholder="A"> 起始<input type="number" id="bStart" value="1" style="width:56px"> 位數<input type="number" id="bDig" value="2" style="width:48px"> <select id="bMode"><option value="blank">只填空白</option><option value="all">覆蓋全部</option></select> <button id="bAuto">套用</button></div>
+ <div class="g" style="display:block">從試算表貼上(每行一個桌號,依圖上順序;空行略過)<textarea id="bPaste" placeholder="A01&#10;A02&#10;…"></textarea><button id="bPasteGo">依序填入所選範圍</button></div>
+ <div class="g"><button id="bClear">清空桌號</button><button id="bExp">複製 seatmap.json</button></div>
+ <div class="g" style="display:block">匯入 seatmap.json(只會更新桌號)<textarea id="bImp" placeholder="貼上 JSON"></textarea><button id="bImpGo">匯入</button></div>
+`;
+ d.appendChild(tools);
+ const q=id=>tools.querySelector("#"+id);
+ const msg=t=>{$("copyMsg").textContent=t};
+ q("bAuto").onclick=()=>{const L=scopeTables(q("bScope").value),pre=q("bPre").value,dig=Math.max(1,+q("bDig").value||1);let n=+q("bStart").value||1,k=0;const ow=q("bMode").value==="all";L.forEach(tb=>{if(!ow&&CFG.tableNo[tb.id])return;CFG.tableNo[tb.id]=pre+String(n++).padStart(dig,"0");k++});save();renderPanel();renderMap(true);msg(`已填 ${k} 桌。`)};
+ q("bPasteGo").onclick=()=>{const L=scopeTables(q("bScope").value),lines=q("bPaste").value.split(/\r?\n/).map(x=>x.split("\t")[0].trim());let k=0;L.forEach((tb,i)=>{if(lines[i]===undefined||lines[i]==="")return;CFG.tableNo[tb.id]=lines[i];k++});save();renderPanel();renderMap(true);msg(`已填入 ${k} 桌(貼上 ${lines.filter(Boolean).length} 筆,範圍 ${L.length} 桌)。`)};
+ let _c=0;q("bClear").onclick=()=>{const n=Date.now();if(n-_c>3000){_c=n;msg("再按一次「清空桌號」確認。");return}_c=0;L0:{const L=scopeTables(q("bScope").value);L.forEach(tb=>delete CFG.tableNo[tb.id])}save();renderPanel();renderMap(true);msg("已清空所選範圍的桌號。")};
+ q("bExp").onclick=async()=>{const t=JSON.stringify(seatmapJSON(),null,1);try{await navigator.clipboard.writeText(t);msg("已複製 seatmap.json。")}catch(e){q("bImp").value=t;q("bImp").select();msg("無法直接複製,已放進下方文字框,請手動複製。")}};
+ q("bImpGo").onclick=()=>{try{const j=JSON.parse(q("bImp").value),m={};(j.tables||[]).forEach(t=>{if(t&&t.id&&t.number)m[t.id]=String(t.number)});let k=0;Object.entries(m).forEach(([id,v])=>{CFG.tableNo[id]=v;k++});save();renderPanel();renderMap(true);msg(`已匯入 ${k} 個桌號。`)}catch(e){msg("JSON 格式錯誤,無法匯入。")}};
+ refreshProg();
+}
+function seatmapJSON(){syncPos();const A=allTables();
+ return {schema:"seatmap/1",event:"風沙退場・雲林好食宴",venue:"西螺森活武樹園區",date:"2026-12-05",updated:new Date().toISOString(),
+  canvas:{viewBox:[0,0,2000,888],note:"座標為主辦「場配圖 v2」(空拍底圖)像素;設施以 12 px = 1 m 繪製(空拍底圖約 12 px/m);x,y 為桌子中心,rot 為旋轉角(度)"},
+  totals:{tables:A.length,seats:A.reduce((q,t)=>q+t.seats,0),numbered:A.filter(t=>CFG.tableNo[t.id]).length,placedTables:A.filter(t=>!t.unplaced).length,unplacedTables:A.filter(t=>t.unplaced).length},
+  tables:A.map(t=>({id:t.id,number:CFG.tableNo[t.id]||"",kind:t.kind,unplaced:!!t.unplaced,area:t.area,group:t.group,seats:t.seats,x:t.x,y:t.y,rot:t.rot,w:+t.w.toFixed(1),h:+t.h.toFixed(1)})),
+  tents:CFG.tents.map((t,i)=>({id:"T"+(i+1),name:t.name,type:t.type,x:t.x,y:t.y,rot:t.th,tables:Math.min(t.tables,tplOf(t).length),seatsPerTable:t.per})),
+  beach:{rows:CFG.beach.rows,perRow:CFG.beach.perRow,seatsPerTable:CFG.beach.per},
+  stalls:CFG.market.names.map((nm,i)=>({no:String(i+1).padStart(2,"0"),name:nm,x:+(MK.x0+i*MK.w+(i>=8?(+CFG.market.gap||0)*MK.w:0)+MK.w/2).toFixed(1),y:MK.y})),
+  food:CFG.food.map(f=>({name:f.name,kind:f.kind,x:f.x,y:f.y})),
+  admin:CFG.admin.map(a=>({name:a.name,key:a.k,x:a.x,y:a.y,...(a.l?{l:a.l}:{})})),
+  landmarks:[{key:"stage",name:"舞台",x:STG.x,y:STG.y,w:STG.w,h:STG.h,rot:STG.rot},{key:"exhA",name:"成果展示區 A",x:EXA[0],y:EXA[1],rot:CFG.pos.exA.rot||0},{key:"exhB",name:"成果展示區 B",x:EXB[0],y:EXB[1]},{key:"cam",name:"打卡區",x:CAM[0],y:CAM[1],rot:CFG.pos.cam.rot||0},{key:"wc",name:"廁所",x:WCS[0][0],y:WCS[0][1]},{key:"wc",name:"廁所",x:WCS[1][0],y:WCS[1][1]},{key:"P",name:"貴賓停車場",x:PK[0],y:PK[1]},{key:"gate",name:"入口",x:GATE[0],y:GATE[1]},{key:"img",name:"入口意象",x:CFG.pos.img.x,y:CFG.pos.img.y,rot:CFG.pos.img.rot||0},{key:"art",name:"裝置藝術",x:CFG.pos.art.x,y:CFG.pos.art.y}]}}
+window.seatmapJSON=seatmapJSON;
+
+// ═════════════ 配置確認面板 ═════════════
+function tableById(id){return allTables().find(t=>t.id===id)}
+let SELT=null;
+function selectTable(id,zoom){if(LINK.on&&LINK.pend){const n=CFG.tableNo[id];if(n){linkAssign(n);return}}SELT=id;HL=id;renderMap(true);renderPanel();const tb=tableById(id);if(zoom&&tb)focusOn(tb.x,tb.y,Math.min(vb.w,360));$("panel").scrollIntoView&&!document.body.classList.contains("fs")&&matchMedia("(max-width:1100px)").matches&&$("panel").scrollIntoView({behavior:"smooth",block:"start"})}
+function nameIndex(){const m={};Object.keys(SEATS).forEach(id=>(SEATS[id]||[]).forEach((x,i)=>{const k=(x&&x.n||"").trim();if(k)(m[k]=m[k]||[]).push(id)}));return m}
+function renderPanel(){
+ const A=allTables().filter(t=>!t.unplaced||true),tot=A.reduce((q,t)=>q+t.seats,0);let used=0;A.forEach(t=>used+=filled(t.id));
+ $("seatSum").textContent=`已排 ${used} / ${tot} 席・${A.filter(t=>filled(t.id)>0).length} 桌有人`;
+ $("panel").classList.toggle("empty",!SELT);
+ const F=$("seatForm");F.innerHTML="";
+ document.querySelector("details.sp").hidden=LINK.on;$("linkBtn").textContent=LINK.on?"⏏ 離開連動(回到單機填寫)":"🔗 連動試算表(讀取名單)";
+ if(LINK.on){renderLink(F);return}
+ if(!SELT){F.innerHTML='<p class="sum">點地圖上的桌子,在這裡填入每個座位的姓名與單位。</p>';return}
+ const tb=tableById(SELT);if(!tb){SELT=null;return renderPanel()}
+ const no=CFG.tableNo[tb.id]||tb.id,idx=A.findIndex(t=>t.id===tb.id),dups=nameIndex();
+ const h=document.createElement("div");h.className="sf-h";h.innerHTML=`<b>${no}</b><span class="sum" style="margin:0">${tb.area}・${tb.group}・${tb.seats} 席(${filled(tb.id)}/${tb.seats})</span>`;F.appendChild(h);
+ const arr=seatArr(tb.id,tb.seats);
+ const save1=()=>{const a=[...F.querySelectorAll(".seat")].map(r=>({n:r.querySelector(".nn").value.trim(),u:r.querySelector(".uu").value.trim()}));if(a.every(x=>!x.n&&!x.u))delete SEATS[tb.id];else SEATS[tb.id]=a;saveSeats();renderMap(true);const t2=h.querySelector("span");t2.textContent=`${tb.area}・${tb.group}・${tb.seats} 席(${filled(tb.id)}/${tb.seats})`;
+  $("seatSum").textContent=`已排 ${A.reduce((q,t)=>q+filled(t.id),0)} / ${tot} 席・${A.filter(t=>filled(t.id)>0).length} 桌有人`;
+  F.querySelectorAll(".seat").forEach((r,i)=>{const k=a[i].n,d=nameIndex()[k];r.classList.toggle("dup",!!(k&&d&&d.length>1))});warn()};
+ const warnEl=document.createElement("div");warnEl.className="sf-warn";
+ const warn=()=>{const d=nameIndex(),w=[],seen=new Set();(SEATS[tb.id]||[]).forEach(x=>{const k=(x&&x.n||"").trim();if(!k||seen.has(k)||!d[k]||d[k].length<2)return;seen.add(k);const o=[...new Set(d[k].filter(i=>i!==tb.id))].map(i=>CFG.tableNo[i]||i);w.push(`${k} 重複排位(${o.length?"也在 "+o.join("、"):"本桌排了兩次"})`)});warnEl.textContent=w.length?"⚠ "+w.join(";"):""};
+ arr.forEach((x,i)=>{const r=document.createElement("div");r.className="seat";r.innerHTML=`<b>${i+1}</b><input class="nn" placeholder="姓名" autocomplete="off"><input class="uu" placeholder="單位 / 職稱" autocomplete="off">`;r.querySelector(".nn").value=x.n;r.querySelector(".uu").value=x.u;
+  r.querySelectorAll("input").forEach(inp=>{inp.addEventListener("input",save1);inp.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();const all=[...F.querySelectorAll("input")],k=all.indexOf(inp);(all[k+1]||all[0]).focus()}})});
+  if(x.n&&dups[x.n.trim()]&&dups[x.n.trim()].length>1)r.classList.add("dup");F.appendChild(r)});
+ F.appendChild(warnEl);warn();
+ const nav=document.createElement("div");nav.className="sf-nav";
+ const mk=(t,fn)=>{const b=document.createElement("button");b.textContent=t;b.onclick=fn;nav.appendChild(b)};
+ mk("‹ 上一桌",()=>selectTable(A[(idx-1+A.length)%A.length].id,true));mk("下一桌 ›",()=>selectTable(A[(idx+1)%A.length].id,true));
+ mk("清空此桌",()=>{delete SEATS[tb.id];saveSeats();renderMap(true);renderPanel()});mk("取消選取",()=>{SELT=null;HL=null;renderMap(true);renderPanel()});
+ F.appendChild(nav);
+ const first=F.querySelector(".nn");if(first&&!document.activeElement.closest("#seatForm")&&!matchMedia("(pointer:coarse)").matches)first.focus()}
+function csvText(){const rows=[["桌號","桌位ID","席次","姓名","單位"]];allTables().forEach(t=>{(SEATS[t.id]||[]).forEach((x,i)=>{if(x&&(x.n||x.u))rows.push([CFG.tableNo[t.id]||t.id,t.id,i+1,x.n||"",x.u||""])})});return rows.map(r=>r.map(c=>/[",\n]/.test(String(c))?'"'+String(c).replace(/"/g,'""')+'"':c).join(",")).join("\n")}
+function parseCsv(t){const out=[];t.split(/\r?\n/).forEach(l=>{if(!l.trim())return;const c=l.includes("\t")?l.split("\t"):l.split(",");out.push(c.map(x=>x.trim().replace(/^"|"$/g,"")))});return out}
+$("seatCsv").onclick=()=>{$("seatBox").hidden=false;$("seatGo").hidden=true;$("seatTa").value=csvText();$("seatTa").select();$("seatMsg").textContent="複製上面的內容,可貼到 Excel / 試算表。"};
+$("seatImp").onclick=()=>{$("seatBox").hidden=false;$("seatGo").hidden=false;$("seatTa").value="";$("seatTa").placeholder="每行一位:桌號,姓名,單位(例:A1-1,王小明,雲林縣政府)。同桌依序填入空位,可從 Excel 直接貼上。";$("seatMsg").textContent=""};
+$("seatGo").onclick=()=>{const rows=parseCsv($("seatTa").value),byNo={};allTables().forEach(t=>{byNo[(CFG.tableNo[t.id]||t.id).toUpperCase()]=t;byNo[t.id.toUpperCase()]=t});let ok=0,bad=0;
+ rows.forEach(r=>{if(/^桌號$/.test(r[0]))return;const t=byNo[String(r[0]||"").toUpperCase()];if(!t){bad++;return}
+  const full=r.length>=5&&/^\d+$/.test(r[2]),name=full?r[3]:r[1],unit=full?(r[4]||""):(r[2]||"");if(!name){bad++;return}
+  const a=seatArr(t.id,t.seats),i=full?+r[2]-1:a.findIndex(x=>!x.n);if(i<0||i>=t.seats){bad++;return}
+  a[i]={n:name,u:unit};SEATS[t.id]=a;ok++});
+ saveSeats();renderMap(true);renderPanel();$("seatMsg").textContent=`已匯入 ${ok} 筆`+(bad?`;${bad} 筆無法對應(桌號不存在、沒有姓名或已坐滿)`:"")};
+$("seatClr").onclick=()=>{if(!confirm("清空全部座位名單?(無法復原)"))return;SEATS={};saveSeats();renderMap(true);renderPanel()};
+$("seatQ").oninput=e=>{const q=e.target.value.trim(),R=$("seatQr");R.innerHTML="";if(!q)return;let n=0;allTables().forEach(t=>(SEATS[t.id]||[]).forEach((x,i)=>{if(n>=15||!x)return;if((x.n||"").includes(q)||(x.u||"").includes(q)){n++;const b=document.createElement("button");b.className="sqr";b.textContent=`${x.n||"(無名)"}${x.u?"・"+x.u:""} — ${CFG.tableNo[t.id]||t.id} 第${i+1}席`;b.onclick=()=>selectTable(t.id,true);R.appendChild(b)}}));if(!n)R.innerHTML='<p class="sum">沒有符合的人。</p>'};
+$("tgLit").onchange=e=>svg.classList.toggle("nolit",!e.target.checked);
+
+// ═════════════ 統計與資訊卡 ═════════════
+function renderCards(){
+ const C=CFG,beachSeats=C.beach.rows*C.beach.perRow*C.beach.per;
+ $("vipText").innerHTML=VIP_FORM_URL?"貴賓請先填寫回函。":"貴賓回函 Google 表單尚未建立;建立後把網址填入程式碼最上方的 VIP_FORM_URL。建議欄位:姓名/單位、是否出席、攜伴人數(0 或 1)、飲食禁忌(葷/素)、聯絡電話。";
+ const lk=$("vipLink");if(VIP_FORM_URL){lk.href=VIP_FORM_URL;lk.textContent="填寫貴賓回函";lk.className="btn"}else{lk.className="btn off";lk.textContent="回函連結尚未設定"}
+ $("fieldChk").innerHTML=`<tr><th>項目</th><th>說明</th></tr>
+ <tr><td>取餐點 8 對 7</td><td>主辦圖有 8 個取餐點(6 紫、2 綠),你的名單是葷食 4 + 甜點飲料 1 + 素食 2 = 7 個。圖上多出的 1 個標為「取餐點(待確認)」,請告訴我它是什麼或要刪掉</td></tr>
+ <tr><td>市集 20 攤</td><td>主辦圖與你的名單都是 20 攤,企劃書寫 27 攤;已照 20 攤。主辦圖第 8、9 號之間有空隙,本圖預設把它補齊,可在右側「市集區」改空隙格數</td></tr>
+ <tr><td>星芒帳編號與型式</td><td>名單只有「星芒帳 1–7」。本圖依你之前「前面 3 頂雙峰、後面單峰」,把 1–3 設為雙峰、4–7 設為單峰;位置依主辦圖,編號對應哪一頂請確認(可在右側改)</td></tr>
+ <tr><td>行政區攤位對應</td><td>3 個 C 攤位(機車定檢與補助、植感生活・綠意配對趣、GTA6暨居家檢測)的左右位置是依名單順序排的,請確認</td></tr>
+ <tr><td>天幕座位數</td><td>各頂星芒帳席位高於廠商規格(雙峰 30–40、單峰 12–20),請與廠商確認</td></tr>
+ <tr><td>星芒帳桌數與桌號</td><td>星芒1 = B01–B08、星芒2 = B09–B16(8 桌)、星芒3 = B17–B24(8 桌)、星芒4 = B25–B30(6 桌);「以此類推」我假設星芒5–7 各 6 桌(B31–B48),請確認。</td></tr>
+ <tr><td>其他-沙灘桌 C01–C20</td><td>已計入全區座位,位置之後再決定,所以暫時沒有畫在圖上;決定後再放進地圖</td></tr>
+ <tr><td>設施比例</td><td>全部設施以 1 公尺 = 12 像素繪製,尺寸依企劃書、行前會議簡報與<b>已發包製作的清單</b>:雙峰天幕 15×8.3 m、單峰 10×10 m、舞台 9×5.4 m(帆布 A 900×310、側板 100×500)、成果展示區 A 1.8×1.8 m(展版 180×180 帆布)、B 直徑約 2.0 m(圓形展區帆布 90×250 ×7 條,周長約 6.3 m;簡報寫約 2.3 m)、打卡區約 4 m 寬、入口意象帆布 495×295 cm ×2(企劃書寫 W8 m,以已製作的為準)、市集攤位 3×3 m、報到/宣導/音控等小帳 3×3 m(假設)、取餐點 6×2 m(假設,簡報沒寫)、步道約 3 m。底圖是主辦的示意圖,廣場與水池的寬度仍比實際大,桌椅、帳篷和廣場的相對位置以主辦圖為準。</tr>
+ <tr><td>展版 180×180 ×5</td><td>製作清單有 5 片 180×180 展版,但簡報寫成果展示區 A 只有 1.8×1.8 m(1 片);圖上先畫 1 片。若 A 區是 5 片並排或分散擺放,請告訴我擺法。</td></tr>
+ <tr><td>沒有雨備</td><td>沙灘桌 ${beachSeats} 席露天;天候不佳需決定縮減、移入天幕或改期</td></tr>
+ <tr><td>雲24 鄉道封閉</td><td>主辦圖把市集 20 攤與廁所畫在雲24 鄉道上,需確認封路及警政、公路單位核准</td></tr>
+ <tr><td>成果展示區 A/B、打卡區</td><td>位置依主辦圖;A、B 需燈光</td></tr>`;
+ $("specs").innerHTML=`<tr><th>項目</th><th>規格</th></tr><tr><td>星芒帳</td><td>雙峰 15×8.3×4 m、單峰大號 10×10×4 m(900D 牛津布)</td></tr><tr><td>桌椅</td><td>星芒帳內長桌 180×60 cm(每桌 6 人);沙灘桌(每桌 4 人)</td></tr><tr><td>舞台</td><td>寬 9 × 深 5.4 × 高 0.6 m,200 吋 LED 電視牆</td></tr><tr><td>成果展示區</td><td>A:W1.8×H1.8 m(帆布+木作);B:直徑約 2.3 m × H2.5 m(TRUSS+彩輸)</td></tr><tr><td>打卡區</td><td>truss + 彩輸 W4×H2.5 m</td></tr><tr><td>入口意象</td><td>W8×H3.5×D1 m</td></tr><tr><td>市集攤位</td><td>3×3 m 帳篷(會議桌 2 張、塑膠椅 4 張)</td></tr>`;
+ $("legend").innerHTML=[["#fff","空桌"],["#ffe9a8","部分排位"],["#cdeedb","坐滿"],["#f2a541","已排座位"],["#f6ecd0","星芒帳"],["#bf6fb7","葷食取餐區"],["#1f6b3d","素食取餐區"],["#721259","舞台"],["#2a8a4d","市集攤位"],["#5c6168","廁所"],["#6a2fa3","成果展示區 A / B"],["#e0731e","入口"],["#ffe14d","燈光(A/B 必設)"]].map(([c,n])=>`<span><i class="sw" style="background:${c}"></i>${n}</span>`).join("");
+}
+
+// ═════════════ 編輯版面(拖曳)═════════════
+let EDIT=false,SEL=null,dragSt=null,raf=0;
+function D(g,ref,label,kr){g.__d={ref,label,kr};if(EDIT)g.classList.add("edg")}
+function showSel(){const b=$("edBar");if(!SEL){$("edSel").textContent="拖曳地圖上的物件來移動(帳篷、舞台、取餐點、報到攤位、成果展、打卡區、廁所、入口…)";return}
+ $("edSel").textContent="已選:"+SEL.label;$("edX").value=Math.round(SEL.ref.x);$("edY").value=Math.round(SEL.ref.y);$("edRot").style.display=SEL.kr?"":"none";if(SEL.kr)$("edA").value=Math.round(SEL.ref[SEL.kr]||0)}
+function edChanged(){save();renderMap(true);showSel()}
+$("tgEdit").onclick=()=>{EDIT=!EDIT;$("tgEdit").classList.toggle("on",EDIT);$("edBar").hidden=!EDIT;svg.classList.toggle("edit",EDIT);if(!EDIT)SEL=null;renderMap(true);showSel()};
+svg.addEventListener("pointerdown",e=>{if(!EDIT)return;const g=e.target.closest&&e.target.closest(".it");if(!g||!g.__d)return;e.stopPropagation();e.preventDefault();SEL=g.__d;const p=toSvg(e.clientX,e.clientY);dragSt={dx:SEL.ref.x-p.x,dy:SEL.ref.y-p.y};showSel();renderMap(true)},true);
+window.addEventListener("pointermove",e=>{if(!dragSt||!SEL)return;const p=toSvg(e.clientX,e.clientY);SEL.ref.x=Math.round(p.x+dragSt.dx);SEL.ref.y=Math.round(p.y+dragSt.dy);if(!raf)raf=requestAnimationFrame(()=>{raf=0;renderMap(true);showSel()})});
+window.addEventListener("pointerup",()=>{if(!dragSt)return;dragSt=null;save();renderMap()});
+$("edX").onchange=e=>{if(SEL){SEL.ref.x=+e.target.value||0;edChanged()}};$("edY").onchange=e=>{if(SEL){SEL.ref.y=+e.target.value||0;edChanged()}};
+$("edA").onchange=e=>{if(SEL&&SEL.kr){SEL.ref[SEL.kr]=+e.target.value||0;edChanged()}};
+$("edL").onclick=()=>{if(SEL&&SEL.kr){SEL.ref[SEL.kr]=(SEL.ref[SEL.kr]||0)-15;edChanged()}};$("edR").onclick=()=>{if(SEL&&SEL.kr){SEL.ref[SEL.kr]=(SEL.ref[SEL.kr]||0)+15;edChanged()}};
+function layoutJSON(){return JSON.stringify({layout:"venue/1",tents:CFG.tents.map(t=>({x:t.x,y:t.y,th:t.th})),food:CFG.food.map(f=>({x:f.x,y:f.y})),admin:CFG.admin.map(a=>({x:a.x,y:a.y})),pos:CFG.pos,marketGap:CFG.market.gap})}
+function applyLayout(j){const d=typeof j==="string"?JSON.parse(j):j;
+ (d.tents||[]).forEach((o,i)=>{if(CFG.tents[i]&&o){["x","y","th"].forEach(k=>{if(typeof o[k]==="number")CFG.tents[i][k]=o[k]})}});
+ (d.food||[]).forEach((o,i)=>{if(CFG.food[i]&&o){CFG.food[i].x=o.x;CFG.food[i].y=o.y}});(d.admin||[]).forEach((o,i)=>{if(CFG.admin[i]&&o){CFG.admin[i].x=o.x;CFG.admin[i].y=o.y}});
+ if(d.pos)for(const k in d.pos)if(CFG.pos[k])Object.assign(CFG.pos[k],d.pos[k]);if(typeof d.marketGap==="number")CFG.market.gap=d.marketGap;save();SEL=null;renderMap();showSel()}
+$("edLay").onclick=()=>{$("edBox").hidden=false;$("edTa").value=layoutJSON();$("edTa").select()};
+$("edApply").onclick=()=>{try{applyLayout($("edTa").value);$("edMsg").textContent="已套用。"}catch(err){$("edMsg").textContent="格式不對:"+err.message}};
+$("edReset").onclick=()=>{if(!confirm("所有物件位置回到預設?(桌號、確認勾選不受影響)"))return;const d=defaults();CFG.tents.forEach((t,i)=>{t.x=d.tents[i].x;t.y=d.tents[i].y;t.th=d.tents[i].th});CFG.food.forEach((f,i)=>{f.x=d.food[i].x;f.y=d.food[i].y});CFG.admin.forEach((a,i)=>{a.x=d.admin[i].x;a.y=d.admin[i].y});CFG.pos=d.pos;CFG.market.gap=d.market.gap;save();SEL=null;renderMap();showSel()};
+$("edDl").onclick=()=>{const j=JSON.stringify(seatmapJSON(),null,1);$("edBox").hidden=false;$("edTa").value=j;$("edTa").select();$("edMsg").textContent="請複製上面的內容貼給我(或存成 seatmap.json)。"};
+
+{const pick0=pick;pick=function(o){pick0(o);$("fsInfo").innerHTML=$("info").innerHTML}}
+function setFull(on){wrap.classList.toggle("full",on);document.body.classList.toggle("fs",on);document.body.style.overflow=on?"hidden":"";requestAnimationFrame(()=>{fit()})}
+$("tgFull").onclick=()=>setFull(true);$("fsX").onclick=()=>setFull(false);$("fsIn").onclick=()=>zoomBtn(.7);$("fsOut").onclick=()=>zoomBtn(1.4);$("fsAll").onclick=fit;
+window.addEventListener("keydown",e=>{if(e.key==="Escape"&&wrap.classList.contains("full"))setFull(false)});
+
+// ═════════════ 連動試算表(Google Sheets 連接器;用目前檢視者的 Google 帳號讀寫)═════════════
+const SH_MAIN="1YFzOTEuPOweSapBJX6DsC8ck7jna7UtptxNRvuWWFpM",SH_PUB="10gYr1y82v3u7ruG71K3k0fFAkFUFhUyTAEquri4xNLg",SRV="Google Sheets";
+let _mcp=null;
+async function mcpTool(tool,input){
+ if(!_mcp&&window.claude&&claude.use)_mcp=await claude.use("mcp");
+ if(!_mcp)throw new Error("沒有取得連接器權限:請在 Claude 裡開啟這個頁面,並連接 Google Sheets");
+ if(typeof _mcp.callTool==="function")return await _mcp.callTool(SRV,tool,input);
+ const sv=await _mcp.server(SRV);return await sv[tool](input)}
+function rowsOf(r){let p=r&&r.payload!==undefined?r.payload:r;
+ if(typeof p==="string"){try{p=JSON.parse(p)}catch(e){return[]}}
+ if(p&&Array.isArray(p.content)){try{p=JSON.parse(p.content.map(c=>c.text||"").join(""))}catch(e){return[]}}
+ if(p&&p.structuredContent)p=p.structuredContent;
+ return p&&Array.isArray(p.values)?p.values:(Array.isArray(p)?p:[])}
+const rd=async(id,range)=>rowsOf(await mcpTool("get_values",{spreadsheetId:id,range}));
+function recount(){LINK.cnt={};LINK.people.forEach(p=>{if(p.table)LINK.cnt[p.table]=(LINK.cnt[p.table]||0)+p.size})}
+async function loadLink(){
+ if(LINK.busy)return;LINK.busy=true;LINK.msg="讀取試算表中…";LINK.warn="";renderPanel();
+ try{
+  const [tb,gu,p1,p2,tk,fl]=await Promise.all([rd(SH_MAIN,"桌位!A2:C300"),rd(SH_MAIN,"名單!A2:E1000"),rd(SH_PUB,"民眾!B2:C600"),rd(SH_PUB,"民眾!E2:F600"),rd(SH_MAIN,"票券!A2:B2000"),rd(SH_MAIN,"票券!O2:O2000")]);
+  LINK.seats={};tb.forEach(r=>{const k=tkey(r[0]);if(k)LINK.seats[k]=parseInt(r[2],10)||0});
+  if(!Object.keys(LINK.seats).length)throw new Error("讀不到「桌位」分頁(請確認這個帳號能開啟報到系統試算表)");
+  const size={},dec={};
+  tk.forEach((r,i)=>{const k=tkey(r[1]||r[0]);if(!k)return;if(String((fl[i]||[])[0]||"").trim()==="回函不出席"){dec[k]=1;return}size[k]=(size[k]||0)+1});
+  const mk=(code,name,org,cat,table,src,row,kind)=>{const k=tkey(code);let n=size[k]||0,est=false;
+   if(kind==="民眾"){const e=/6\s*點|六點|商家/.test(cat)?2:1;if(n<e){n=e;est=true}}else if(!n){n=dec[k]?0:1;est=!dec[k]}
+   return{code:String(code),name:String(name||"").trim(),org:String(org||"").trim(),cat,table:tkey(table),src,row,kind,size:n,est}};
+  const ppl=[];
+  gu.forEach((r,i)=>{const c=String(r[0]||"").trim();if(c)ppl.push(mk(c,r[1],r[2],String(r[3]||"").trim()||"貴賓",r[4],"main",i+2,"貴賓"))});
+  p1.forEach((r,i)=>{const c=String(r[0]||"").trim(),nm=String(r[1]||"").trim(),x=p2[i]||[];if(c&&nm)ppl.push(mk(c,nm,"",String(x[1]||"").trim()||"民眾",x[0],"pub",i+2,"民眾"))});
+  LINK.people=ppl;LINK.loaded=true;recount();LINK.pend=null;LINK.force=null;
+  LINK.msg=`已讀取:貴賓 ${ppl.filter(p=>p.kind==="貴賓").length} 組、民眾 ${ppl.filter(p=>p.kind==="民眾").length} 位(只讀代號、姓名、桌次,不讀信箱)`;
+ }catch(e){LINK.warn="讀取失敗:"+(e&&e.message||e);LINK.loaded=false}
+ LINK.busy=false;renderMap(true);renderPanel()}
+async function linkAssign(to,force){
+ const p=LINK.pend;if(!p||LINK.busy)return;to=tkey(to);
+ if(to&&!(to in LINK.seats)){LINK.warn="沒有這個桌次:"+to+"(只能用「桌位」分頁裡的 116 桌)";renderPanel();return}
+ if(to===p.table){LINK.msg=p.name+" 本來就在這桌";LINK.pend=null;renderPanel();return}
+ if(to&&!force){const used=LINK.cnt[to]||0,cap=LINK.seats[to];if(used+p.size>cap){LINK.force={to};LINK.warn=`${to} 桌 ${cap} 席,已有 ${used} 人,再加 ${p.size} 人會超過 ${used+p.size-cap} 席。`;renderPanel();return}}
+ LINK.busy=true;LINK.force=null;LINK.warn="";renderPanel();
+ const sh=p.src==="main"?SH_MAIN:SH_PUB,tab=p.src==="main"?"名單":"民眾",cell=`${tab}!E${p.row}`;
+ try{
+  const cur=tkey(((await rd(sh,cell))[0]||[])[0]);
+  if(cur!==p.table){const w=`${p.name} 剛剛已被改到「${cur||"未排"}」,已重新讀取,請再試一次`;LINK.busy=false;LINK.pend=null;await loadLink();LINK.warn=w;renderPanel();return}
+  await mcpTool("update_values",{spreadsheetId:sh,range:cell,values:[[to]]});
+  const bk=tkey(((await rd(sh,cell))[0]||[])[0]);
+  p.table=bk;recount();
+  if(bk!==to)LINK.warn=`寫入後讀回「${bk||"空白"}」,和預期的「${to||"空白"}」不同。請確認試算表 ${tab} 的桌次欄是「純文字」格式,並檢查第 ${p.row} 列。`;
+  else LINK.msg=`${p.name}(×${p.size})→ ${to||"移出座位"}`+(p.src==="pub"?"。民眾請記得到報到系統按「④ 產生票券」同步":"");
+  LINK.pend=null;
+ }catch(e){LINK.warn="寫入失敗:"+(e&&e.message||e)}
+ LINK.busy=false;renderMap(true);renderPanel()}
+function Hh(tag,cls,txt,p){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;if(p)p.appendChild(e);return e}
+function linkList(box){
+ box.innerHTML="";const q=LINK.q.trim().toLowerCase();let n=0,tot=0;
+ LINK.people.forEach(p=>{
+  if(LINK.flt==="un"&&p.table)return;if(LINK.flt==="as"&&!p.table)return;if(LINK.cat&&p.cat!==LINK.cat)return;
+  if(q&&!(p.name+" "+p.org+" "+p.code+" "+p.cat).toLowerCase().includes(q))return;
+  tot++;if(n>=80)return;n++;
+  const b=Hh("button","sqr","",box);if(LINK.pend===p)b.style.outline="2px solid var(--acc)";
+  b.textContent=`${p.name||p.code}${p.org?"・"+p.org:""}・${p.cat}  ×${p.size}${p.est?"?":""}  ${p.table?"→ "+p.table:"(未排)"}`;
+  b.onclick=()=>{LINK.pend=LINK.pend===p?null:p;LINK.force=null;LINK.warn="";if(LINK.pend&&p.table){const t=allTables().find(x=>tkey(CFG.tableNo[x.id])===p.table);if(t&&t.x!=null)ensureVisible(t.x,t.y)}renderPanel()}});
+ if(tot>n)Hh("p","sum",`只顯示前 ${n} 位,共 ${tot} 位符合,請用搜尋縮小範圍`,box);
+ if(!tot)Hh("p","sum","沒有符合的人",box)}
+function renderLink(F){
+ const top=Hh("div","btnrow","",F);
+ const rb=Hh("button","",LINK.loaded?"重新讀取":"讀取名單",top);rb.disabled=LINK.busy;rb.onclick=loadLink;
+ if(LINK.msg)Hh("p","sum",LINK.msg,F);
+ if(LINK.warn)Hh("p","sf-warn",LINK.warn,F);
+ if(LINK.force){const r=Hh("div","btnrow","",F);const y=Hh("button","","仍要排入 "+LINK.force.to,r);y.onclick=()=>linkAssign(LINK.force.to,true);const c=Hh("button","","取消",r);c.onclick=()=>{LINK.force=null;LINK.warn="";renderPanel()}}
+ if(!LINK.loaded){if(!LINK.busy&&!LINK.warn)Hh("p","sum","按「讀取名單」,從報到系統試算表載入貴賓與民眾。",F);return}
+ const A=LINK.people,un=A.filter(p=>!p.table&&p.size>0);
+ Hh("p","sum",`已排 ${A.filter(p=>p.table).reduce((q,p)=>q+p.size,0)} 人 / 全場 ${Object.values(LINK.seats).reduce((q,v)=>q+v,0)} 席・未排 ${un.length} 組 / ${un.reduce((q,p)=>q+p.size,0)} 人(×後面有「?」是估計人數)`,F);
+ const bar=Hh("div","sp","",F);bar.style.borderTop="0";bar.style.marginTop="4px";
+ const f1=Hh("div","tools2","",bar),g=Hh("div","g","",f1);
+ const sel=Hh("select","","",g);[["un","只看未排"],["as","只看已排"],["all","全部"]].forEach(([v,t])=>{const o=Hh("option","",t,sel);o.value=v});sel.value=LINK.flt;sel.onchange=()=>{LINK.flt=sel.value;linkList(list)};
+ const sc=Hh("select","","",g);const o0=Hh("option","","全部類別",sc);o0.value="";[...new Set(A.map(p=>p.cat))].forEach(c=>{const o=Hh("option","",c,sc);o.value=c});sc.value=LINK.cat;sc.onchange=()=>{LINK.cat=sc.value;linkList(list)};
+ const qi=Hh("input","","",bar);qi.type="search";qi.placeholder="搜尋姓名、單位或代號";qi.style.cssText="width:100%;margin:6px 0";qi.value=LINK.q;qi.oninput=()=>{LINK.q=qi.value;linkList(list)};
+ if(LINK.pend){const p=LINK.pend,pb=Hh("div","note","",bar);pb.style.margin="6px 0";
+  pb.innerHTML="";Hh("b","",`已選:${p.name||p.code}(×${p.size})`+(p.table?`,目前在 ${p.table}`:""),pb);Hh("span","",",請點地圖上的桌子,或輸入桌號:",pb);
+  const ri=Hh("div","btnrow","",pb);const ti=Hh("input","no","",ri);ti.placeholder="如 C05";ti.style.width="80px";
+  const go=Hh("button","","排入",ri);go.disabled=LINK.busy;go.onclick=()=>{if(ti.value.trim())linkAssign(ti.value)};ti.onkeydown=e=>{if(e.key==="Enter"&&ti.value.trim())linkAssign(ti.value)};
+  if(p.table){const mv=Hh("button","","移出座位",ri);mv.disabled=LINK.busy;mv.onclick=()=>linkAssign("")}
+  const cc=Hh("button","","取消選取",ri);cc.onclick=()=>{LINK.pend=null;renderPanel()};
+  const cw=Hh("div","wr","",pb);cw.style.cssText="display:flex;flex-wrap:wrap;gap:3px;margin-top:4px";Hh("span","sum","地圖上沒有位置的桌:",pb).style.margin="4px 0 0";
+  for(let n=1;n<=EXTRA_N;n++){const k="C"+String(n).padStart(2,"0"),b=Hh("button","",`${k} (${LINK.cnt[k]||0}/${LINK.seats[k]||4})`,cw);b.style.fontSize="11px";b.disabled=LINK.busy;b.onclick=()=>linkAssign(k)}}
+ const list=Hh("div","","",bar);linkList(list);
+ if(SELT&&!LINK.pend){const tb=tableById(SELT),no=tb&&tkey(CFG.tableNo[tb.id]);if(no){
+  const box=Hh("div","sp","",F);const used=LINK.cnt[no]||0,cap=LINK.seats[no]||tb.seats;
+  Hh("b","",`${no}`,box);Hh("span","sum",`  ${used}/${cap} 席${used>cap?"(超過)":""}`,box);
+  const here=A.filter(p=>p.table===no);if(!here.length)Hh("p","sum","這桌還沒有人。先在上面選一位,再點這張桌子。",box);
+  here.forEach(p=>{const r=Hh("div","btnrow","",box);Hh("span","",`${p.name||p.code}・${p.cat} ×${p.size}`,r);const b=Hh("button","","移出",r);b.disabled=LINK.busy;b.onclick=()=>{LINK.pend=p;linkAssign("")}})}}
+}
+$("linkBtn").onclick=()=>{LINK.on=!LINK.on;if(LINK.on&&!LINK.loaded){loadLink()}else{LINK.pend=null;LINK.force=null;renderMap(true);renderPanel()}};
+
+drawBase();renderMap();fit();window.addEventListener("resize",applyVB);
+</script>
+</body>
+</html>

@@ -133,7 +133,7 @@ const VIP_FORM_URL=""; // ← 貴賓回函 Google 表單網址,建立後貼在�
 let cur=svg;
 function el(tag,a={},txt,p){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;(p||cur).appendChild(e);return e}
 const grp=(a={},p)=>el("g",a,null,p);
-function T(x,y,str,fs=14,cls="halo",a={}){const g=[];str.split("\n").forEach((l,i,arr)=>g.push(el("text",{x,y:y+(i-(arr.length-1)/2)*fs*1.15+fs*.35,"text-anchor":a.anchor||"middle","font-size":fs,class:cls,...a},l)));return g}
+function T(x,y,str,fs=14,cls="halo",a={}){const g=[],c=String(a.class||cls);str.split("\n").forEach((l,i,arr)=>{const e=el("text",{x,y:y+(i-(arr.length-1)/2)*fs*1.15+fs*.35,"text-anchor":a.anchor||"middle","font-size":fs,class:cls,...a},l);if(c.startsWith("halo")&&!/\btn\b/.test(c))e.style.fontSize=`calc(${fs}px * var(--ls,1))`;e.style.strokeWidth="calc(3.4px * var(--ls,1))";g.push(e)});return g}
 const pts=a=>a.map(p=>p.join(",")).join(" ");
 const R=(x,y,u,v,th)=>{const r=th*Math.PI/180,c=Math.cos(r),s=Math.sin(r);return[x+u*c-v*s,y+u*s+v*c]};
 
@@ -384,7 +384,7 @@ const ratio=()=>{const w=wrap.clientWidth||1,h=wrap.clientHeight||1;return h/w};
 const maxW=()=>Math.max(VB0.w,VB0.h/ratio());
 function clampVB(){const r=ratio();vb.w=Math.max(70,Math.min(maxW(),vb.w));vb.h=vb.w*r;
  vb.x=vb.w>=VB0.w?(VB0.w-vb.w)/2:Math.max(VB0.x-30,Math.min(VB0.x+VB0.w-vb.w+30,vb.x));vb.y=vb.h>=VB0.h?(VB0.h-vb.h)/2:Math.max(VB0.y-30,Math.min(VB0.y+VB0.h-vb.h+30,vb.y))}
-function applyVB(){clampVB();svg.setAttribute("viewBox",`${vb.x} ${vb.y} ${vb.w} ${vb.h}`);const z=VB0.w/vb.w;$("zlab").textContent=Math.round(z*100)+"%";svg.classList.toggle("z1",z>=1.7);svg.classList.toggle("z2",z>=3.4);svg.classList.toggle("z3",z>=3.0);
+function applyVB(){clampVB();svg.setAttribute("viewBox",`${vb.x} ${vb.y} ${vb.w} ${vb.h}`);const z=VB0.w/vb.w;svg.style.setProperty("--ls",Math.max(.3,Math.min(1,4/z)).toFixed(3));$("zlab").textContent=Math.round(z*100)+"%";svg.classList.toggle("z1",z>=1.7);svg.classList.toggle("z2",z>=3.4);svg.classList.toggle("z3",z>=3.0);
  [...$("chips").children].forEach(b=>b.classList.remove("on"))}
 function toSvg(cx,cy){const r=svg.getBoundingClientRect();return{x:vb.x+(cx-r.left)/r.width*vb.w,y:vb.y+(cy-r.top)/r.height*vb.h}}
 function zoomAt(px,py,f){const nw=Math.max(70,Math.min(maxW(),vb.w*f));const k=nw/vb.w;vb.x=px-(px-vb.x)*k;vb.y=py-(py-vb.y)*k;vb.w=nw;applyVB()}

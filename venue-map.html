@@ -292,7 +292,7 @@ function drawTable(tb){
 }
 const BX0=1146,BPX=19,BY0=280,BPY=17;   // 舞台前沙灘桌:4 排 × 12 桌
 function beachPos(b){const out=[];
- for(let r=0;r<b.rows;r++)for(let c=0;c<b.perRow;c++)out.push({r:r+1,c:c+1,x:BX0+c*BPX,y:BY0+r*BPY});
+ for(let r=0;r<b.rows;r++)for(let c=0;c<b.perRow;c++)out.push({r:r+1,c:c+1,x:BX0+c*BPX+(r%2?BPX/2:0),y:BY0+r*BPY});
  return out}
 let STG,GATE,EXA,EXB,CAM,WCS,PK;const MK={x0:1190,w:27,y:838};
 function syncPos(){const p=CFG.pos;STG={...p.stage,w:92,h:54};GATE=[p.gate.x,p.gate.y];EXA=[p.exA.x,p.exA.y];EXB=[p.exB.x,p.exB.y];CAM=[p.cam.x,p.cam.y];WCS=[[p.wc0.x,p.wc0.y],[p.wc1.x,p.wc1.y]];PK=[p.P.x,p.P.y]}

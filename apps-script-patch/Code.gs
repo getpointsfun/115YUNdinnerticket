@@ -23,6 +23,7 @@ function onOpen() {
   const ui = SpreadsheetApp.getUi();
   ui.createMenu('📋 報到系統')
     .addItem('▶ 產生 / 更新票券', 'menuGenerate')
+    .addItem('✉ 只寄民眾電子憑證', 'menuMailPublic')
     .addItem('✉ 補寄電子憑證(貴賓+民眾)', 'menuMailSend')
     .addItem('🔑 查看報到網址與密碼', 'menuInfo')
     .addSeparator()

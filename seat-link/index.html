@@ -581,7 +581,8 @@ const SH_MAIN="1YFzOTEuPOweSapBJX6DsC8ck7jna7UtptxNRvuWWFpM",SH_PUB="10gYr1y82v3
 const REC_TAB="排位紀錄",_recT={},_recQ=new Set();let _recBusy=false;
 function recSet(t,bad){const e=document.getElementById("recSt");if(e){e.textContent=t;e.style.color=bad?"#b3261e":"#2e7d32"}}
 function recOffsets(){const o={};let r=2;allTables().forEach(t=>{o[t.id]=r;r+=t.seats});return{o,end:r-1}}
-function recRows(t){const a=seatArr(t.id,t.seats);return a.map((x,i)=>[CFG.tableNo[t.id]||t.id,t.id,i+1,x.n,x.u])}
+const recSafe=v=>/^[=+\-@\t\r]/.test(String(v))?"'"+v:v;
+function recRows(t){const a=seatArr(t.id,t.seats);return a.map((x,i)=>[recSafe(CFG.tableNo[t.id]||t.id),t.id,i+1,recSafe(x.n),recSafe(x.u)])}
 function recSync(tb){_recQ.add(tb.id);clearTimeout(_recT.t);recSet("⏳ 等待寫入試算表…");_recT.t=setTimeout(recFlush,900)}
 async function recFlush(){
  if(_recBusy){_recT.t=setTimeout(recFlush,700);return}

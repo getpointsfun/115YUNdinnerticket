@@ -161,6 +161,8 @@ function ss_() {
   var id = PropertiesService.getScriptProperties().getProperty('SSID');
   return id ? SpreadsheetApp.openById(id) : SpreadsheetApp.getActiveSpreadsheet();
 }
+/** 防公式注入:以 = + - @ 開頭的字串寫進試算表會被當公式執行(可用 IMPORT 系列或 IMAGE 函式把資料送到外部),前面補一個單引號當純文字 */
+function safe_(v) { var t = String(v == null ? '' : v); return /^[=+\-@\t\r]/.test(t) ? "'" + t : t; }
 function norm_(s) { return String(s == null ? '' : s).trim().toLowerCase(); }
 
 function getSetting_(name) {
@@ -645,11 +647,11 @@ function syncSeatRecords_() {
       if (!t) {
         if (!name) { codes[i][0] = code; return; }
         code = nextCode(); codes[i][0] = code;
-        rows.push(ticketRow_(code, code, 0, last + 1 + rows.length, '', '', { ext: true, name: name, org: org, type: '來賓', table: table, gift: gift }));
+        rows.push(ticketRow_(code, code, 0, last + 1 + rows.length, '', '', { ext: true, name: safe_(name), org: safe_(org), type: '來賓', table: safe_(table), gift: gift }));
         changed++; return;
       }
       if (name) {
-        if (String(t.name).trim() !== name || String(t.org).trim() !== org) { d.sh.getRange(t.row, 3, 1, 2).setValues([[name, org]]); changed++; }
+        if (String(t.name).trim() !== name || String(t.org).trim() !== org) { d.sh.getRange(t.row, 3, 1, 2).setValues([[safe_(name), safe_(org)]]); changed++; }
         if (String(t.table).trim() !== table) { d.sh.getRange(t.row, 7).setNumberFormat('@').setValue(table); changed++; }
         if (t.flag === DECLINED_FLAG) { d.sh.getRange(t.row, 15).setValue(''); changed++; }
       } else if (!t.inAt && t.flag !== DECLINED_FLAG) { d.sh.getRange(t.row, 15).setValue(DECLINED_FLAG); changed++; }
@@ -916,7 +918,7 @@ function setDiet_(arg) {
   var key = norm_(arg.code);
   var t = d.list.filter(function (x) { return norm_(x.code) === key; })[0];
   if (!t) return { ok: false, error: '找不到 ' + arg.code };
-  var diet = String(arg.diet == null ? '' : arg.diet).slice(0, 60);
+  var diet = safe_(String(arg.diet == null ? '' : arg.diet).slice(0, 60));
   d.sh.getRange(t.row, 6).setValue(diet);
   writeLogs_([[new Date(), String(arg.desk || '?'), '修改葷素', t.code, diet || '(清空)']]);
   markSeen_(arg.opId);
@@ -956,11 +958,11 @@ function addGuest_(arg) {
     if (sp) for (var n = sp.from; n <= sp.to; n++) { var c = spareCode_(sp, n); if (!used[norm_(c)]) { code = c; break; } }
     if (!code) { var w = 1; while (used['w' + (w < 10 ? '00' : w < 100 ? '0' : '') + w]) w++; code = 'W' + (w < 10 ? '00' : w < 100 ? '0' : '') + w; }
   }
-  var name = String(arg.name || '').trim().slice(0, 40) || ('來賓 ' + code);
-  var org = String(arg.org || '').trim().slice(0, 60), type = String(arg.type || '').trim().slice(0, 20) || '來賓';
+  var name = safe_(String(arg.name || '').trim().slice(0, 40)) || ('來賓 ' + code);
+  var org = safe_(String(arg.org || '').trim().slice(0, 60)), type = String(arg.type || '').trim().slice(0, 20) || '來賓';
   var gift = getSetting_('備用貴賓報到禮') || 'A禮', desk = String(arg.desk || '?'), now = new Date();
   var r = d.sh.getLastRow() + 1;
-  d.sh.getRange(r, 1, 1, COLS).setValues([[code, code, name, org, type, String(arg.diet || '').slice(0, 60), '', gift, now, desk, now, desk, '', '', GUEST_FLAG]]);
+  d.sh.getRange(r, 1, 1, COLS).setValues([[code, code, name, org, type, safe_(String(arg.diet || '').slice(0, 60)), '', gift, now, desk, now, desk, '', '', GUEST_FLAG]]);
   SpreadsheetApp.flush();
   writeLogs_([[now, desk, '現場新增來賓+報到+領禮', code, '成功(' + name + ')']]);
   markSeen_(arg.opId);
@@ -979,7 +981,7 @@ function addMember_(arg) {
   var idx = max + 1;
   var party = mine[0].party;
   var r = d.sh.getLastRow() + 1;
-  d.sh.getRange(r, 1, 1, COLS).setValues([ticketRow_(party + '-' + idx, party, idx, r, String(arg.diet == null ? '' : arg.diet).slice(0, 60), '', pg)]);
+  d.sh.getRange(r, 1, 1, COLS).setValues([ticketRow_(party + '-' + idx, party, idx, r, safe_(String(arg.diet == null ? '' : arg.diet).slice(0, 60)), '', pg)]);
   SpreadsheetApp.flush();
   writeLogs_([[new Date(), String(arg.desk || '?'), '現場加人', party + '-' + idx, '成功']]);
   return { ok: true, code: party + '-' + idx };

@@ -290,9 +290,10 @@ function drawTable(tb){
  if(f)T(tb.x,tb.y,no,3.5,"halo2 tn",{});
  if(HL===tb.id)el("circle",{cx:tb.x,cy:tb.y,r:12,class:"pulse"});
 }
-const BX0=1168,BPX=18,BY0=264,BPY=17;   // 舞台前沙灘桌:4 排 × 12 桌
-function beachPos(b){const out=[];
- for(let r=0;r<b.rows;r++)for(let c=0;c<b.perRow;c++)out.push({r:r+1,c:c+1,x:BX0+c*BPX+(r%2?BPX/2:0),y:BY0+r*BPY});
+const BPX=16,BPY=17,BD=70;   // 沙灘桌:4 排 × 12 桌,整區正對舞台(跟著舞台的位置與角度),奇偶排交錯
+function beachFrame(){const st=CFG.pos.stage;return{cx:st.x,cy:st.y,th:st.rot||0}}
+function beachPos(b){const out=[],f=beachFrame(),n=b.perRow;
+ for(let r=0;r<b.rows;r++)for(let c=0;c<n;c++){const u=(c-(n-1)/2)*BPX+((r%2)?BPX/2:0)-BPX/4,v=BD+(r-(b.rows-1)/2)*BPY,[x,y]=R(f.cx,f.cy,u,v,f.th);out.push({r:r+1,c:c+1,x,y})}
  return out}
 let STG,GATE,EXA,EXB,CAM,WCS,PK;const MK={x0:1190,w:27,y:838};
 function syncPos(){const p=CFG.pos;STG={...p.stage,w:92,h:54};GATE=[p.gate.x,p.gate.y];EXA=[p.exA.x,p.exA.y];EXB=[p.exB.x,p.exB.y];CAM=[p.cam.x,p.cam.y];WCS=[[p.wc0.x,p.wc0.y],[p.wc1.x,p.wc1.y]];PK=[p.P.x,p.P.y]}
@@ -339,7 +340,7 @@ function renderMap(skip){
  {const g=grp({class:"it"});cur=g;icon(PK[0],PK[1],"P",18);T(PK[0],PK[1]+32,"貴賓停車場",13,"halo");cur=gDyn;g.addEventListener("click",()=>pick({type:"P"}));D(g,CFG.pos.P,"貴賓停車場")}
  // 沙灘桌(主辦圖 3 個圓形區)
  {const B=CFG.beach;
-  T(BX0+5.5*BPX,BY0-20,`沙灘桌 ${B.rows*B.perRow} 桌`,13,"halo");
+  {const f=beachFrame(),[lx,ly]=R(f.cx,f.cy,0,BD-(B.rows*BPY)/2-13,f.th);T(lx,ly,`沙灘桌 ${B.rows*B.perRow} 桌`,13,"halo")}
   beachTables().forEach(tb=>{const no=CFG.tableNo[tb.id],f=!!no,g=grp({class:"it tb"});cur=g;
    for(let i=0;i<4;i++){const a=i*Math.PI/2+Math.PI/4;el("circle",{cx:tb.x+5.6*Math.cos(a),cy:tb.y+5.6*Math.sin(a),r:2.1,fill:"#f1f1ee",stroke:"#7b7f86","stroke-width":.7})}
    el("circle",{cx:tb.x,cy:tb.y,r:3.7,fill:f?"#eaf7ef":"#fff",stroke:f?"#2f8f5b":"#7f8793","stroke-width":1.1,"stroke-dasharray":f?"none":"2 1.5",class:"hl"});
@@ -351,7 +352,8 @@ function renderMap(skip){
  CFG.tents.forEach((t,i)=>{drawTent(t,i);ITEMS.push({kind:"tent",i,x:t.x,y:t.y})});
  // 燈光(成果展示區 A / B 必設)
  {cur=grp({class:"lit"});const lamp=(x,y,v)=>el("circle",{cx:x,cy:y,r:v?3.6:3,fill:v?"#ffe14d":"#fff6c4",stroke:"#d89a00","stroke-width":v?1.6:1.1});
-  [EXA,EXB].forEach(([x,y])=>{el("circle",{cx:x,cy:y,r:28,fill:"#ffe680",opacity:.34});for(let i=0;i<6;i++){const a=i/6*2*Math.PI;lamp(x+17*Math.cos(a),y+17*Math.sin(a),true)}});
+  {const[x,y]=EXA,th=(CFG.pos.exA.rot||0)*Math.PI/180;[-1,1].forEach(k=>lamp(x-k*14*Math.sin(th),y+k*14*Math.cos(th),true))}   // A:直式看板,上下各一盞,不畫光環
+  {const[x,y]=EXB;el("circle",{cx:x,cy:y,r:28,fill:"#ffe680",opacity:.34});for(let i=0;i<6;i++){const a=i/6*2*Math.PI;lamp(x+17*Math.cos(a),y+17*Math.sin(a),true)}}
   cur=gDyn}
  if(EDIT&&SEL){cur=gDyn;el("circle",{cx:SEL.ref[SEL.kx||"x"],cy:SEL.ref.y,r:30,fill:"none",stroke:"#e0422a","stroke-width":2.5,"stroke-dasharray":"6 4"})}
  if(!skip)renderPanel();renderCards();

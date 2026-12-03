@@ -90,9 +90,9 @@ svg.nolit .lit{display:none}
    <div><b id="edSel">拖曳地圖上的物件來移動(帳篷、舞台、取餐點、報到攤位、成果展、打卡區、廁所、入口…)</b></div>
    <div class="edrow"><label>X <input id="edX" type="number" step="1"></label><label>Y <input id="edY" type="number" step="1"></label>
     <span id="edRot"><button id="edL" title="逆時針 15°">⟲</button><label><input id="edA" type="number" step="1"> °</label><button id="edR" title="順時針 15°">⟳</button></span></div>
-   <div class="edrow"><button id="edReset">復原預設位置</button><button id="edLay">版面 JSON(複製/貼上套用)</button><button id="edDl">下載 seatmap.json</button></div>
+   <div class="edrow"><button id="edReset">復原預設位置</button><button id="edLay">版面 JSON(複製/貼上套用)</button><button id="edDl">顯示 seatmap.json(複製)</button></div>
    <div id="edBox" hidden><textarea id="edTa" rows="6" style="width:100%"></textarea><button id="edApply">套用貼上的版面</button> <span id="edMsg" class="sum"></span></div>
-   <div class="sum">改動會自動存在這個瀏覽器。要讓報到系統/排位頁同步新位置,請按「下載 seatmap.json」交給我,或把「版面 JSON」貼給我。</div>
+   <div class="sum">改動會自動存在這個瀏覽器。要讓報到系統/排位頁同步新位置,請按「顯示 seatmap.json」複製後貼給我,或把「版面 JSON」貼給我。</div>
   </div>
   <div class="chips" id="chips"></div>
   <div id="mapwrap"><svg id="map" viewBox="0 0 2000 888" role="img" aria-label="場地配置圖"></svg></div>
@@ -570,7 +570,7 @@ function applyLayout(j){const d=typeof j==="string"?JSON.parse(j):j;
 $("edLay").onclick=()=>{$("edBox").hidden=false;$("edTa").value=layoutJSON();$("edTa").select()};
 $("edApply").onclick=()=>{try{applyLayout($("edTa").value);$("edMsg").textContent="已套用。"}catch(err){$("edMsg").textContent="格式不對:"+err.message}};
 $("edReset").onclick=()=>{if(!confirm("所有物件位置回到預設?(桌號、確認勾選不受影響)"))return;const d=defaults();CFG.tents.forEach((t,i)=>{t.x=d.tents[i].x;t.y=d.tents[i].y;t.th=d.tents[i].th});CFG.food.forEach((f,i)=>{f.x=d.food[i].x;f.y=d.food[i].y});CFG.admin.forEach((a,i)=>{a.x=d.admin[i].x;a.y=d.admin[i].y});CFG.pos=d.pos;CFG.market.gap=d.market.gap;save();SEL=null;renderMap();showSel()};
-$("edDl").onclick=()=>{const j=JSON.stringify(seatmapJSON(),null,1);try{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([j],{type:"application/json"}));a.download="seatmap.json";document.body.appendChild(a);a.click();a.remove()}catch(err){}$("edBox").hidden=false;$("edTa").value=j;$("edMsg").textContent="若沒有自動下載,請複製上面的內容。"};
+$("edDl").onclick=()=>{const j=JSON.stringify(seatmapJSON(),null,1);$("edBox").hidden=false;$("edTa").value=j;$("edTa").select();$("edMsg").textContent="請複製上面的內容貼給我(或存成 seatmap.json)。"};
 
 drawBase();renderMap();applyVB();
 </script>

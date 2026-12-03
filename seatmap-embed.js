@@ -15,7 +15,7 @@
  */
 (function (g) {
   "use strict";
-  var NS = "http://www.w3.org/2000/svg", TS = 8.2;
+  var NS = "http://www.w3.org/2000/svg", TS = 12;
   var VB0 = { x: 0, y: 0, w: 2000, h: 888 };
 
   function el(tag, a, txt, p) {
@@ -127,7 +127,7 @@ function venueBaseDraw(svg,pfx){
     tips.forEach(function (p, i) { var q = tips[(i + 1) % tips.length], c = ctl(p, q); d += " Q" + c[0] + " " + c[1] + " " + q[0] + " " + q[1]; });
     var g2 = el("g", { transform: "translate(" + t.x + " " + t.y + ") rotate(" + t.rot + ") scale(" + TS + ")" }, null, layer);
     el("path", { d: d + "Z", fill: "url(#smTent)", stroke: "#d4a22a", "stroke-width": 2.2, "vector-effect": "non-scaling-stroke", "stroke-linejoin": "round" }, null, g2);
-    text(layer, t.x, t.y - (isD ? (Math.abs(Math.sin(t.rot * Math.PI / 180)) > .7 ? 72 : 48) : 54) - 6, t.name, 15, "sm-halo");
+    text(layer, t.x, t.y - (isD ? (Math.abs(Math.sin(t.rot * Math.PI / 180)) > .7 ? 90 : 50) : 60) - 22, t.name, 15, "sm-halo");
   }
 
   function mount(container, data, opts) {
@@ -145,7 +145,7 @@ function venueBaseDraw(svg,pfx){
       var D = curData;
       // 市集
       (D.stalls || []).forEach(function (s) {
-        el("rect", { x: s.x - 12, y: s.y - 12, width: 24, height: 24, rx: 3, fill: "#2a8a4d", stroke: "#17582e", "stroke-width": 1.2 }, null, gItems);
+        el("rect", { x: s.x - 16.5, y: s.y - 12, width: 33, height: 24, rx: 3, fill: "#2a8a4d", stroke: "#17582e", "stroke-width": 1.2 }, null, gItems);
         text(gItems, s.x, s.y, s.no, 11, "sm-no");
         el("text", { x: s.x + 3.5, y: s.y - 16, "font-size": 10, "class": "sm-halo sm-fine", transform: "rotate(-90 " + (s.x + 3.5) + " " + (s.y - 16) + ")", "text-anchor": "start" }, s.name, gItems);
       });
@@ -162,13 +162,13 @@ function venueBaseDraw(svg,pfx){
       // 地標
       (D.landmarks || []).forEach(function (m) {
         if (m.key === "stage") { var g2 = el("g", { transform: "rotate(" + (m.rot || 0) + " " + m.x + " " + m.y + ")" }, null, gItems); el("rect", { x: m.x - m.w / 2, y: m.y - m.h / 2, width: m.w, height: m.h, rx: 8, fill: "url(#smStage)", stroke: "#0b5f8f", "stroke-width": 1.8 }, null, g2); el("text", { x: m.x, y: m.y + 8, "text-anchor": "middle", "font-size": 24, fill: "#fff", "font-weight": 700 }, "舞台", g2); }
-        else if (m.key === "exhA") { el("rect", { x: m.x - 5, y: m.y - 8.5, width: 10, height: 17, transform: "rotate(" + (m.rot || 0) + " " + m.x + " " + m.y + ")", rx: 1.5, fill: "#6a2fa3", stroke: "#fff", "stroke-width": 1.4 }, null, gItems); el("text", { x: m.x, y: m.y + 3.3, "text-anchor": "middle", "font-size": 9, fill: "#fff", "font-weight": 700 }, "A", gItems); }
-        else if (m.key === "exhB") { el("circle", { cx: m.x, cy: m.y, r: 9.4, fill: "#6a2fa3", stroke: "#fff", "stroke-width": 1.4 }, null, gItems); el("text", { x: m.x, y: m.y + 3.6, "text-anchor": "middle", "font-size": 10, fill: "#fff", "font-weight": 700 }, "B", gItems); }
-        else if (m.key === "gate") { el("path", { d: "M" + (m.x - 20) + " " + m.y + " A20 20 0 0 1 " + (m.x + 20) + " " + m.y, fill: "none", stroke: "#e0731e", "stroke-width": 8 }, null, gItems); text(gItems, m.x, m.y - 30, "入口", 15, "sm-halo"); }
-        else if (m.key === "wc") { el("rect", { x: m.x - 12, y: m.y - 10, width: 24, height: 20, rx: 3, fill: "#5c6168", stroke: "#fff", "stroke-width": 1.2 }, null, gItems); el("text", { x: m.x, y: m.y + 3, "text-anchor": "middle", "font-size": 8.5, fill: "#fff", "font-weight": 700 }, "WC", gItems); }
+        else if (m.key === "exhA") { el("rect", { x: m.x - 7, y: m.y - 11, width: 14, height: 22, transform: "rotate(" + (m.rot || 0) + " " + m.x + " " + m.y + ")", rx: 1.5, fill: "#6a2fa3", stroke: "#fff", "stroke-width": 1.4 }, null, gItems); el("text", { x: m.x, y: m.y + 3.3, "text-anchor": "middle", "font-size": 9, fill: "#fff", "font-weight": 700 }, "A", gItems); }
+        else if (m.key === "exhB") { el("circle", { cx: m.x, cy: m.y, r: 12, fill: "#6a2fa3", stroke: "#fff", "stroke-width": 1.4 }, null, gItems); el("text", { x: m.x, y: m.y + 3.6, "text-anchor": "middle", "font-size": 10, fill: "#fff", "font-weight": 700 }, "B", gItems); }
+        else if (m.key === "gate") { el("path", { d: "M" + (m.x - 30) + " " + m.y + " A30 30 0 0 1 " + (m.x + 30) + " " + m.y, fill: "none", stroke: "#e0731e", "stroke-width": 8 }, null, gItems); text(gItems, m.x, m.y - 42, "入口", 15, "sm-halo"); }
+        else if (m.key === "wc") { el("rect", { x: m.x - 15, y: m.y - 12, width: 30, height: 24, rx: 3, fill: "#5c6168", stroke: "#fff", "stroke-width": 1.2 }, null, gItems); el("text", { x: m.x, y: m.y + 3, "text-anchor": "middle", "font-size": 8.5, fill: "#fff", "font-weight": 700 }, "WC", gItems); }
         else if (m.key === "P") { el("rect", { x: m.x - 18, y: m.y - 18, width: 36, height: 36, rx: 6, fill: "#1f3b5c", stroke: "#fff", "stroke-width": 1.5 }, null, gItems); el("text", { x: m.x, y: m.y + 7, "text-anchor": "middle", "font-size": 18, fill: "#fff", "font-weight": 700 }, "P", gItems); }
-        else if (m.key === "art") { el("rect", { x: m.x - 15, y: m.y - 15, width: 30, height: 30, rx: 4, fill: "#6aa37a", stroke: "#3f7a56", "stroke-width": 2 }, null, gItems); text(gItems, m.x, m.y + 27, "裝置藝術", 12, "sm-halo sm-fine"); }
-        else if (m.key === "cam") { el("rect", { x: m.x - 16, y: m.y - 4.5, width: 32, height: 9, transform: "rotate(" + (m.rot || 0) + " " + m.x + " " + m.y + ")", rx: 1.5, fill: "#1f7fd6", stroke: "#fff", "stroke-width": 1.2 }, null, gItems); }
+        else if (m.key === "art") { el("rect", { x: m.x - 15, y: m.y - 15, width: 30, height: 30, rx: 4, fill: "#6aa37a", stroke: "#3f7a56", "stroke-width": 2 }, null, gItems); text(gItems, m.x + 22, m.y, "裝置藝術", 12, "sm-halo sm-fine", "start"); }
+        else if (m.key === "cam") { el("rect", { x: m.x - 24, y: m.y - 5, width: 48, height: 10, transform: "rotate(" + (m.rot || 0) + " " + m.x + " " + m.y + ")", rx: 1.5, fill: "#1f7fd6", stroke: "#fff", "stroke-width": 1.2 }, null, gItems); }
       });
       (D.zones || []).forEach(function (z) { el("circle", { cx: z.x, cy: z.y, r: z.r, fill: "#ffd27a", opacity: .35, stroke: "#e0a63a", "stroke-width": 1.5, "stroke-dasharray": "5 4" }, null, gItems); });
       // 星芒帳
@@ -179,14 +179,14 @@ function venueBaseDraw(svg,pfx){
         if (t.x == null) return; // 位置未定的桌子(如 C 區):可用桌號查詢,但地圖上不畫
         var f = !!t.number, st = statusFn ? statusFn(t) : null, g2 = el("g", { "class": "sm-t", "data-id": t.id }, null, gItems);
         if (t.kind === "beach") {
-          for (var i = 0; i < 4; i++) { var a = i * Math.PI / 2 + Math.PI / 4; el("circle", { cx: t.x + 5.6 * Math.cos(a), cy: t.y + 5.6 * Math.sin(a), r: 2.1, fill: "#f1f1ee", stroke: "#7b7f86", "stroke-width": .7 }, null, g2); }
-          el("circle", { "class": "sm-top", cx: t.x, cy: t.y, r: 3.7, fill: st ? st.fill : (f ? "#eaf7ef" : "#fff"), stroke: st ? st.stroke : (f ? "#2f8f5b" : "#7f8793"), "stroke-width": 1.3, "stroke-dasharray": (f || st) ? "none" : "2 1.5" }, null, g2);
+          for (var i = 0; i < 4; i++) { var a = i * Math.PI / 2 + Math.PI / 4; el("circle", { cx: t.x + 8 * Math.cos(a), cy: t.y + 8 * Math.sin(a), r: 3, fill: "#f1f1ee", stroke: "#7b7f86", "stroke-width": .7 }, null, g2); }
+          el("circle", { "class": "sm-top", cx: t.x, cy: t.y, r: 5.4, fill: st ? st.fill : (f ? "#eaf7ef" : "#fff"), stroke: st ? st.stroke : (f ? "#2f8f5b" : "#7f8793"), "stroke-width": 1.3, "stroke-dasharray": (f || st) ? "none" : "2 1.5" }, null, g2);
         } else {
           var gg = el("g", { transform: "translate(" + t.x + " " + t.y + ") rotate(" + t.rot + ") scale(" + TS + ")" }, null, g2);
           for (var k = -1; k <= 1; k++) { el("circle", { cx: k * .6, cy: -.62, r: .24, fill: "#8aa6cf", stroke: "#3d5a85", "stroke-width": .05 }, null, gg); el("circle", { cx: k * .6, cy: .62, r: .24, fill: "#8aa6cf", stroke: "#3d5a85", "stroke-width": .05 }, null, gg); }
           el("rect", { x: -.9, y: -.3, width: 1.8, height: .6, fill: st ? st.fill : (f ? "#eaf7ef" : "#fff"), stroke: st ? st.stroke : (f ? "#2f8f5b" : "#7f8793"), "stroke-width": 1.3, "vector-effect": "non-scaling-stroke", "stroke-dasharray": (f || st) ? "none" : "2 1.5" }, null, gg);
         }
-        if (f) el("text", { x: t.x, y: t.y + (st && st.label ? -.2 : 1.1), "text-anchor": "middle", "font-size": 3.3, "class": "sm-no sm-nz" }, numberOf(t), g2);
+        if (f) el("text", { x: t.x, y: t.y + (st && st.label ? -.2 : 1.1), "text-anchor": "middle", "font-size": 4.4, "class": "sm-no sm-nz" }, numberOf(t), g2);
         if (st && st.label) el("text", { x: t.x, y: t.y + 3, "text-anchor": "middle", "font-size": 2.9, "class": "sm-no sm-nz" }, st.label, g2);
         g2.addEventListener("click", function (e) { e.stopPropagation(); if (clickCb && !moved) clickCb(t); });
       });

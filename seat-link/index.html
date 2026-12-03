@@ -109,6 +109,8 @@ body.fs .panel{position:fixed;right:10px;top:56px;z-index:61;width:min(340px,92v
  <aside class="panel" id="panel">
   <h2>座位排位</h2>
   <p class="sum" id="seatSum"></p>
+  <p class="sum" id="recSt" style="font-weight:600"></p>
+  <div class="btnrow"><button id="recAll">⬆ 全部同步到試算表</button></div>
   <div class="btnrow"><button id="linkBtn">🔗 連動試算表(讀取名單)</button></div>
   <div id="seatForm"></div>
   <details class="sp"><summary>找人 / 匯出入</summary>
@@ -493,7 +495,7 @@ function renderPanel(){
  const no=CFG.tableNo[tb.id]||tb.id,idx=A.findIndex(t=>t.id===tb.id),dups=nameIndex();
  const h=document.createElement("div");h.className="sf-h";h.innerHTML=`<b>${no}</b><span class="sum" style="margin:0">${tb.area}・${tb.group}・${tb.seats} 席(${filled(tb.id)}/${tb.seats})</span>`;F.appendChild(h);
  const arr=seatArr(tb.id,tb.seats);
- const save1=()=>{const a=[...F.querySelectorAll(".seat")].map(r=>({n:r.querySelector(".nn").value.trim(),u:r.querySelector(".uu").value.trim()}));if(a.every(x=>!x.n&&!x.u))delete SEATS[tb.id];else SEATS[tb.id]=a;saveSeats();renderMap(true);const t2=h.querySelector("span");t2.textContent=`${tb.area}・${tb.group}・${tb.seats} 席(${filled(tb.id)}/${tb.seats})`;
+ const save1=()=>{const a=[...F.querySelectorAll(".seat")].map(r=>({n:r.querySelector(".nn").value.trim(),u:r.querySelector(".uu").value.trim()}));if(a.every(x=>!x.n&&!x.u))delete SEATS[tb.id];else SEATS[tb.id]=a;saveSeats();recSync(tb);renderMap(true);const t2=h.querySelector("span");t2.textContent=`${tb.area}・${tb.group}・${tb.seats} 席(${filled(tb.id)}/${tb.seats})`;
   $("seatSum").textContent=`已排 ${A.reduce((q,t)=>q+filled(t.id),0)} / ${tot} 席・${A.filter(t=>filled(t.id)>0).length} 桌有人`;
   F.querySelectorAll(".seat").forEach((r,i)=>{const k=a[i].n,d=nameIndex()[k];r.classList.toggle("dup",!!(k&&d&&d.length>1))});warn()};
  const warnEl=document.createElement("div");warnEl.className="sf-warn";
@@ -505,7 +507,7 @@ function renderPanel(){
  const nav=document.createElement("div");nav.className="sf-nav";
  const mk=(t,fn)=>{const b=document.createElement("button");b.textContent=t;b.onclick=fn;nav.appendChild(b)};
  mk("‹ 上一桌",()=>selectTable(A[(idx-1+A.length)%A.length].id,true));mk("下一桌 ›",()=>selectTable(A[(idx+1)%A.length].id,true));
- mk("清空此桌",()=>{delete SEATS[tb.id];saveSeats();renderMap(true);renderPanel()});mk("取消選取",()=>{SELT=null;HL=null;renderMap(true);renderPanel()});
+ mk("清空此桌",()=>{delete SEATS[tb.id];saveSeats();recSync(tb);renderMap(true);renderPanel()});mk("取消選取",()=>{SELT=null;HL=null;renderMap(true);renderPanel()});
  F.appendChild(nav);
  const first=F.querySelector(".nn");if(first&&!document.activeElement.closest("#seatForm")&&!matchMedia("(pointer:coarse)").matches)first.focus()}
 function csvText(){const rows=[["桌號","桌位ID","席次","姓名","單位"]];allTables().forEach(t=>{(SEATS[t.id]||[]).forEach((x,i)=>{if(x&&(x.n||x.u))rows.push([CFG.tableNo[t.id]||t.id,t.id,i+1,x.n||"",x.u||""])})});return rows.map(r=>r.map(c=>/[",\n]/.test(String(c))?'"'+String(c).replace(/"/g,'""')+'"':c).join(",")).join("\n")}
@@ -574,6 +576,34 @@ window.addEventListener("keydown",e=>{if(e.key==="Escape"&&wrap.classList.contai
 
 // ═════════════ 連動試算表(Google Sheets 連接器;用目前檢視者的 Google 帳號讀寫)═════════════
 const SH_MAIN="1YFzOTEuPOweSapBJX6DsC8ck7jna7UtptxNRvuWWFpM",SH_PUB="10gYr1y82v3u7ruG71K3k0fFAkFUFhUyTAEquri4xNLg",SRV="Google Sheets";
+
+/* ===== 手動填寫 → 自動記錄到試算表「排位紀錄」分頁(每席一列,固定位置) ===== */
+const REC_TAB="排位紀錄",_recT={},_recQ=new Set();let _recBusy=false;
+function recSet(t,bad){const e=document.getElementById("recSt");if(e){e.textContent=t;e.style.color=bad?"#b3261e":"#2e7d32"}}
+function recOffsets(){const o={};let r=2;allTables().forEach(t=>{o[t.id]=r;r+=t.seats});return{o,end:r-1}}
+function recRows(t){const a=seatArr(t.id,t.seats);return a.map((x,i)=>[CFG.tableNo[t.id]||t.id,t.id,i+1,x.n,x.u])}
+function recSync(tb){_recQ.add(tb.id);clearTimeout(_recT.t);recSet("⏳ 等待寫入試算表…");_recT.t=setTimeout(recFlush,900)}
+async function recFlush(){
+ if(_recBusy){_recT.t=setTimeout(recFlush,700);return}
+ _recBusy=true;const ids=[..._recQ];_recQ.clear();
+ try{
+  const {o}=recOffsets(),T=allTables();
+  for(const id of ids){const t=T.find(x=>x.id===id);if(!t)continue;
+   const r=o[id];await mcpTool("update_values",{spreadsheetId:SH_MAIN,range:`${REC_TAB}!A${r}:E${r+t.seats-1}`,values:recRows(t)})}
+  await recHeader();
+  recSet("✔ 已記錄到試算表「"+REC_TAB+"」 "+new Date().toLocaleTimeString())
+ }catch(e){ids.forEach(i=>_recQ.add(i));recSet("✖ 沒記錄到試算表:"+(e&&e.message||e)+"。請確認試算表有名為「"+REC_TAB+"」的分頁,且已連接 Google Sheets",true)}
+ _recBusy=false}
+async function recHeader(){await mcpTool("update_values",{spreadsheetId:SH_MAIN,range:`${REC_TAB}!A1:E1`,values:[["桌號","桌位ID","席次","姓名","單位"]]})}
+async function recAll(){
+ if(_recBusy)return;_recBusy=true;recSet("⏳ 全部寫入中…");
+ try{const rows=[];allTables().forEach(t=>rows.push(...recRows(t)));
+  await recHeader();
+  await mcpTool("update_values",{spreadsheetId:SH_MAIN,range:`${REC_TAB}!A2:E${rows.length+1}`,values:rows});
+  recSet(`✔ 已同步全部 ${rows.length} 席到「${REC_TAB}」`)
+ }catch(e){recSet("✖ 同步失敗:"+(e&&e.message||e)+"。請確認試算表有「"+REC_TAB+"」分頁",true)}
+ _recBusy=false}
+document.getElementById("recAll").onclick=recAll;
 let _mcp=null;
 async function mcpTool(tool,input){
  if(!_mcp&&window.claude&&claude.use)_mcp=await claude.use("mcp");

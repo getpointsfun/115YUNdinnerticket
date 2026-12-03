@@ -17,8 +17,10 @@ h1{font-size:18px;margin:2px 0 0}
 .tools{margin:0 0 6px}.tools button{min-height:42px;min-width:46px;font-size:16px}
 .chips{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:4px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
 .chips button{white-space:nowrap;min-height:40px;font-size:14px;flex:none}
-#mapwrap{height:calc(100vh - 250px);height:calc(100dvh - 250px);min-height:240px;max-height:none}
-body.haspend #mapwrap{height:calc(100vh - 345px);height:calc(100dvh - 345px)}
+#mapwrap{height:calc(100vh - 205px);height:calc(100dvh - 205px);min-height:260px;max-height:none}
+body[data-tab=map] h1{display:none}
+body[data-tab=map] main{padding-top:4px}
+body.haspend #mapwrap{height:calc(100vh - 335px);height:calc(100dvh - 335px)}
 body[data-tab=list] .mapcard{position:absolute;left:-300vw;top:0;width:calc(100vw - 20px);visibility:hidden;pointer-events:none}
 body[data-tab=map] .panel{display:none}
 .panel{position:static;max-height:none;border-radius:12px;padding:10px;margin-top:6px}
@@ -56,11 +58,11 @@ s=s.replace('<div class="hint">滾輪或雙指縮放','<div id="tbrief"></div>\n
 js=r'''
 /* ===== 手機版:分頁(名單/地圖)、底部「已選的人」排入列、提示 ===== */
 (function(){
- const nav=document.createElement("nav");nav.id="mnav";nav.innerHTML='<button data-t="list">📋 名單</button><button data-t="map">🗺 地圖</button>';
+ const nav=document.createElement("nav");nav.id="mnav";nav.innerHTML='<button data-t="map">🗺 地圖</button><button data-t="list" id="navList">📋 名單</button>';
  const pb=document.createElement("div");pb.id="pendBar";pb.hidden=true;
  const tt=document.createElement("div");tt.id="mtoast";tt.hidden=true;
  document.body.append(pb,nav,tt);
- let tab="list",lastPend=null,barFor=null,lastMsg="",lastWarn="",tmr=0,inp=null;
+ let tab="map",target="",lastPend=null,barFor=null,lastMsg="",lastWarn="",tmr=0,inp=null;
  function setTab(t){tab=t;document.body.dataset.tab=t;nav.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.t===t));if(t==="map")requestAnimationFrame(()=>{applyVB()});else window.scrollTo(0,0)}
  nav.onclick=e=>{const b=e.target.closest("button");if(b)setTab(b.dataset.t)};
  function toast(t,warn){if(!t)return;tt.textContent=t;tt.className=warn?"warn":"";tt.hidden=false;clearTimeout(tmr);tmr=setTimeout(()=>{tt.hidden=true},warn?6000:2600)}
@@ -79,14 +81,16 @@ js=r'''
   const cs=document.createElement("div");cs.className="cs";
   for(let n=1;n<=EXTRA_N;n++){const k="C"+String(n).padStart(2,"0"),b=document.createElement("button");b.textContent=`${k} ${LINK.cnt[k]||0}/${LINK.seats[k]||4}`;b.onclick=()=>{inp.value=k;hn.textContent=tableInfo(k)};cs.append(b)}
   pb.append(t,r,hn,cs);
+  if(target){inp.value=target;hn.textContent=tableInfo(target);target=""}
  }
  function brief(){
   const box=document.getElementById("tbrief");if(!box)return;box.innerHTML="";
   if(!(LINK.on&&LINK.loaded)||LINK.pend||!SELT)return;
   const tb=tableById(SELT),no=tb&&tkey(CFG.tableNo[tb.id]);if(!no)return;
   const b=document.createElement("b");b.textContent=tableInfo(no);box.append(b);
+  const add=document.createElement("button");add.textContent="＋ 排入一位來賓";add.style.cssText="margin:6px 0;min-height:44px;width:100%;border-radius:10px;border:1px solid var(--acc);background:var(--acc);color:#fff;font-size:15px";add.onclick=()=>{target=no;setTab("list");toast("選一位要排入 "+no+" 的來賓")};box.append(add);
   const here=LINK.people.filter(p=>p.table===no);
-  if(!here.length){const e=document.createElement("div");e.className="sum";e.textContent="這桌還沒有人。先到「名單」選一位,再點這張桌子。";box.append(e)}
+  if(!here.length){const e=document.createElement("div");e.className="sum";e.textContent="這桌還沒有人。";box.append(e)}
   here.forEach(p=>{const r=document.createElement("div");r.className="r";const s=document.createElement("span");s.textContent=`${p.name||p.code}・${p.cat} ×${p.size}`;const m=document.createElement("button");m.textContent="移出";m.disabled=LINK.busy;m.onclick=()=>{LINK.pend=p;linkAssign("")};r.append(s,m);box.append(r)});
  }
  function sync(){
@@ -94,10 +98,11 @@ js=r'''
   document.body.classList.toggle("haspend",!!p);pb.hidden=!p;
   if(p){if(barFor!==p)buildBar(p);const g=document.getElementById("pbGo");if(g)g.disabled=LINK.busy;const m=document.getElementById("pbMv");if(m)m.disabled=LINK.busy}
   else barFor=null;
-  if(p&&!lastPend)setTab("map");else if(!p&&lastPend)setTab("list");
+  if(p&&!lastPend)setTab("map");else if(!p&&lastPend)setTab("map");
   lastPend=p;
   if(LINK.msg!==lastMsg){lastMsg=LINK.msg;if(/→|本來就在/.test(LINK.msg||""))toast("✔ "+LINK.msg)}
   if(LINK.warn!==lastWarn){lastWarn=LINK.warn;if(LINK.warn)toast(LINK.warn,true)}
+  const nl=document.getElementById("navList");if(nl){const un=LINK.loaded?LINK.people.filter(x=>!x.table&&x.size>0).length:0;nl.textContent=LINK.loaded?`📋 名單(未排 ${un})`:"📋 名單"}
   brief();
  }
  const _rp=renderPanel;renderPanel=function(){_rp.apply(this,arguments);sync()};
@@ -107,7 +112,9 @@ js=r'''
   if(LINK.on&&LINK.pend){const n=CFG.tableNo[id];if(n&&inp){inp.value=tkey(n);const h=document.getElementById("pbHint");if(h)h.textContent=tableInfo(tkey(n));HL=id;renderMap(true);return}}
   _st(id,zoom);
  };
- setTab("list");sync();
+ setTab("map");sync();
+ // 一開始放大到用餐區(舞台前沙灘桌+星芒帳),直立手機才不會上下留白;「全區」按鈕可看整張圖
+ requestAnimationFrame(()=>{const r=ratio(),w=640;vb={x:1100-w/2,y:530-w*r/2,w:w,h:w*r};applyVB()});
  // 手機版直接進入連動模式(第一次會請你同意使用 Google Sheets)
  setTimeout(()=>{if(!LINK.on)document.getElementById("linkBtn").click()},300);
 })();

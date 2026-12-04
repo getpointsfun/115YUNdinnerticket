@@ -1,0 +1,195 @@
+<title>拍攝日點餐單</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<style>
+/* Layout: single column order sheet; form on top, live tally and list below */
+:root{--bg:#f4f7f6;--panel:#ffffff;--fg:#17302b;--mute:#5d726d;--line:#d5e0dd;--accent:#0f766e;--accent-fg:#ffffff;--warn:#b42318;--chip:#e3f0ed;--font:'Noto Sans TC','PingFang TC','Microsoft JhengHei',system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1b19;--panel:#162825;--fg:#e4f0ed;--mute:#9bb1ac;--line:#2a403b;--accent:#4fd1c0;--accent-fg:#06201c;--warn:#ff8a7a;--chip:#1f3833;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1b19;--panel:#162825;--fg:#e4f0ed;--mute:#9bb1ac;--line:#2a403b;--accent:#4fd1c0;--accent-fg:#06201c;--warn:#ff8a7a;--chip:#1f3833;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--font);font-size:16px;line-height:1.5;padding-block:20px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+main{max-width:720px;margin:0 auto;display:grid;gap:16px}
+h1{font-size:1.6rem;margin:0;text-wrap:balance}
+h2{font-size:1.05rem;margin:0 0 10px}
+.sub{color:var(--mute);margin:4px 0 0}
+section{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;min-width:0}
+.info{white-space:pre-wrap;overflow-wrap:anywhere}
+form{display:grid;gap:12px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:480px){.row{grid-template-columns:1fr}}
+label{display:grid;gap:4px;font-size:.9rem;color:var(--mute);min-width:0}
+input,textarea,select{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-width:0;width:100%;box-sizing:border-box}
+input:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--fg);padding:9px 14px}
+button.primary{background:var(--accent);color:var(--accent-fg);border-color:var(--accent);font-weight:700}
+button.small{padding:4px 10px;font-size:.85rem}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.tally{display:grid;gap:6px;margin:0;padding:0;list-style:none}
+.tally li{display:flex;justify-content:space-between;gap:12px;background:var(--chip);border-radius:8px;padding:8px 12px}
+.tally b{white-space:nowrap}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:420px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}
+th{font-size:.85rem;color:var(--mute);font-weight:500}
+td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+.msg{color:var(--mute)}.err{color:var(--warn)}
+.tot{display:flex;justify-content:space-between;margin-top:10px;font-weight:700;font-variant-numeric:tabular-nums}
+</style>
+<main>
+  <header>
+    <h1 id="title">拍攝日點餐單</h1>
+    <p class="sub" id="status">載入中…</p>
+  </header>
+
+  <section id="infoBox" hidden>
+    <h2>今天的餐點說明</h2>
+    <div class="info" id="info"></div>
+    <div id="infoEdit" hidden style="margin-top:12px">
+      <form id="infoForm">
+        <label for="infoTitle">標題<input id="infoTitle" maxlength="60"></label>
+        <label for="infoText">餐廳、菜單、截止時間<textarea id="infoText" rows="5" maxlength="1500" placeholder="例如：便當店名稱、菜單與價錢、11:00 前點完"></textarea></label>
+        <div class="bar"><button class="primary" type="submit">儲存說明</button><span class="msg" id="infoMsg"></span></div>
+      </form>
+    </div>
+  </section>
+
+  <section id="formBox" hidden>
+    <h2>我要點餐</h2>
+    <form id="orderForm">
+      <label for="menu">從菜單選（選了會自動帶入餐點與價錢）<select id="menu"><option value="">自訂餐點</option></select></label>
+      <div class="row">
+        <label for="name">姓名<input id="name" required maxlength="20" autocomplete="name"></label>
+        <label for="item">餐點<input id="item" required maxlength="60" placeholder="例如：雞腿飯"></label>
+      </div>
+      <div class="row">
+        <label for="qty">份數<input id="qty" type="number" min="1" max="20" value="1" required></label>
+        <label for="price">單價（元，可不填）<input id="price" type="number" min="0" max="9999" inputmode="numeric"></label>
+      </div>
+      <label for="note">備註<input id="note" maxlength="80" placeholder="不要香菜、飯少、微辣"></label>
+      <div class="bar"><button class="primary" type="submit" id="save">送出我的餐點</button><button type="button" id="del" hidden>取消我的訂單</button><span class="msg" id="formMsg"></span></div>
+    </form>
+  </section>
+
+  <section id="tallyBox" hidden>
+    <h2>統計（給店家）</h2>
+    <ul class="tally" id="tally"></ul>
+    <div class="tot"><span id="totQty"></span><span id="totMoney"></span></div>
+    <div class="bar" style="margin-top:12px"><button type="button" id="copy">複製統計文字</button><span class="msg" id="copyMsg"></span></div>
+  </section>
+
+  <section id="listBox" hidden>
+    <h2>大家點了什麼</h2>
+    <div class="tw"><table><thead><tr><th>姓名</th><th>餐點</th><th>份</th><th>金額</th><th>備註</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
+    <p class="msg" id="empty">目前還沒有人點餐。</p>
+  </section>
+</main>
+
+<script>
+(function(){
+  var $=function(id){return document.getElementById(id)};
+  var DEFAULT_TITLE='拍攝日點餐單';
+  var DEFAULT_INFO='吉日盒食（新莊）\n電話：(02)2990-1235\n地址：新北市新莊區中和街186巷25號\n從下方選單挑餐點，價錢會自動帶入；沒有的品項可以自己輸入。';
+  var MENU={'熟成咖哩餐盒':[['牛五花咖哩餐盒',160],['豬五花咖哩餐盒',150],['秘製香料烤雞腿咖哩餐盒',160],['低溫香料雞胸咖哩餐盒',160],['唐揚炸雞咖哩餐盒',150],['厚切豬排咖哩餐盒',165],['日式圓茄蔬食咖哩餐盒',160]],
+    '經典餐盒':[['牛肉壽喜燒餐盒',140],['豬肉壽喜燒餐盒',130],['脆皮甜心多汁雞餐盒',135],['雞肉親子丼餐盒',140],['蔥鹽醬低溫雞胸餐盒',140],['日式炸豬排餐盒',145],['秘製香料烤雞腿餐盒',140],['蔥鹽醬烤燒鱸魚餐盒',175],['海陸雙拼餐盒',195],['日式圓茄蔬食餐盒',140]],
+    '單點':[['唐揚炸雞',70],['低溫雞胸肉',60],['秘製烤雞腿',80],['日式炸豬排',80],['黃金泡菜',35],['溏心蛋',25],['起司可樂餅',45],['蔬菜可樂餅',40],['胡麻花椰菜',50],['炸牡蠣（3顆）',105]],
+    '飲料':[['可樂',30],['雪碧',30],['無糖綠茶',30],['可爾必思',30],['美粒果',30]]};
+  (function(){var sel=document.getElementById('menu');Object.keys(MENU).forEach(function(g){var og=document.createElement('optgroup');og.label=g;MENU[g].forEach(function(m){var o=document.createElement('option');o.value=m[0]+'|'+m[1];o.textContent=m[0]+'　'+m[1]+' 元';og.appendChild(o)});sel.appendChild(og)});
+    sel.addEventListener('change',function(){if(!sel.value)return;var p=sel.value.split('|');document.getElementById('item').value=p[0];document.getElementById('price').value=p[1]})})();
+  var st={db:null,uid:null,owner:false,orders:[]};
+  function money(n){return 'NT$ '+n.toLocaleString('en-US')}
+  function setStatus(t,err){var s=$('status');s.textContent=t;s.className='sub'+(err?' err':'')}
+
+  async function start(){
+    var user=null,db=null;
+    try{user=await claude.use('user')}catch(e){}
+    try{db=await claude.use('db')}catch(e){}
+    if(!db||!user){setStatus('請先登入 Claude 再開啟這個頁面，才能點餐。',true);return}
+    st.db=db;
+    try{st.uid=await user.id();st.owner=await user.isOwner()}catch(e){}
+    if(!st.uid){setStatus('無法辨識你的身分，請重新整理。',true);return}
+    setStatus('填好姓名與餐點，送出就會同步給大家。');
+    ['infoBox','formBox','tallyBox','listBox'].forEach(function(i){$(i).hidden=false});
+    if(st.owner)$('infoEdit').hidden=false;
+    try{var saved=localStorage.getItem('lunch-name');if(saved)$('name').value=saved}catch(e){}
+
+    var t=setTimeout(function(){setStatus('連線較慢，請稍候或重新整理。',true)},10000);
+    db.doc('meta/info').onSnapshot(function(d){clearTimeout(t);renderInfo(d.exists?d.data():{})},function(){});
+    db.collection('orders').onSnapshot(function(snap){
+      clearTimeout(t);
+      st.orders=snap.docs.map(function(d){var o=d.data()||{};o._id=d.id;return o});
+      render();
+    },function(e){setStatus('讀取訂單失敗：'+(e&&e.message||'未知錯誤'),true)});
+  }
+
+  function renderInfo(m){
+    $('title').textContent=m.title||DEFAULT_TITLE;
+    document.title=m.title||DEFAULT_TITLE;
+    $('info').textContent=m.text||DEFAULT_INFO;
+    if(st.owner&&document.activeElement!==$('infoText')&&document.activeElement!==$('infoTitle')){$('infoTitle').value=m.title||'';$('infoText').value=m.text||DEFAULT_INFO}
+  }
+
+  function render(){
+    var rows=$('rows');rows.textContent='';
+    var list=st.orders.slice().sort(function(a,b){return (a.at||0)-(b.at||0)});
+    $('empty').hidden=list.length>0;
+    var groups={},totalQ=0,totalM=0;
+    list.forEach(function(o){
+      var q=Number(o.qty)||1,p=Number(o.price)||0;
+      totalQ+=q;totalM+=q*p;
+      var key=(o.item||'')+(o.note?'（'+o.note+'）':'');
+      groups[key]=(groups[key]||0)+q;
+      var tr=document.createElement('tr');
+      [o.name,o.item,String(q),p?money(q*p):'',o.note||''].forEach(function(v,i){
+        var td=document.createElement('td');if(i===2||i===3)td.className='n';td.textContent=v||'';tr.appendChild(td)});
+      var td=document.createElement('td');
+      if(o._id===st.uid||st.owner){
+        var b=document.createElement('button');b.type='button';b.className='small';b.textContent=o._id===st.uid?'修改':'刪除';
+        b.onclick=function(){
+          if(o._id===st.uid){fill(o);window.scrollTo({top:0,behavior:'smooth'})}
+          else removeDoc(o._id);
+        };
+        td.appendChild(b);
+      }
+      tr.appendChild(td);rows.appendChild(tr);
+    });
+    var ul=$('tally');ul.textContent='';
+    Object.keys(groups).forEach(function(k){
+      var li=document.createElement('li'),a=document.createElement('span'),b=document.createElement('b');
+      a.textContent=k;b.textContent='× '+groups[k];li.appendChild(a);li.appendChild(b);ul.appendChild(li)});
+    if(!list.length){var li=document.createElement('li');li.textContent='尚無訂單';ul.appendChild(li)}
+    $('totQty').textContent='共 '+totalQ+' 份，'+list.length+' 人';
+    $('totMoney').textContent=totalM?money(totalM):'';
+    var mine=st.orders.filter(function(o){return o._id===st.uid})[0];
+    $('del').hidden=!mine;
+    $('save').textContent=mine?'更新我的餐點':'送出我的餐點';
+    if(mine&&!st.filled){fill(mine);st.filled=true}
+    st.groups=groups;st.totalQ=totalQ;st.totalM=totalM;
+  }
+
+  function fill(o){$('name').value=o.name||'';$('item').value=o.item||'';$('qty').value=o.qty||1;$('price').value=o.price||'';$('note').value=o.note||''}
+  async function removeDoc(id){try{await st.db.doc('orders/'+id).delete()}catch(e){$('formMsg').textContent='刪除失敗';$('formMsg').className='err'}}
+
+  $('orderForm').addEventListener('submit',async function(ev){
+    ev.preventDefault();
+    var name=$('name').value.trim(),item=$('item').value.trim();
+    if(!name||!item)return;
+    var data={name:name,item:item,qty:Math.max(1,Math.min(20,parseInt($('qty').value,10)||1)),price:Math.max(0,parseInt($('price').value,10)||0),note:$('note').value.trim(),at:Date.now()};
+    var m=$('formMsg');m.className='msg';m.textContent='送出中…';
+    try{await st.db.doc('orders/'+st.uid).set(data);m.textContent='已送出，可以隨時回來修改。';try{localStorage.setItem('lunch-name',name)}catch(e){}}
+    catch(e){m.className='err';m.textContent='送出失敗：'+(e&&e.message||'請重試')}
+  });
+  $('del').addEventListener('click',function(){removeDoc(st.uid);$('orderForm').reset();$('qty').value=1;st.filled=false;$('formMsg').textContent='已取消你的訂單。'});
+  $('infoForm').addEventListener('submit',async function(ev){
+    ev.preventDefault();var m=$('infoMsg');m.className='msg';m.textContent='儲存中…';
+    try{await st.db.doc('meta/info').set({title:$('infoTitle').value.trim(),text:$('infoText').value.trim()});m.textContent='已儲存'}
+    catch(e){m.className='err';m.textContent='儲存失敗：'+(e&&e.message||'請重試')}
+  });
+  $('copy').addEventListener('click',async function(){
+    var lines=Object.keys(st.groups||{}).map(function(k){return k+' × '+st.groups[k]});
+    var txt=(document.title||DEFAULT_TITLE)+'\n'+lines.join('\n')+'\n共 '+(st.totalQ||0)+' 份'+(st.totalM?'，'+money(st.totalM):'');
+    var m=$('copyMsg');
+    try{await navigator.clipboard.writeText(txt);m.textContent='已複製'}
+    catch(e){var ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');m.textContent='已複製'}catch(_){m.textContent='請手動複製下方文字：'+txt}ta.remove()}
+  });
+  start();
+})();
+</script>

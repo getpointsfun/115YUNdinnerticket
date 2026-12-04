@@ -872,6 +872,48 @@ function writeLogs_(logs) {
   sh.getRange(r, 1, logs.length, 1).setNumberFormat('yyyy/MM/dd HH:mm:ss');
 }
 
+/** 現場先到先坐:「設定」分頁 自動入座 = 是 時,報到的人若這組還沒有桌次,就依「桌位」順序排進第一張放得下整組的桌。
+ *  略過區域(預設:舞台前桌、星芒帳 1、星芒帳 2,這些是主辦預先安排好的):設定「自動入座略過區域」,用逗號分隔。
+ *  寫入位置與排位頁相同:貴賓寫「名單」桌次欄(票券公式自動跟著變)、民眾寫票券並同步民眾來源試算表。任何錯誤都不影響報到。 */
+function autoSeatOn_() { return /^(是|on|yes|true|1)$/i.test(String(getSetting_('自動入座') || '').trim()); }
+function autoSeat_(d, t) {
+  var skip = String(getSetting_('自動入座略過區域') || '舞台前桌,星芒帳 1,星芒帳 2').split(/[,,、]/).map(function (s) { return s.trim(); }).filter(String);
+  var members = d.list.filter(function (x) { return x.party === t.party && !String(x.table).trim(); });
+  if (!members.length) return null;
+  var used = {};
+  d.list.forEach(function (x) { var k = tableKey_(x.table); if (k) used[k] = (used[k] || 0) + 1; });
+  var pick = '', tb = readTables_(), i;
+  for (i = 0; i < tb.length; i++) {
+    var z = tb[i].zone;
+    if (skip.some(function (s) { return z.indexOf(s) === 0; })) continue;
+    if (tb[i].seats - (used[tb[i].k] || 0) >= members.length) { pick = tb[i].k; break; }
+  }
+  if (!pick) return null;
+  var formulaParty = false, codes = [];
+  members.forEach(function (x) {
+    var cell = d.sh.getRange(x.row, 7);
+    if (cell.getFormula()) formulaParty = true; else cell.setNumberFormat('@').setValue(pick);
+    x.table = pick; codes.push(x.code);
+  });
+  if (formulaParty) {
+    var gs = ss_().getSheetByName(SHEET.GUESTS);
+    if (gs && gs.getLastRow() >= 2) {
+      var ids = gs.getRange(2, 1, gs.getLastRow() - 1, 1).getValues();
+      for (i = 0; i < ids.length; i++) if (norm_(ids[i][0]) === norm_(t.party)) { gs.getRange(i + 2, 5).setNumberFormat('@').setValue(pick); break; }
+    }
+  }
+  if (typeof smPublic_ === 'function') {
+    try {
+      var P = smPublic_();
+      if (P && P.cTable >= 0) {
+        var rec = P.rows.filter(function (r) { return norm_(r.code) === norm_(t.party); })[0];
+        if (rec) P.sh.getRange(rec.row, P.cTable + 1).setNumberFormat('@').setValue(pick);
+      }
+    } catch (e) {}
+  }
+  return { table: pick, codes: codes };
+}
+
 function process_(arg) {
   if (seen_(arg.opId)) return { ok: true, replay: true, results: [] };
   var d = readTickets_();
@@ -879,6 +921,7 @@ function process_(arg) {
   var mode = arg.mode === 'in' ? 'in' : 'both';
   var now = new Date();
   var results = [], logs = [];
+  var autoOn = autoSeatOn_();
   (arg.codes || []).forEach(function (code) {
     var key = norm_(code);
     var t = d.list.filter(function (x) { return norm_(x.code) === key; })[0];
@@ -889,8 +932,11 @@ function process_(arg) {
     else if (needGift) d.sh.getRange(t.row, 11, 1, 2).setValues([[now, desk]]);
     if (needIn || needGift) {
       var did = (needIn ? ['報到'] : []).concat(needGift ? ['領禮'] : []);
-      results.push({ code: t.code, status: 'ok', did: did });
+      var seat = null;
+      if (needIn && autoOn && !String(t.table).trim()) { try { seat = autoSeat_(d, t); } catch (e) { seat = null; } }
+      results.push({ code: t.code, status: 'ok', did: did, seat: seat });
       logs.push([now, desk, did.join('+'), t.code, '成功']);
+      if (seat) logs.push([now, desk, '自動入座', t.code, '第 ' + seat.table + ' 桌']);
     } else {
       results.push({ code: t.code, status: 'dup', inAt: t.inAt, inDesk: t.inDesk, giftAt: t.giftAt, giftDesk: t.giftDesk });
       logs.push([now, desk, mode === 'in' ? '報到' : '報到+領禮', t.code, '重複(原 ' + t.inAt + ' 第' + t.inDesk + '處)']);

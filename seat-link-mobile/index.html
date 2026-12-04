@@ -63,7 +63,7 @@ p.m{font-size:13px;margin:8px 0 0}
 svg text{font-family:inherit;pointer-events:none}
 .halo{fill:#1d2a1f;paint-order:stroke;stroke:#fff;stroke-width:3.4px;stroke-linejoin:round;font-weight:600}
 .halow{fill:#fff;paint-order:stroke;stroke:rgba(28,40,30,.8);stroke-width:3.2px;stroke-linejoin:round;font-weight:700}
-.sm,.xs,.tn,.nm{display:none}svg.z1 .sm{display:inline}svg.z2 .xs{display:inline}svg.z3 .tn,svg.z3 .nm{display:inline}
+.sm,.xs,.tn{display:none}svg.z1 .sm{display:inline}svg.z2 .xs{display:inline}svg.z3 .tn{display:inline}
 .halo2{fill:#1d2a1f;paint-order:stroke;stroke:#fff;stroke-width:1.5px;stroke-linejoin:round;font-weight:700}
 .pulse{fill:none;stroke:#e0422a;stroke-width:3;animation:pl 1s ease-in-out infinite}@keyframes pl{50%{stroke-opacity:.25}}
 .nogrid .nr{display:flex;flex-wrap:wrap;gap:3px;margin:3px 0;align-items:center}.nogrid .nr .lb{font-size:11px;color:var(--mut);width:32px;flex:none}.nogrid .nr.off{padding-left:24px}
@@ -415,15 +415,10 @@ function renderMap(skip){
   {const a=by.A12,b=by.A13;if(a&&b){const x=(a.x+b.x)/2,y=a.y;el("rect",{x:x-13,y:y-10,width:26,height:20,fill:"#fff3b0",stroke:"#b8a02a","stroke-width":1,"pointer-events":"none"});T(x,y,"攝影區",5.5,"halo",{"pointer-events":"none"})}}
   [["第一排 8桌",268],["第二排 9桌",290],["第三排 10桌",312],["第四排 11桌",334],["第五排 6桌",356]].forEach(([t,y])=>T(1082,y,t,6,"halo",{anchor:"end","pointer-events":"none"}));
  }
-  const NM={};if(LINK.on)LINK.people.forEach(p=>{if(p.table&&p.size>0)(NM[p.table]=NM[p.table]||[]).push(p)});
   beachTables().forEach(tb=>{const no=CFG.tableNo[tb.id],f=!!no,g=grp({class:"it tb"});cur=g;const sc=SC(tb);
    for(let i=0;i<tb.seats;i++){const a=i*2*Math.PI/tb.seats+(tb.seats===4?Math.PI/4:-Math.PI/2),t=takenAt(tb.id,i);el("circle",{cx:tb.x+8*Math.cos(a),cy:tb.y+8*Math.sin(a),r:3,fill:t?"#f2a541":"#f1f1ee",stroke:t?"#a8650e":"#7b7f86","stroke-width":.7})}
    el("circle",{cx:tb.x,cy:tb.y,r:5.4,fill:sc.fill,stroke:sc.stroke,"stroke-width":1.1,"stroke-dasharray":sc.dash,class:"hl"});
    if(f)T(tb.x,tb.y,no,4.4,"halo2 tn",{});
-   {const ps=f&&NM[tkey(no)];if(ps&&ps.length){const isC=p=>/同行者|隨行/.test(p.name),real=ps.filter(p=>!isC(p)),cmp=ps.filter(isC).reduce((q,p)=>q+p.size,0),tot=ps.reduce((q,p)=>q+p.size,0);
-    let ns=real.map(p=>p.name.slice(0,5)+(p.size>1?"+"+(p.size-1):""));if(cmp)ns.push("+"+cmp+"人");if(ns.length>4)ns=ns.slice(0,3).concat("…共"+tot+"人");
-    const h=ns.length*4.7+2.6,y0=tb.y-h/2;el("rect",{x:tb.x-10.6,y:y0,width:21.2,height:h,rx:1.6,fill:"#fff",opacity:.94,stroke:"#7f9a86","stroke-width":.5,class:"nm","pointer-events":"none"});
-    ns.forEach((s,i)=>el("text",{x:tb.x,y:y0+1.3+i*4.7+3.5,"text-anchor":"middle","font-size":4.1,fill:"#1d2a1f",class:"nm","pointer-events":"none",style:"font-weight:700"},s))}}
    if(HL===tb.id)el("circle",{cx:tb.x,cy:tb.y,r:14,class:"pulse"});
    cur=gDyn;g.addEventListener("click",e=>{e.stopPropagation();selectTable(tb.id)})});
  }

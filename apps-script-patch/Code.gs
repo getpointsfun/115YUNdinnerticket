@@ -171,8 +171,14 @@ function norm_(s) { return String(s == null ? '' : s).trim().toLowerCase(); }
 
 function getSetting_(name) {
   if (SET_MEMO_ === null) {
-    var sh = ss_().getSheetByName(SHEET.SETTINGS);
-    SET_MEMO_ = (!sh || sh.getLastRow() < 1) ? [] : sh.getRange(1, 1, sh.getLastRow(), 2).getValues();
+    var cc = null, hit = null;
+    try { cc = CacheService.getScriptCache(); hit = cc.get('setmemo'); } catch (e) {}
+    if (hit) { try { SET_MEMO_ = JSON.parse(hit); } catch (e) { SET_MEMO_ = null; } }
+    if (SET_MEMO_ === null) {
+      var sh = ss_().getSheetByName(SHEET.SETTINGS);
+      SET_MEMO_ = (!sh || sh.getLastRow() < 1) ? [] : sh.getRange(1, 1, sh.getLastRow(), 2).getValues();
+      try { if (cc) cc.put('setmemo', JSON.stringify(SET_MEMO_), 30); } catch (e) {}   // 設定 30 秒內共用,每次呼叫不必再開試算表
+    }
   }
   var v = SET_MEMO_;
   for (var i = 0; i < v.length; i++) if (String(v[i][0]).trim() === name) return String(v[i][1]).trim();
@@ -508,6 +514,43 @@ function doGet(e) {
 }
 
 /** 網頁唯一入口:所有操作都要帶工作人員密碼 */
+/* ───────────── 快照快取(多台同時輪詢時,10 秒內共用同一份,不必每台各讀一次試算表) ─────────────
+ * 報到/撤銷/加人/排位一寫入就清掉快取;試算表被人工直接修改最多 10 秒後也會更新。
+ * 前端帶上次的 ver:內容沒變就只回 {same:true}(幾十 bytes),不再傳整份名單。 */
+function snapInvalidate_() { try { CacheService.getScriptCache().remove('snapok'); } catch (e) {} }
+function snapshotCached_(arg) {
+  var cache = null, i;
+  try { cache = CacheService.getScriptCache(); } catch (e) {}
+  if (cache) {
+    try {
+      var meta = cache.get('snapok');
+      if (meta) {
+        var m = JSON.parse(meta);
+        if (arg && arg.ver && arg.ver === m.ver) return { ok: true, same: true, ver: m.ver };
+        var keys = []; for (i = 0; i < m.n; i++) keys.push('snapd' + i);
+        var got = cache.getAll(keys), s = '';
+        for (i = 0; i < m.n; i++) { if (got['snapd' + i] == null) { s = ''; break; } s += got['snapd' + i]; }
+        if (s) { var o = JSON.parse(s); o.ver = m.ver; o.at = new Date().getTime(); return o; }
+      }
+    } catch (e) {}
+  }
+  var snap = snapshot_();
+  try {
+    var at = snap.at; delete snap.at;
+    var str = JSON.stringify(snap);
+    var ver = Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, str, Utilities.Charset.UTF_8).map(function (b) { return ('0' + (b & 255).toString(16)).slice(-2); }).join('');
+    snap.at = at; snap.ver = ver;
+    if (cache) {
+      var put = {}, n = 0, SZ = 20000;
+      for (i = 0; i < str.length; i += SZ) { put['snapd' + n] = str.substr(i, SZ); n++; }
+      cache.putAll(put, 10);
+      cache.put('snapok', JSON.stringify({ ver: ver, n: n }), 10);
+    }
+    if (arg && arg.ver && arg.ver === ver) return { ok: true, same: true, ver: ver };
+  } catch (e) {}
+  return snap;
+}
+
 function api(pin, action, arg) {
   var expected = getSetting_('工作人員密碼');
   if (!expected) return { ok: false, auth: false, error: '尚未設定工作人員密碼(見「設定」分頁)' };
@@ -515,13 +558,13 @@ function api(pin, action, arg) {
   arg = arg || {};
   switch (action) {
     case 'ping': return { ok: true };
-    case 'snapshot': return snapshot_();
+    case 'snapshot': return snapshotCached_(arg);
     case 'roster': return roster_();
-    case 'process': return withLock_(function () { return process_(arg); });
-    case 'undo': return withLock_(function () { return undo_(arg); });
-    case 'addMember': return withLock_(function () { return addMember_(arg); });
-    case 'addGuest': return withLock_(function () { return addGuest_(arg); });
-    case 'setDiet': return withLock_(function () { return setDiet_(arg); });
+    case 'process': { var r_ = withLock_(function () { return process_(arg); }); snapInvalidate_(); return r_; }
+    case 'undo': { var r_ = withLock_(function () { return undo_(arg); }); snapInvalidate_(); return r_; }
+    case 'addMember': { var r_ = withLock_(function () { return addMember_(arg); }); snapInvalidate_(); return r_; }
+    case 'addGuest': { var r_ = withLock_(function () { return addGuest_(arg); }); snapInvalidate_(); return r_; }
+    case 'setDiet': { var r_ = withLock_(function () { return setDiet_(arg); }); snapInvalidate_(); return r_; }
     default: return { ok: false, error: '未知操作' };
   }
 }
@@ -536,7 +579,7 @@ function boardKey_() {
   for (var i = 0; i < 10; i++) k += chars.charAt(Math.floor(Math.random() * chars.length));
   var sh = ss_().getSheetByName(SHEET.SETTINGS);
   sh.getRange(sh.getLastRow() + 1, 1, 1, 2).setValues([['大螢幕看板金鑰', k]]);
-  SET_MEMO_ = null;
+  SET_MEMO_ = null; try { CacheService.getScriptCache().remove('setmemo'); } catch (e) {}
   return k;
 }
 
@@ -1267,7 +1310,7 @@ function autoMailTick() {
 }
 
 function setSetting_(name, value) {
-  SET_MEMO_ = null;
+  SET_MEMO_ = null; try { CacheService.getScriptCache().remove('setmemo'); } catch (e) {}
   var sh = ss_().getSheetByName(SHEET.SETTINGS), v = sh.getRange(1, 1, sh.getLastRow(), 1).getValues();
   for (var i = 0; i < v.length; i++) if (String(v[i][0]).trim() === name) { sh.getRange(i + 1, 2).setValue(value); return; }
   sh.getRange(sh.getLastRow() + 1, 1, 1, 2).setValues([[name, value]]);

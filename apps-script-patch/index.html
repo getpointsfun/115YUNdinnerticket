@@ -490,16 +490,18 @@ window.VENUE_MAP={"schema":"seatmap/1","event":"風沙退場・雲林好食宴",
     if (dashOn) renderDash();
     if (!$('roster').classList.contains('hidden')) renderRoster();
   }
+  var SNAPVER = '';
   function pullSnapshot(cb) {
     if (pulling) return; pulling = true;
     google.script.run.withSuccessHandler(function (r) {
       pulling = false;
       if (r && r.auth === false) { showLogin(r.error); return; }
-      if (r && r.ok) { online = true; mergeSnapshot(r.tickets, r.layout, r.spare, r.tables); renderSync(); if (cb) cb(true); }
+      if (r && r.ok && r.same) { online = true; renderSync(); if (cb) cb(true); }
+      else if (r && r.ok) { online = true; SNAPVER = r.ver || ''; mergeSnapshot(r.tickets, r.layout, r.spare, r.tables); renderSync(); if (cb) cb(true); }
       else { renderSync(); if (cb) cb(false); }
     }).withFailureHandler(function () {
       pulling = false; online = false; renderSync(); if (cb) cb(false);
-    }).api(PIN, 'snapshot', {});
+    }).api(PIN, 'snapshot', { ver: SNAPVER });
   }
   function pump() {
     if (sending || !Q.length) { renderSync(); return; }
@@ -572,7 +574,7 @@ window.VENUE_MAP={"schema":"seatmap/1","event":"風沙退場・雲林好食宴",
       if (!ok) toast('目前離線,使用這台裝置上次載入的名單');
       if (!started) {
         started = true;
-        setInterval(function () { pullSnapshot(); }, 8000);
+        setInterval(function () { pullSnapshot(); }, 4000);
         setInterval(pump, 4000);
         getInitial(function (t) { if (t) search(t); else $('q').focus(); });
       }

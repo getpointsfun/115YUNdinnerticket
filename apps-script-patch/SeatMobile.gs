@@ -25,7 +25,7 @@ function smApi(pin, action, arg) {
   switch (action) {
     case 'ping': return { ok: true };
     case 'data': return smData_();
-    case 'assign': return withLock_(function () { return smAssign_(arg); });
+    case 'assign': { var r_ = withLock_(function () { return smAssign_(arg); }); snapInvalidate_(); return r_; }
     default: return { ok: false, error: '未知操作' };
   }
 }

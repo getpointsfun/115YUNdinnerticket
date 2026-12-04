@@ -180,7 +180,7 @@ function venueBaseDraw(svg,pfx){
         if (t.x == null) return; // 位置未定的桌子(如 C 區):可用桌號查詢,但地圖上不畫
         var f = !!t.number, st = statusFn ? statusFn(t) : null, g2 = el("g", { "class": "sm-t", "data-id": t.id }, null, gItems);
         if (t.kind === "beach") {
-          for (var i = 0; i < 4; i++) { var a = i * Math.PI / 2 + Math.PI / 4; el("circle", { cx: t.x + 8 * Math.cos(a), cy: t.y + 8 * Math.sin(a), r: 3, fill: "#f1f1ee", stroke: "#7b7f86", "stroke-width": .7 }, null, g2); }
+          var ns = t.seats === 3 ? 3 : 4; for (var i = 0; i < ns; i++) { var a = i * 2 * Math.PI / ns + (ns === 4 ? Math.PI / 4 : -Math.PI / 2); el("circle", { cx: t.x + 8 * Math.cos(a), cy: t.y + 8 * Math.sin(a), r: 3, fill: "#f1f1ee", stroke: "#7b7f86", "stroke-width": .7 }, null, g2); }
           el("circle", { "class": "sm-top", cx: t.x, cy: t.y, r: 5.4, fill: st ? st.fill : (f ? "#eaf7ef" : "#fff"), stroke: st ? st.stroke : (f ? "#2f8f5b" : "#7f8793"), "stroke-width": 1.3, "stroke-dasharray": (f || st) ? "none" : "2 1.5" }, null, g2);
         } else {
           var gg = el("g", { transform: "translate(" + t.x + " " + t.y + ") rotate(" + t.rot + ") scale(" + TS + ")" }, null, g2);

@@ -727,6 +727,11 @@ function renderLink(F){
  if(!LINK.loaded){if(!LINK.busy&&!LINK.warn)Hh("p","sum","按「讀取名單」,從報到系統試算表載入貴賓與民眾。",F);return}
  const A=LINK.people,un=A.filter(p=>!p.table&&p.size>0);
  Hh("p","sum",`已排 ${A.filter(p=>p.table).reduce((q,p)=>q+p.size,0)} 人 / 全場 ${Object.values(LINK.seats).reduce((q,v)=>q+v,0)} 席・未排 ${un.length} 組 / ${un.reduce((q,p)=>q+p.size,0)} 人(×後面有「?」是估計人數)`,F);
+ if(SELT&&!LINK.pend){const tb=tableById(SELT),no=tb&&tkey(CFG.tableNo[tb.id]);if(no){
+  const box=Hh("div","sp","",F);box.style.cssText="border:2px solid var(--acc);border-radius:10px;padding:10px 12px;margin:8px 0;background:var(--chip,#eef6ee)";const used=LINK.cnt[no]||0,cap=LINK.seats[no]||tb.seats;
+  Hh("b","",`${no} 桌 坐的人`,box).style.fontSize="18px";Hh("span","sum",`  ${used}/${cap} 席${used>cap?"(超過)":""}`,box);
+  const here=A.filter(p=>p.table===no);if(!here.length)Hh("p","sum","這桌還沒有人。先在上面選一位,再點這張桌子。",box);
+  here.forEach(p=>{const r=Hh("div","btnrow","",box);Hh("span","",`${p.name||p.code}・${p.cat} ×${p.size}`,r);const b=Hh("button","","移出",r);b.disabled=LINK.busy;b.onclick=()=>{LINK.pend=p;linkAssign("")}})}}
  const bar=Hh("div","sp","",F);bar.style.borderTop="0";bar.style.marginTop="4px";
  const f1=Hh("div","tools2","",bar),g=Hh("div","g","",f1);
  const sel=Hh("select","","",g);[["un","只看未排"],["as","只看已排"],["all","全部"]].forEach(([v,t])=>{const o=Hh("option","",t,sel);o.value=v});sel.value=LINK.flt;sel.onchange=()=>{LINK.flt=sel.value;linkList(list)};
@@ -741,11 +746,6 @@ function renderLink(F){
   const cw=Hh("div","wr","",pb);cw.style.cssText="display:flex;flex-wrap:wrap;gap:3px;margin-top:4px";Hh("span","sum","地圖上沒有位置的桌:",pb).style.margin="4px 0 0";
   for(let n=1;n<=EXTRA_N;n++){const k="C"+String(n).padStart(2,"0"),b=Hh("button","",`${k} (${LINK.cnt[k]||0}/${LINK.seats[k]||4})`,cw);b.style.fontSize="11px";b.disabled=LINK.busy;b.onclick=()=>linkAssign(k)}}
  const list=Hh("div","","",bar);linkList(list);
- if(SELT&&!LINK.pend){const tb=tableById(SELT),no=tb&&tkey(CFG.tableNo[tb.id]);if(no){
-  const box=Hh("div","sp","",F);const used=LINK.cnt[no]||0,cap=LINK.seats[no]||tb.seats;
-  Hh("b","",`${no}`,box);Hh("span","sum",`  ${used}/${cap} 席${used>cap?"(超過)":""}`,box);
-  const here=A.filter(p=>p.table===no);if(!here.length)Hh("p","sum","這桌還沒有人。先在上面選一位,再點這張桌子。",box);
-  here.forEach(p=>{const r=Hh("div","btnrow","",box);Hh("span","",`${p.name||p.code}・${p.cat} ×${p.size}`,r);const b=Hh("button","","移出",r);b.disabled=LINK.busy;b.onclick=()=>{LINK.pend=p;linkAssign("")}})}}
 }
 $("linkBtn").onclick=()=>{LINK.on=!LINK.on;if(LINK.on&&!LINK.loaded){loadLink()}else{LINK.pend=null;LINK.force=null;renderMap(true);renderPanel()}};
 

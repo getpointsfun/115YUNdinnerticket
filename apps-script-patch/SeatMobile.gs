@@ -5,7 +5,8 @@
  * 另外要:
  *   1. 新增 HTML 檔 seatm(內容 = 同資料夾的 seatm.html,整份貼)
  *   2. Code.gs 要用最新版(doGet 已加 ?page=seatm)
- *   3. 「設定」分頁新增一列:項目 = 排位密碼,值 = 給排位的人用的密碼(不要用報到工作人員密碼)
+ *   3. (選填)「設定」分頁新增一列:項目 = 排位密碼,值 = 給排位的人用的密碼(不要用報到工作人員密碼)。
+ *      不填 = 不用密碼,知道網址的人都能看到名單並改座位。
  *
  * 做的事:手機瀏覽器打開 網址?page=seatm → 輸入排位密碼 → 在場配圖上點桌子、選人排入。
  *   貴賓:寫「名單」桌次欄(票券用公式讀名單,會自動跟著變)。
@@ -17,9 +18,9 @@
 var SM_LOG = '排位操作紀錄';
 
 function smApi(pin, action, arg) {
+  // 「排位密碼」選填:設定分頁有填才要輸入密碼;沒填 = 知道網址的人都能進(見 README 的風險說明)
   var expected = getSetting_('排位密碼');
-  if (!expected) return { ok: false, auth: false, error: '尚未設定「排位密碼」(請在「設定」分頁新增一列:項目=排位密碼)' };
-  if (String(pin == null ? '' : pin).trim() !== expected) { Utilities.sleep(500); return { ok: false, auth: false, error: '密碼錯誤' }; }
+  if (expected && String(pin == null ? '' : pin).trim() !== expected) { Utilities.sleep(500); return { ok: false, auth: false, error: pin ? '密碼錯誤' : '請輸入排位密碼' }; }
   arg = arg || {};
   switch (action) {
     case 'ping': return { ok: true };

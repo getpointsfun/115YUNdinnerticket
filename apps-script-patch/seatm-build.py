@@ -48,7 +48,7 @@ function showPin(msg){
  const go=document.createElement("button");go.textContent="進入";c.appendChild(go);
  const doGo=()=>{SMPIN=pi.value.trim();SMWHO=wi.value.trim();if(!SMPIN)return;try{localStorage.setItem("smpin",SMPIN);localStorage.setItem("smwho",SMWHO)}catch(e){}b.remove();loadLink()};
  go.onclick=doGo;pi.onkeydown=e=>{if(e.key==="Enter")doGo()};setTimeout(()=>pi.focus(),50)}
-function smBoot(){LINK.on=true;renderMap(true);renderPanel();if(SMPIN)loadLink();else showPin()}
+function smBoot(){LINK.on=true;renderMap(true);renderPanel();loadLink()}   // 先直接讀;伺服器要密碼才會跳出輸入框
 '''
 marker='/* ===== 手機版:只有地圖。點桌子'
 assert marker in s

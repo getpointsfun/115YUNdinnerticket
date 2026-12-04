@@ -157,18 +157,24 @@ function ensureSheet_(ss, name, headers) {
 
 /* ───────────── 共用小工具 ───────────── */
 
+/* 同一次執行內只開一次試算表、只讀一次「設定」(原本每個函式都重開,一次更新要開十幾次,是拖慢的主因) */
+var SS_MEMO_ = null, SET_MEMO_ = null;
 function ss_() {
+  if (SS_MEMO_) return SS_MEMO_;
   var id = PropertiesService.getScriptProperties().getProperty('SSID');
-  return id ? SpreadsheetApp.openById(id) : SpreadsheetApp.getActiveSpreadsheet();
+  SS_MEMO_ = id ? SpreadsheetApp.openById(id) : SpreadsheetApp.getActiveSpreadsheet();
+  return SS_MEMO_;
 }
 /** 防公式注入:以 = + - @ 開頭的字串寫進試算表會被當公式執行(可用 IMPORT 系列或 IMAGE 函式把資料送到外部),前面補一個單引號當純文字 */
 function safe_(v) { var t = String(v == null ? '' : v); return /^[=+\-@\t\r]/.test(t) ? "'" + t : t; }
 function norm_(s) { return String(s == null ? '' : s).trim().toLowerCase(); }
 
 function getSetting_(name) {
-  var sh = ss_().getSheetByName(SHEET.SETTINGS);
-  if (!sh || sh.getLastRow() < 1) return '';
-  var v = sh.getRange(1, 1, sh.getLastRow(), 2).getValues();
+  if (SET_MEMO_ === null) {
+    var sh = ss_().getSheetByName(SHEET.SETTINGS);
+    SET_MEMO_ = (!sh || sh.getLastRow() < 1) ? [] : sh.getRange(1, 1, sh.getLastRow(), 2).getValues();
+  }
+  var v = SET_MEMO_;
   for (var i = 0; i < v.length; i++) if (String(v[i][0]).trim() === name) return String(v[i][1]).trim();
   return '';
 }
@@ -530,6 +536,7 @@ function boardKey_() {
   for (var i = 0; i < 10; i++) k += chars.charAt(Math.floor(Math.random() * chars.length));
   var sh = ss_().getSheetByName(SHEET.SETTINGS);
   sh.getRange(sh.getLastRow() + 1, 1, 1, 2).setValues([['大螢幕看板金鑰', k]]);
+  SET_MEMO_ = null;
   return k;
 }
 
@@ -1214,6 +1221,7 @@ function autoMailTick() {
 }
 
 function setSetting_(name, value) {
+  SET_MEMO_ = null;
   var sh = ss_().getSheetByName(SHEET.SETTINGS), v = sh.getRange(1, 1, sh.getLastRow(), 1).getValues();
   for (var i = 0; i < v.length; i++) if (String(v[i][0]).trim() === name) { sh.getRange(i + 1, 2).setValue(value); return; }
   sh.getRange(sh.getLastRow() + 1, 1, 1, 2).setValues([[name, value]]);

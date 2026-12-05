@@ -1068,7 +1068,10 @@ window.VENUE_MAP={"schema":"seatmap/1","event":"風沙退場・雲林好食宴",
         (t.inAt ? '<button class="undo" data-u="' + esc(t.code) + '" data-w="' + (t.giftAt ? 'gift' : 'in') + '">' + (t.giftAt ? '撤銷領禮' : '撤銷報到') + '</button>' : '') + '</div>';
     });
     h += '<div class="actions"><button class="btn main" id="doBoth"></button><button class="btn sec" id="doIn"></button>' +
-      (p.type === '民眾' && ts.length >= 2 ? '<div class="org" style="margin-top:6px">民眾最多帶 1 位同行者(已滿)</div>' : '<button class="link" id="addM">＋ ' + (p.type === '民眾' ? '新增 1 位同行者(無行李箱)' : '臨時多一位同行者') + '(需連線)</button>') + '</div></div>';
+      (p.type === '民眾' && ts.length >= 2 ? '<div class="org" style="margin-top:6px">民眾最多帶 1 位同行者(已滿)</div>'
+        : p.type === '民眾' && /^B|無行李箱|沒有行李箱/i.test(String(ts[0].gift || '')) ? '<div class="org" style="margin-top:6px">這張券不開放帶同行者</div>'
+        : p.type === '民眾' ? '<button class="btn" id="addM" style="margin-top:10px;background:#f59e0b;color:#fff;font-size:22px;padding:16px">👥 有帶人:+1 位同行者(無行李箱)</button><div class="org" style="margin-top:4px;text-align:center">需連線;按一下就新增並自動報到</div>'
+        : '<button class="link" id="addM">＋ 臨時多一位同行者(需連線)</button>') + '</div></div>';
     $('result').innerHTML = h;
     if (preBanner) $('banner').innerHTML = preBanner;
     else if (focus) {
@@ -1097,7 +1100,7 @@ window.VENUE_MAP={"schema":"seatmap/1","event":"風沙退場・雲林好食宴",
     $('doIn').onclick = function () { run('in'); };
     if ($('addM')) $('addM').onclick = function () {
       if (needDesk()) return;
-      askDiet('臨時新增 ' + pid + ' 的同行者:葷素?', true, function (diet) {
+      var addIt = function (diet) {
         google.script.run.withSuccessHandler(function (r) {
           if (r && r.auth === false) { showLogin(r.error); return; }
           if (!r || !r.ok) { toast('⚠ ' + ((r && r.error) || '新增失敗')); return; }
@@ -1108,7 +1111,8 @@ window.VENUE_MAP={"schema":"seatmap/1","event":"風沙退場・雲林好食宴",
             if (AUTO && p.type === '民眾' && nt && !nt.inAt) run('both', true);   // 民眾同行者:自動報到並領無行李箱
           });
         }).withFailureHandler(function () { toast('⚠ 目前離線,無法新增。請恢復連線後再試。'); }).api(PIN, 'addMember', { party: pid, desk: DESK, diet: diet });
-      });
+      };
+      if (p.type === '民眾') addIt(''); else askDiet('臨時新增 ' + pid + ' 的同行者:葷素?', true, addIt);   // 民眾:一鍵新增,葷素之後可補
     };
     updBtns();
   }

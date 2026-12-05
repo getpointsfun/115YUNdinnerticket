@@ -535,6 +535,7 @@ window.VENUE_MAP={"schema":"seatmap/1","event":"風沙退場・雲林好食宴",
       }
     });
     renderAlerts();
+    if (seatedMsg) { var bt = document.getElementById('bnTable'); if (bt) bt.textContent = seatedMsg.replace(/^.*第 /, '').replace(/ 桌$/, ''); }
     if (seatedMsg) { saveLocal(); toast(seatedMsg); if (cur && !dashOn) showParty(cur, ''); else if (dashOn) renderDash(); }
   }
   function renderAlerts() {
@@ -598,7 +599,7 @@ window.VENUE_MAP={"schema":"seatmap/1","event":"風沙退場・雲林好食宴",
       if (t.flag === '回函不出席' && !t.inAt) { s.declined++; return; }   // 回函不出席:不算預計人數;到了才算
       if (t.type === '民眾' && !t.inAt && norm(t.code) === norm(t.party)) { s.pubIdle = (s.pubIdle || 0) + 1; return; }   // 民眾持證人:QR 發出去不一定來,到場才計入;同行者新增後就計入
       s.total++;
-      var gt = t.gift || '(未設定)'; s.gifts[gt] = s.gifts[gt] || { total: 0, given: 0 }; s.gifts[gt].total++;
+      var gt = GL(t.gift || '(未設定)'); s.gifts[gt] = s.gifts[gt] || { total: 0, given: 0 }; s.gifts[gt].total++;
       var dt = t.diet || '(未填)'; s.diets[dt] = (s.diets[dt] || 0) + 1;
       if (t.inAt) { s.in++; (s.byDesk[t.inDesk] = s.byDesk[t.inDesk] || { in: 0, gift: 0 }).in++; }
       if (t.giftAt) { s.gift++; s.gifts[gt].given++; (s.byDesk[t.giftDesk] = s.byDesk[t.giftDesk] || { in: 0, gift: 0 }).gift++; }
@@ -1067,7 +1068,7 @@ window.VENUE_MAP={"schema":"seatmap/1","event":"風沙退場・雲林好食宴",
         (t.inAt ? '<button class="undo" data-u="' + esc(t.code) + '" data-w="' + (t.giftAt ? 'gift' : 'in') + '">' + (t.giftAt ? '撤銷領禮' : '撤銷報到') + '</button>' : '') + '</div>';
     });
     h += '<div class="actions"><button class="btn main" id="doBoth"></button><button class="btn sec" id="doIn"></button>' +
-      (p.type === '民眾' && ts.length >= 2 ? '<div class="org" style="margin-top:6px">民眾最多帶 1 位同行者(已滿)</div>' : '<button class="link" id="addM">＋ ' + (p.type === '民眾' ? '新增 1 位同行者(領 B禮)' : '臨時多一位同行者') + '(需連線)</button>') + '</div></div>';
+      (p.type === '民眾' && ts.length >= 2 ? '<div class="org" style="margin-top:6px">民眾最多帶 1 位同行者(已滿)</div>' : '<button class="link" id="addM">＋ ' + (p.type === '民眾' ? '新增 1 位同行者(無行李箱)' : '臨時多一位同行者') + '(需連線)</button>') + '</div></div>';
     $('result').innerHTML = h;
     if (preBanner) $('banner').innerHTML = preBanner;
     else if (focus) {
@@ -1104,7 +1105,7 @@ window.VENUE_MAP={"schema":"seatmap/1","event":"風沙退場・雲林好食宴",
           pullSnapshot(function () {
             showParty(pid, r.code); toast('已新增 ' + r.code);
             var nt = T[norm(r.code)];
-            if (AUTO && p.type === '民眾' && nt && !nt.inAt) run('both', true);   // 民眾同行者:自動報到並領 B禮
+            if (AUTO && p.type === '民眾' && nt && !nt.inAt) run('both', true);   // 民眾同行者:自動報到並領無行李箱
           });
         }).withFailureHandler(function () { toast('⚠ 目前離線,無法新增。請恢復連線後再試。'); }).api(PIN, 'addMember', { party: pid, desk: DESK, diet: diet });
       });
@@ -1134,9 +1135,10 @@ window.VENUE_MAP={"schema":"seatmap/1","event":"風沙退場・雲林好食宴",
     saveLocal(); renderStats(); renderSync(); pump(); showParty(pid, '');
   }
   /* 一組人可能有兩種禮(本人 A禮、同行者 B禮):彙總成「A禮 × 1、B禮 × 2」 */
+  function GL(g) { g = String(g == null ? '' : g).trim(); return g === 'A禮' ? '行李箱' : g === 'B禮' ? '無行李箱' : g; }   // A禮=行李箱、B禮=沒有行李箱(只改顯示)
   function giftSummary(arr) {
     var c = {}, order = [];
-    arr.forEach(function (t) { var g = t.gift || '報到禮'; if (!(g in c)) { c[g] = 0; order.push(g); } c[g]++; });
+    arr.forEach(function (t) { var g = GL(t.gift || '報到禮'); if (!(g in c)) { c[g] = 0; order.push(g); } c[g]++; });
     return order.map(function (g) { return g + ' × ' + c[g]; }).join('、');
   }
   function picked() { return [].filter.call(document.querySelectorAll('.t input'), function (c) { return c.checked; }).map(function (c) { return c.dataset.c; }); }
@@ -1166,7 +1168,7 @@ window.VENUE_MAP={"schema":"seatmap/1","event":"風沙退場・雲林好食宴",
     if (changed.length) Q.push({ kind: 'process', opId: uid(), codes: changed, mode: mode, desk: DESK });
     saveLocal(); renderStats(); renderSync(); pump();
     var b = '';
-    if (ok) b += '<div class="banner ok">' + (auto ? '⚡ 已自動報到 ' : '✔ 完成 ') + ok + ' 人' + (mode === 'both' && gifted.length ? '・請發放 ' + esc(giftSummary(gifted)) : '') + '<small>請引導至「第 ' + esc(p.table || '?') + ' 桌」' + (auto ? '。人數不對?在下方點該人的「撤銷報到」' : '') + '</small></div>';
+    if (ok) b += '<div class="banner ok">' + (auto ? '⚡ 已自動報到 ' : '✔ 完成 ') + ok + ' 人' + (mode === 'both' && gifted.length ? '・請發放 ' + esc(giftSummary(gifted)) : '') + '<small>請引導至「第 <b id="bnTable" style="font-size:34px;color:#b45309">' + esc(p.table || (auto ? '安排中…' : '?')) + '</b> 桌」' + (auto ? '。人數不對?在下方點該人的「撤銷報到」' : '') + '</small></div>';
     if (dup.length) b += '<div class="banner bad">⚠ ' + dup.length + ' 人先前已處理過:' + dup.map(function (d) { return esc(d.code); }).join('、') + '<small>' + esc(dup[0].inAt) + ',' + esc(dup[0].inDesk) + ' 號報到處。這次沒有重複記錄。</small></div>';
     showParty(pid, '', b);
     $('q').focus();

@@ -1072,7 +1072,7 @@ function addMember_(arg) {
   var mine = d.list.filter(function (t) { return norm_(t.party) === key; });
   if (!mine.length) return { ok: false, error: '找不到此組' };
   var pg = readGuests_().byCode[key];
-  if (pg && pg.kind === '民眾' && /^B/i.test(String(pg.gift || ''))) return { ok: false, error: '這張民眾券(集滿2點以上/粉絲)不開放帶同行者' };   // 民眾 A禮(集滿6點、合作商家)才可帶 1 位
+  if (pg && pg.kind === '民眾' && /^B|無行李箱|沒有行李箱/i.test(String(pg.gift || ''))) return { ok: false, error: '這張民眾券(集滿2點以上/粉絲)不開放帶同行者' };   // 民眾 A禮(集滿6點、合作商家)才可帶 1 位
   if (pg && pg.kind === '民眾' && mine.length - 1 >= MAX_PUBLIC_COMPANIONS) return { ok: false, error: '民眾每個 QR 最多帶 ' + MAX_PUBLIC_COMPANIONS + ' 位同行者,已經滿了' };
   var max = 0;
   mine.forEach(function (t) { max = Math.max(max, suffix_(t)); });

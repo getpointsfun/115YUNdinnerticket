@@ -229,7 +229,7 @@ function readGuests_() {
   // 規則:名冊裡有代號(有 QR)就啟用,出示 QR 就放行,姓名可以空白。
   publicRows_().forEach(function (r) {
     if (!r.code || out.byCode[norm_(r.code)]) return;
-    out.byCode[norm_(r.code)] = { code: r.code, name: r.name, org: r.org, type: r.type || '民眾', table: r.table, kind: '民眾', gift: r.gift, diet: r.diet, email: r.email, ext: r.ext };
+    out.byCode[norm_(r.code)] = { code: r.code, name: r.name, org: r.org, type: r.type || '民眾', table: r.table, kind: '民眾', gift: r.gift || pubGiftByKind_(r.status + ' ' + r.note), diet: r.diet, email: r.email, ext: r.ext };
   });
   return out;
 }
@@ -261,6 +261,11 @@ function publicRows_() {
   return out;
 }
 /** 民眾的報到禮:該列「報到禮」欄 > 設定「民眾報到禮」 > A禮 */
+/** 民眾沒填「報到禮」欄時,依「狀況/備注」決定:集滿2點以上、後援會 = B禮(無行李箱);其餘(集滿6點、合作商家)= 設定的民眾報到禮,預設 A禮(行李箱) */
+function pubGiftByKind_(s) {
+  var k = pubKind_(s);
+  return (k === 'two' || k === 'fan') ? 'B禮' : '';
+}
 function pubGift_(g) { return (g && g.gift) || getSetting_('民眾報到禮') || 'A禮'; }
 
 /** 回函資料來源:預設是本試算表的「回函」分頁;若「設定」填了「回函來源試算表」,則直接讀那份(表單回覆)的第一個分頁 */
@@ -465,9 +470,11 @@ function generateTickets_() {
     });
     var pubSync = 0;   // 來源試算表的民眾姓名/類別/桌次後來有改:同步到既有票券
     if (last > 1 && Object.keys(guests.byCode).some(function (k) { return guests.byCode[k].ext; })) {
-      sh.getRange(2, 1, last - 1, 7).getValues().forEach(function (v, i) {
+      sh.getRange(2, 1, last - 1, 8).getValues().forEach(function (v, i) {
         var g = guests.byCode[norm_(v[0])];
         if (!g || !g.ext || norm_(v[1]) !== norm_(v[0])) return;
+        var gf = pubGift_(g);   // 報到禮跟著「狀況」走(集滿2點以上、後援會 = B禮 無行李箱)
+        if (String(v[7]) !== gf) { sh.getRange(i + 2, 8).setValue(gf); pubSync++; }
         if (String(v[2]) !== g.name || String(v[3]) !== g.org || String(v[4]) !== (g.type || '民眾')) { sh.getRange(i + 2, 3, 1, 3).setValues([[g.name, g.org, g.type || '民眾']]); pubSync++; }
         if (String(v[6]) !== g.table) { sh.getRange(i + 2, 7).setValue(g.table); pubSync++; }
       });

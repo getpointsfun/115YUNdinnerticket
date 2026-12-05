@@ -91,6 +91,7 @@
   .dots i.g, .lg i.g { background:#16a34a; } .dots i.b, .lg i.b { background:#38bdf8; }
   .mapw { overflow-x:auto; margin:4px -6px 0; padding:0 6px; } .mapw svg { display:block; width:100%; height:auto; }
   #vmap { width:100%; aspect-ratio:2000/888; min-height:200px; border:1px solid #e5e7eb; border-radius:12px; overflow:hidden; background:#eef2e6; }
+  .cbtns button.on { background:#2563eb; color:#fff; border-color:#2563eb; font-weight:800; } .cbtns button.zb { font-weight:700; padding:6px 10px; }
   .cbtns { display:flex; gap:6px; flex-wrap:wrap; margin:8px 0 0; } .cbtns button { border:1px solid #d1d5db; background:#fff; border-radius:8px; padding:4px 8px; font-size:13px; }
   .mt { cursor:pointer; } .mt.sel circle.tc { stroke:#2563eb; stroke-width:3.5; }
   #tdet { margin-top:10px; } #tdet .tl { margin-top:4px; } #tdet h5 { margin:0 0 4px; font-size:16px; }
@@ -623,7 +624,7 @@ window.VENUE_MAP={"schema":"seatmap/1","event":"風沙退場・雲林好食宴",
 
   /* ───── 概況(一打開就看到的數據看板;全部用手機上的資料即時計算) ───── */
   var DASH_STYLES = [['venue', '場配圖'], ['map', '桌位圖'], ['ring', '圓環'], ['tile', '數字'], ['dots', '點陣']];
-  var dashStyle = store.get('dash4') || 'venue';
+  var dashStyle = 'venue';   // 只留場配圖(圓環/數字/點陣已拿掉)
   var L = { items: [], seats: 10 }, selTable = '', selTent = '', SPARE = null, declAck = {}, curGate = false, TB = [], TBMAP = {};
   function dashData() {
     var l = list().filter(function (t) { return !(t.flag === '回函不出席' && !t.inAt); }), s = computeStats(), byType = {};
@@ -820,7 +821,31 @@ window.VENUE_MAP={"schema":"seatmap/1","event":"風沙退場・雲林好食宴",
   }
 
   /* 場配圖(跟「西螺森活武樹園區」場地配置圖同一張圖):桌子依到齊程度上色,點桌子看名單;C01–C20 位置未定,用下方按鈕 */
-  var VM = null, VD = null;
+  var VM = null, VD = null, selZone = '';
+  var ZONES = [{ id: 'stage', name: '舞台區' }].concat([1, 2, 3, 4, 5, 6, 7].map(function (n) { return { id: 'T' + n, name: '星芒帳 ' + n }; }));
+  function zoneTables(id) {
+    return (window.VENUE_MAP.tables || []).filter(function (t) {
+      if (t.x == null) return false;
+      return id === 'stage' ? /^A\d/.test(t.number) : t.area === '星芒帳 ' + id.slice(1);
+    });
+  }
+  function zoneView(id) {
+    var ts = zoneTables(id); if (!ts.length) return null;
+    var x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+    ts.forEach(function (t) { x0 = Math.min(x0, t.x); x1 = Math.max(x1, t.x); y0 = Math.min(y0, t.y); y1 = Math.max(y1, t.y); });
+    var w = Math.max(x1 - x0 + 70, (y1 - y0 + 50) * 2.25, 200);
+    return { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2 - (id === 'stage' ? 10 : 0), w: id === 'stage' ? Math.max(w, 330) : w };
+  }
+  function renderZoneList() {
+    var box = $('zlist'); if (!box) return;
+    if (!selZone) { box.innerHTML = ''; return; }
+    var G = venueGroups(VD);
+    box.innerHTML = '<div class="cbtns">' + zoneTables(selZone).map(function (t) {
+      var ts = G[tkey(t.number)] || [], a = ts.filter(function (x) { return x.inAt; }).length;
+      return '<button class="vc' + (selTable === tkey(t.number) ? ' on' : '') + '" data-k="' + esc(tkey(t.number)) + '">' + esc(t.number) + (ts.length ? ' <small>' + a + '/' + ts.length + '</small>' : ' <small>空</small>') + '</button>';
+    }).join('') + '</div>';
+    [].forEach.call(box.querySelectorAll('.vc'), function (b) { b.onclick = function () { selTable = (selTable === b.dataset.k ? '' : b.dataset.k); showVenueDetail(); renderZoneList(); }; });
+  }
   function venueGroups(d) {
     var G = {}; d.l.forEach(function (t) { var k = tkey(t.table); if (k) (G[k] = G[k] || []).push(t); }); return G;
   }
@@ -841,7 +866,7 @@ window.VENUE_MAP={"schema":"seatmap/1","event":"風沙退場・雲林好食宴",
     var head = '<div class="bn" style="text-align:center">' + d.s.in + '<small> / ' + d.s.total + ' 人已入座</small></div>' +
       '<div class="lg" style="justify-content:center;margin-top:6px"><span><i style="background:#4ade80;border:1.5px solid #15803d"></i> 全部到齊</span><span><i style="background:#bbf7d0;border:1.5px solid #16a34a"></i> 已有人報到(綠燈)</span><span><i style="background:#e5e7eb;border:1.5px solid #9ca3af"></i> 已排、還沒到</span><span><i style="background:#fff;border:1.5px solid #d1d5db"></i> 空桌(未排)</span></div>';
     return head + '<h4>場配圖(滾輪或雙指縮放、拖曳;點桌子看名單,放大後桌上顯示「已到/總數」)</h4>' +
-      '<div class="cbtns"><button id="vFit">全區</button></div><div id="vmap"></div>' +
+      '<div class="cbtns" id="zbtns"><button id="vFit">全區</button>' + ZONES.map(function (z) { return '<button class="zb' + (selZone === z.id ? ' on' : '') + '" data-z="' + z.id + '">' + z.name + '</button>'; }).join('') + '</div><div id="zlist"></div><div id="vmap"></div>' +
       (others.length ? '<div class="org" style="margin-top:8px">位置未定的桌(圖上沒畫):</div><div class="cbtns">' + others.map(function (n) { var ts = G[tkey(n)], a = ts.filter(function (x) { return x.inAt; }).length; return '<button class="vc" data-k="' + esc(tkey(n)) + '">' + esc(n) + ' ' + a + '/' + ts.length + '</button>'; }).join('') + '</div>' : '') +
       '<div id="tdet"></div>' +
       (lost ? '<div class="org" style="margin-top:6px">有 ' + lost + ' 人的桌次對不上場配圖的桌號,請檢查賓客的桌次。</div>' : '') +
@@ -860,7 +885,16 @@ window.VENUE_MAP={"schema":"seatmap/1","event":"風沙退場・雲林好食宴",
       VM = SeatMap.mount(box, window.VENUE_MAP, { interactive: true, status: fn });
       VM.onTableClick(function (t) { var k = tkey(t.number); selTable = (selTable === k ? '' : k); showVenueDetail(); });
     } else { box.appendChild(VM.svg); VM.setStatus(fn); }
-    $('vFit').onclick = function () { VM.fit(); };
+    $('vFit').onclick = function () { selZone = ''; VM.fit(); renderZoneList(); [].forEach.call($('zbtns').querySelectorAll('.zb'), function (x) { x.classList.remove('on'); }); };
+    [].forEach.call($('zbtns').querySelectorAll('.zb'), function (b) {
+      b.onclick = function () {
+        selZone = b.dataset.z; var v = zoneView(selZone);
+        [].forEach.call($('zbtns').querySelectorAll('.zb'), function (x) { x.classList.toggle('on', x === b); });
+        if (v) VM.zoomTo(v.cx, v.cy, v.w);
+        renderZoneList();
+      };
+    });
+    renderZoneList();
     [].forEach.call($('result').querySelectorAll('.vc'), function (b) { b.onclick = function () { selTable = (selTable === b.dataset.k ? '' : b.dataset.k); showVenueDetail(); }; });
     showVenueDetail();
   }
@@ -879,8 +913,7 @@ window.VENUE_MAP={"schema":"seatmap/1","event":"風沙退場・雲林好食宴",
     }
     var d = dashData();
     var body = dashStyle === 'venue' ? dashVenue(d) : dashStyle === 'map' ? dashMap(d) : (dashStyle === 'tile' ? dashTile(d) : (dashStyle === 'dots' ? dashDots(d) : dashRing(d)));
-    $('result').innerHTML = '<div class="card dash"><div class="seg">' + DASH_STYLES.map(function (x) {
-      return '<button data-s="' + x[0] + '" class="' + (dashStyle === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>' +
+    $('result').innerHTML = '<div class="card dash">' +
       body + dashDesks(s) + dashSeats(d) + dashDiets(s) + dashRecent(d) + '<button class="link" id="dRoster">👥 查看誰還沒到(名冊)</button></div>';
     [].forEach.call($('result').querySelectorAll('.tentg'), function (g) { g.onclick = function () { selTent = g.dataset.z; selTable = ''; renderDash(); window.scrollTo(0, 0); }; });
     if ($('floorBack')) $('floorBack').onclick = function () { selTent = ''; selTable = ''; renderDash(); };
